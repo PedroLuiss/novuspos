@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PaymentMethodEditorState, PaymentMethodOption } from '../types'
+import { resolvePaymentMethodIcon } from '@/shared/services/payment-methods/paymentMethodIcons'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { MS } from '@/shared/ui/MS'
 import { usePaymentMethodsEditor } from '../hooks/usePaymentMethodsEditor'
@@ -44,7 +45,7 @@ export function PaymentMethodsSection() {
               <div className="flex flex-wrap items-start justify-between gap-space-sm">
                 <div className="flex items-start gap-space-sm">
                   <span className="w-9 h-9 rounded-xl bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0">
-                    <MS name={method.icon} className="text-[19px]" />
+                    <MS name={resolvePaymentMethodIcon(method.icon)} className="text-[19px]" />
                   </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-space-xs">

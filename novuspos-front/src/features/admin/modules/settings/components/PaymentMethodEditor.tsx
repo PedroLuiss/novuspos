@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PaymentMethodOption } from '@/shared/services/payment-methods/types'
+import { resolvePaymentMethodIcon } from '@/shared/services/payment-methods/paymentMethodIcons'
 import { MS } from '@/shared/ui/MS'
 import { adminInput, adminPrimaryButton, adminSecondaryButton } from '@/features/admin/core/lib/adminStyles'
 import { AdminModal } from '@/features/admin/core/ui/AdminUi'
@@ -16,7 +17,7 @@ interface Props {
 export function PaymentMethodEditor({ method, suggestId, onSave, onClose }: Props) {
   const [form, setForm] = useState<PaymentMethodOption>(() =>
     method
-      ? { ...method, rows: method.rows.map((row) => ({ ...row })) }
+      ? { ...method, icon: resolvePaymentMethodIcon(method.icon), rows: method.rows.map((row) => ({ ...row })) }
       : { ...EMPTY_PAYMENT_METHOD, rows: EMPTY_PAYMENT_METHOD.rows.map((row) => ({ ...row })) },
   )
   const [error, setError] = useState<string | null>(null)

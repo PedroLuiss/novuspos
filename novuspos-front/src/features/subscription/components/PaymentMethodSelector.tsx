@@ -1,6 +1,7 @@
 import { FieldShell } from '@/shared/ui/FormFields'
 import { MS } from '@/shared/ui/MS'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { resolvePaymentMethodIcon } from '@/shared/services/payment-methods/paymentMethodIcons'
 import type { PaymentAccount } from '../types'
 
 interface Props {
@@ -51,7 +52,7 @@ export function PaymentMethodSelector({ options, value, error, isLoading = false
                 }`}
               >
                 <MS
-                  name={account.icon}
+                  name={resolvePaymentMethodIcon(account.icon)}
                   className={`text-[22px] ${selected ? 'text-primary' : 'text-on-surface-variant'}`}
                 />
                 <div className="flex flex-col">

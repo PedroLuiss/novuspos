@@ -3,9 +3,9 @@ import type { PaymentMethodOption } from '@/shared/services/payment-methods/type
 /** Iconos disponibles para identificar cada cuenta de cobro. */
 export const PAYMENT_METHOD_ICONS: readonly { value: string; label: string }[] = [
   { value: 'payments', label: 'Pagos' },
-  { value: 'smartphone', label: 'Pago móvil' },
+  { value: 'mobile', label: 'Pago móvil' },
   { value: 'account_balance', label: 'Banco' },
-  { value: 'local_bank', label: 'Sucursal' },
+  { value: 'store', label: 'Sucursal' },
   { value: 'qr_code', label: 'QR' },
   { value: 'credit_card', label: 'Tarjeta' },
   { value: 'currency_exchange', label: 'Divisa' },
