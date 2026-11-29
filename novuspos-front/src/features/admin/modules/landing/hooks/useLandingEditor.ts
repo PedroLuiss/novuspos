@@ -149,7 +149,7 @@ export function useLandingEditor() {
     } catch {
       setError('No pudimos descargar el instalador. Inténtalo de nuevo.')
     }
-  }, [draft.download?.fileName])
+  }, [draft.download])
 
   const restoreDefaults = useCallback(() => {
     mutate(() => normalizeLandingConfig(LANDING_DEFAULTS))
