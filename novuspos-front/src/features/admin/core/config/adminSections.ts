@@ -8,6 +8,7 @@ export type AdminSection =
   | 'users'
   | 'reports'
   | 'notifications'
+  | 'activity'
   | 'emails'
   | 'settings'
   | 'profile'
@@ -28,6 +29,7 @@ export const ADMIN_SECTIONS: readonly AdminSectionMeta[] = [
   { key: 'users', navLabel: 'Usuarios', headerLabel: 'Usuarios', icon: 'group', href: '/administracion/usuarios' },
   { key: 'reports', navLabel: 'Reportes', headerLabel: 'Reportes', icon: 'report_problem', href: '/administracion/reportes' },
   { key: 'notifications', navLabel: 'Notificaciones', headerLabel: 'Notificaciones', icon: 'notifications', href: '/administracion/notificaciones' },
+  { key: 'activity', navLabel: 'Actividad', headerLabel: 'Actividad de usuarios', icon: 'monitoring', href: '/administracion/actividad' },
   { key: 'emails', navLabel: 'Correos', headerLabel: 'Correos', icon: 'mail', href: '/administracion/correos' },
   { key: 'settings', navLabel: 'Ajustes', headerLabel: 'Ajustes', icon: 'settings', href: '/administracion/ajustes' },
   { key: 'profile', navLabel: 'Mi Perfil', headerLabel: 'Mi Perfil', icon: 'person', href: '/administracion/perfil' },
@@ -46,7 +48,7 @@ function sectionItems(...keys: AdminSection[]): readonly AdminSectionMeta[] {
 
 export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
   { label: 'Operación', items: sectionItems('overview', 'plans', 'landing', 'payments', 'users', 'reports') },
-  { label: 'Comunicación', items: sectionItems('notifications', 'emails') },
+  { label: 'Comunicación', items: sectionItems('notifications', 'activity', 'emails') },
   { label: 'Sistema', items: sectionItems('settings') },
 ]
 

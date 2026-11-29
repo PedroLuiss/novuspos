@@ -15,10 +15,15 @@ import {
   demoUsers,
 } from '../data/admin-data'
 import type {
+  AdminActivityNotification,
+  AdminActivityPage,
+  AdminActivityQuery,
   AdminCreatePaymentPayload,
   AdminCreateUserPayload,
   AdminEmail,
   AdminNotification,
+  AdminNotificationAction,
+  AdminNotificationPreferences,
   AdminOverview,
   AdminPasswordPayload,
   AdminPayment,
@@ -113,6 +118,30 @@ function reportSummary(all: AdminReport[]): ReportSummary {
 }
 
 const PAGE_SIZES: Array<20 | 50 | 100> = [20, 50, 100]
+
+/** Catálogo demo equivalente al registro de acciones del backend. */
+const DEMO_ACTIVITY_ACTIONS: AdminNotificationAction[] = [
+  {
+    action: 'user_registered',
+    label: 'Nuevo usuario registrado',
+    description: 'Avisar cuando una persona crea una cuenta en NovusPOS.',
+    icon: 'person_add',
+    type: 'info',
+    link: '/administracion/usuarios',
+    linkLabel: 'Ver usuarios',
+    enabled: true,
+  },
+  {
+    action: 'subscription_paid',
+    label: 'Pago de suscripción reportado',
+    description: 'Avisar cuando un usuario reporta el pago de un plan.',
+    icon: 'payments',
+    type: 'success',
+    link: '/administracion/pagos',
+    linkLabel: 'Ver pagos',
+    enabled: true,
+  },
+]
 
 export const demoAdminGateway: AdminGateway = {
   async login(email, password) {
@@ -349,6 +378,64 @@ export const demoAdminGateway: AdminGateway = {
     const notification: AdminNotification = { ...input, id: `n-${Date.now()}`, createdAt: now() }
     write('notifications', [notification, ...read('notifications', demoNotifications)])
     return notification
+  },
+
+  async listActivityNotifications(query: AdminActivityQuery): Promise<AdminActivityPage> {
+    await wait()
+    const needle = query.search.trim().toLowerCase()
+    const all = read<AdminActivityNotification[]>('activityNotifications', [])
+    const filtered = all
+      .filter((item) => !query.action || query.action === 'all' || item.action === query.action)
+      .filter((item) => query.status === 'all' || (query.status === 'unread' ? !item.isRead : item.isRead))
+      .filter((item) => !needle || [item.title, item.description, item.actorUser].join(' ').toLowerCase().includes(needle))
+      .sort((a, b) => Number(a.isRead) - Number(b.isRead) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+    const pageSize = PAGE_SIZES.includes(query.pageSize) ? query.pageSize : 20
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+    const page = Math.min(Math.max(1, query.page), totalPages)
+    return {
+      items: filtered.slice((page - 1) * pageSize, page * pageSize),
+      total: filtered.length,
+      page,
+      pageSize,
+      unreadCount: all.filter((item) => !item.isRead).length,
+    }
+  },
+
+  async unreadActivityCount(): Promise<{ unreadCount: number }> {
+    await wait()
+    return { unreadCount: read<AdminActivityNotification[]>('activityNotifications', []).filter((item) => !item.isRead).length }
+  },
+
+  async markActivityRead(ids): Promise<{ marked: number; unreadCount: number }> {
+    await wait()
+    const all = read<AdminActivityNotification[]>('activityNotifications', [])
+    let marked = 0
+    const updated = all.map((item) => {
+      if (!ids.includes(item.id) || item.isRead) return item
+      marked += 1
+      return { ...item, isRead: true, readAt: now() }
+    })
+    write('activityNotifications', updated)
+    return { marked, unreadCount: updated.filter((item) => !item.isRead).length }
+  },
+
+  async markAllActivityRead(): Promise<{ marked: number; unreadCount: number }> {
+    await wait()
+    const all = read<AdminActivityNotification[]>('activityNotifications', [])
+    const marked = all.filter((item) => !item.isRead).length
+    write('activityNotifications', all.map((item) => ({ ...item, isRead: true, readAt: item.readAt ?? now() })))
+    return { marked, unreadCount: 0 }
+  },
+
+  async getNotificationPreferences(): Promise<AdminNotificationPreferences> {
+    await wait()
+    return { actions: read('notificationPreferences', DEMO_ACTIVITY_ACTIONS.map((item) => ({ ...item }))) }
+  },
+
+  async saveNotificationPreferences(preferences): Promise<AdminNotificationPreferences> {
+    await wait()
+    write('notificationPreferences', preferences.actions)
+    return preferences
   },
 
   async listEmails(query: EmailQuery): Promise<EmailPage> {

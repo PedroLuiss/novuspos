@@ -8,6 +8,8 @@ use App\Contracts\Repositories\SubscriptionRepositoryInterface;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Admin\AdminActivityNotificationService;
+use App\Support\AdminNotificationActions;
 use Illuminate\Validation\ValidationException;
 
 class SubscriptionService
@@ -17,6 +19,7 @@ class SubscriptionService
         private readonly SubscriptionRepositoryInterface $subscriptionRepository,
         private readonly PaymentRepositoryInterface $paymentRepository,
         private readonly PlanService $planService,
+        private readonly AdminActivityNotificationService $activityNotifications,
     ) {}
 
     /**
@@ -106,6 +109,14 @@ class SubscriptionService
         ]);
 
         $this->subscriptionRepository->update($subscription, ['status' => 'pending_review']);
+
+        $this->activityNotifications->notify(AdminNotificationActions::SUBSCRIPTION_PAID, [
+            'name' => $user->name,
+            'planName' => $plan->name,
+            'amount' => number_format((float) $plan->price, 2, '.', ''),
+            'currency' => $plan->currency,
+            'reference' => $data['reference'],
+        ], (int) $user->id);
 
         return $this->paymentToArray($payment->fresh());
     }

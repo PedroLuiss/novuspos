@@ -4,6 +4,7 @@ import { MS } from '@/shared/ui/MS'
 import { getAdminSectionLabel, type AdminSection } from '../config/adminSections'
 import { formatAdminDate } from '@/features/admin/core/lib/adminFormatters'
 import { adminSessionStore } from '@/features/admin/core/lib/adminSession'
+import { AdminNotificationBell } from '@/features/admin/modules/activityNotifications'
 import { AdminSidebar } from './AdminSidebar'
 
 interface Props {
@@ -75,6 +76,7 @@ export function AdminLayout({ section, children }: Props) {
         </div>
 
         <div className="flex items-center gap-space-sm">
+          <AdminNotificationBell />
           <span className="hidden items-center gap-space-xs rounded-full bg-surface-container px-space-sm py-1.5 font-label-sm text-label-sm text-on-surface-variant md:flex">
             <MS name="calendar_month" className="text-[16px]" /> {TODAY}
           </span>

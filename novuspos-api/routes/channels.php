@@ -24,3 +24,8 @@ Broadcast::channel('notifications.all', function ($user): bool {
 Broadcast::channel('notifications.{id}', function ($user, $id): bool {
     return (string) $user?->id === (string) $id;
 }, ['guards' => ['sanctum']]);
+
+// Actividad de usuarios: solo el super admin puede escuchar este canal.
+Broadcast::channel('admin-notifications', function ($user): bool {
+    return $user !== null && $user->hasRole('super-admin');
+}, ['guards' => ['sanctum']]);

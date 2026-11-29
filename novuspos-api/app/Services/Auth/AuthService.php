@@ -5,6 +5,8 @@ namespace App\Services\Auth;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Services\Admin\AdminActivityNotificationService;
+use App\Support\AdminNotificationActions;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Hash;
@@ -16,6 +18,7 @@ class AuthService
 {
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
+        private readonly AdminActivityNotificationService $activityNotifications,
     ) {}
 
     /**
@@ -50,6 +53,11 @@ class AuthService
             'email' => $data['email'],
             'password' => $data['password'],
         ]);
+
+        $this->activityNotifications->notify(AdminNotificationActions::USER_REGISTERED, [
+            'name' => $user->name,
+            'email' => $user->email,
+        ], (int) $user->id);
 
         return $this->tokenResponse($user);
     }

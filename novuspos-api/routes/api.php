@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminActivityNotificationController;
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AdminEmailController;
 use App\Http\Controllers\Api\V1\Admin\AdminLandingController;
 use App\Http\Controllers\Api\V1\Admin\AdminNotificationController;
+use App\Http\Controllers\Api\V1\Admin\AdminNotificationPreferenceController;
 use App\Http\Controllers\Api\V1\Admin\AdminOverviewController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentMethodController as AdminPaymentMethodControllerAlias;
@@ -93,6 +95,13 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/notifications', [AdminNotificationController::class, 'index']);
             Route::post('/notifications', [AdminNotificationController::class, 'store']);
+
+            // Actividad de los usuarios: bandeja y preferencias del super admin.
+            Route::get('/activity-notifications', [AdminActivityNotificationController::class, 'index']);
+            Route::get('/activity-notifications/unread-count', [AdminActivityNotificationController::class, 'unreadCount']);
+            Route::post('/activity-notifications/mark-read', [AdminActivityNotificationController::class, 'markRead']);
+            Route::get('/notification-preferences', [AdminNotificationPreferenceController::class, 'show']);
+            Route::put('/notification-preferences', [AdminNotificationPreferenceController::class, 'update']);
 
             Route::get('/emails', [AdminEmailController::class, 'index']);
             Route::post('/emails', [AdminEmailController::class, 'store']);

@@ -7,8 +7,10 @@ import { normalizePlans } from '@/shared/services/plans/plansStore'
 import type { PlanOption } from '@/shared/services/plans/types'
 import { adminSessionStore } from '@/features/admin/core/lib/adminSession'
 import type {
+  AdminActivityQuery,
   AdminEmail,
   AdminNotification,
+  AdminNotificationPreferences,
   AdminOverview,
   AdminPayment,
   AdminProfile,
@@ -59,6 +61,20 @@ export const httpAdminGateway: AdminGateway = {
 
   createNotification: (input) =>
     apiClient.post<AdminNotification>(ADMIN_ENDPOINTS.notifications, input, { headers: authHeaders() }),
+
+  listActivityNotifications: (query: AdminActivityQuery) =>
+    apiClient.get(ADMIN_ENDPOINTS.activityNotifications(query), { headers: authHeaders() }),
+  unreadActivityCount: () =>
+    apiClient.get<{ unreadCount: number }>(ADMIN_ENDPOINTS.unreadActivityNotificationCount, { headers: authHeaders() }),
+  markActivityRead: (ids) =>
+    apiClient.post(ADMIN_ENDPOINTS.markActivityNotificationsRead, { ids }, { headers: authHeaders() }),
+  markAllActivityRead: () =>
+    apiClient.post(ADMIN_ENDPOINTS.markActivityNotificationsRead, { all: true }, { headers: authHeaders() }),
+  getNotificationPreferences: () =>
+    apiClient.get<AdminNotificationPreferences>(ADMIN_ENDPOINTS.notificationPreferences, { headers: authHeaders() }),
+  saveNotificationPreferences: (preferences) =>
+    apiClient.put<AdminNotificationPreferences>(ADMIN_ENDPOINTS.notificationPreferences, preferences, { headers: authHeaders() }),
+
   listEmails: (query: EmailQuery) =>
     apiClient.get<EmailPage>(ADMIN_ENDPOINTS.emailHistory(query), { headers: authHeaders() }),
   createEmail: (input) => apiClient.post<AdminEmail>(ADMIN_ENDPOINTS.emails, input, { headers: authHeaders() }),

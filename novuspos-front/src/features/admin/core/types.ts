@@ -266,3 +266,51 @@ export interface AdminCreatePaymentPayload {
   note?: string
   proofDataUrl?: string
 }
+
+/** Aviso generado automáticamente por una acción de un usuario. */
+export interface AdminActivityNotification {
+  id: string
+  action: string
+  title: string
+  description: string
+  link: string
+  linkLabel: string
+  icon: string
+  type: AdminNoticeType
+  actorUser: string
+  createdAt: string
+  isRead: boolean
+  readAt: string | null
+}
+
+export interface AdminActivityQuery {
+  page: number
+  pageSize: NotificationPageSize
+  search: string
+  action: string
+  status: 'all' | 'unread' | 'read'
+}
+
+export interface AdminActivityPage {
+  items: AdminActivityNotification[]
+  total: number
+  page: number
+  pageSize: NotificationPageSize
+  unreadCount: number
+}
+
+/** Una acción notificable; el backend es la fuente del catálogo. */
+export interface AdminNotificationAction {
+  action: string
+  label: string
+  description: string
+  icon: string
+  type: AdminNoticeType
+  link: string
+  linkLabel: string
+  enabled: boolean
+}
+
+export interface AdminNotificationPreferences {
+  actions: AdminNotificationAction[]
+}

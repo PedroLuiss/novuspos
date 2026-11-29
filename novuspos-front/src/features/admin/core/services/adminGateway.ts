@@ -2,10 +2,13 @@ import type { LandingConfig, LandingDownload } from '@/shared/services/landing/t
 import type { PlanOption } from '@/shared/services/plans/types'
 import type { PaymentMethodOption } from '@/shared/services/payment-methods/types'
 import type {
+  AdminActivityPage,
+  AdminActivityQuery,
   AdminCreatePaymentPayload,
   AdminCreateUserPayload,
   AdminEmail,
   AdminNotification,
+  AdminNotificationPreferences,
   AdminOverview,
   AdminPasswordPayload,
   AdminProfile,
@@ -42,6 +45,13 @@ export interface AdminGateway {
   listReports(query: ReportQuery): Promise<ReportPage>
   listNotifications(query: NotificationQuery): Promise<NotificationPage>
   createNotification(input: Omit<AdminNotification, 'id' | 'createdAt'>): Promise<AdminNotification>
+  /** Actividad de usuarios: bandeja del super admin y sus preferencias. */
+  listActivityNotifications(query: AdminActivityQuery): Promise<AdminActivityPage>
+  unreadActivityCount(): Promise<{ unreadCount: number }>
+  markActivityRead(ids: string[]): Promise<{ marked: number; unreadCount: number }>
+  markAllActivityRead(): Promise<{ marked: number; unreadCount: number }>
+  getNotificationPreferences(): Promise<AdminNotificationPreferences>
+  saveNotificationPreferences(preferences: AdminNotificationPreferences): Promise<AdminNotificationPreferences>
   listEmails(query: EmailQuery): Promise<EmailPage>
   createEmail(input: Omit<AdminEmail, 'id' | 'createdAt'>): Promise<AdminEmail>
   getSettings(): Promise<AdminSettings>

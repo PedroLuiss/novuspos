@@ -26,6 +26,7 @@ export {
 } from './core/lib/adminSettings'
 
 export { AdminOverview } from './modules/overview'
+export { ActivityNotificationsPage, AdminNotificationBell } from './modules/activityNotifications'
 export { PlansPage } from './modules/plans'
 export { LandingBuilderPage } from './modules/landing'
 export { PaymentsPage } from './modules/payments'

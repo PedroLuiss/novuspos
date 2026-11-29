@@ -184,6 +184,12 @@ Las cuatro rutas del portal también tienen skeletons MD3: `DashboardSkeleton`, 
 
 `src/features/notifications/` implementa la campana y el módulo `/panel/notificaciones`. No hay sondeo periódico: `src/features/notifications/services/realtimeNotifications.ts` abre una conexión Laravel Echo/Reverb a los canales privados `notifications.all` y `notifications.{userId}` usando el token Sanctum; el evento `notification.created` (emitido con `ShouldBroadcastNow`, sin worker de cola) recarga la campana y el listado. La API de Laravel debe tener `BROADCAST_CONNECTION=reverb` y el servidor `php artisan reverb:start` en ejecución. Configuración del cliente en `VITE_REVERB_*` (ver `.env.example`). El estado leído por usuario se guarda en `admin_notification_reads`; al cerrar la campana se marcan como leídas las visibles.
 
+## Notificaciones del super admin (actividad de usuarios)
+
+`src/features/admin/modules/activityNotifications/` es la bandeja del dueño: campana en la cabecera del panel maestro y módulo `/administracion/actividad`. Funciona igual que la del cliente (badge `9+`, 20 a 20 al hacer scroll, no leídas primero con punto rojo, marcar como leídas al cerrar) pero avisa de las **acciones de los usuarios**: registro nuevo y pago de suscripción reportado, por ahora. `services/realtimeAdminNotifications.ts` usa el token de `adminSessionStore` para escuchar el canal privado `admin-notifications` y el evento `admin.notification.created` de Laravel Reverb; tampoco hay sondeo periódico.
+
+En **Panel maestro → Ajustes → Notificaciones** (`components/NotificationsSection.tsx`) el dueño activa o desactiva cada acción con un switch. El catálogo de acciones lo define Laravel (`App\Support\AdminNotificationActions`) y llega por `GET/PUT /admin/notification-preferences`; el front solo pinta lo que recibe, así que agregar una acción futura no requiere cambios de UI. Si una acción está apagada, el backend no crea ni emite la notificación. La bandeja consume `GET /admin/activity-notifications`, `GET .../unread-count` y `POST .../mark-read`.
+
 ## Copy de la landing
 
 Todo el texto está escrito para quien va a usar el sistema: beneficios claros y positivos, sin detalles internos (SQLite, WAL, RS-232, SHA-256, `append-only`, etc.) ni frases como "pendiente de validación" o "aún no integrados". La veracidad funcional se mantiene: no se anuncia impresión térmica conectada ni rendimiento inventado. Si agregas texto, sigue el criterio de la skill §14 y del contexto 09 §5.7.

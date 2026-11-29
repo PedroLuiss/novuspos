@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { AdminLayout } from '@/features/admin/core'
 import type { AdminSection } from '@/features/admin/core/config/adminSections'
 import { AdminOverview } from '@/features/admin/modules/overview'
+import { ActivityNotificationsPage } from '@/features/admin/modules/activityNotifications'
 import { EmailsPage } from '@/features/admin/modules/emails'
 import { LandingBuilderPage } from '@/features/admin/modules/landing'
 import { NotificationsPage } from '@/features/admin/modules/notifications'
@@ -23,6 +24,7 @@ const SECTION_VIEWS: Record<AdminSection, ComponentType> = {
   users: UsersPage,
   reports: ReportsPage,
   notifications: NotificationsPage,
+  activity: ActivityNotificationsPage,
   emails: EmailsPage,
   settings: SettingsPage,
   profile: ProfilePage,

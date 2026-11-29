@@ -137,6 +137,24 @@ export const ADMIN_ENDPOINTS = {
     if (params.audience) query.set('audience', params.audience)
     return `/admin/notifications?${query.toString()}`
   },
+  /** Bandeja de avisos sobre la actividad de los usuarios (registro y pagos). */
+  activityNotifications: (params: {
+    page: number
+    pageSize: number
+    search?: string
+    action?: string
+    status?: string
+  }) => {
+    const query = new URLSearchParams({ page: String(params.page), pageSize: String(params.pageSize) })
+    if (params.search?.trim()) query.set('search', params.search.trim())
+    if (params.action && params.action !== 'all') query.set('action', params.action)
+    if (params.status && params.status !== 'all') query.set('status', params.status)
+    return `/admin/activity-notifications?${query.toString()}`
+  },
+  unreadActivityNotificationCount: '/admin/activity-notifications/unread-count',
+  markActivityNotificationsRead: '/admin/activity-notifications/mark-read',
+  /** Switches de las acciones que notifican al super admin. */
+  notificationPreferences: '/admin/notification-preferences',
   emails: '/admin/emails',
   /** GET paginado y filtrado; POST sigue en `emails`. */
   emailHistory: (params: {

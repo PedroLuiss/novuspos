@@ -8,6 +8,7 @@ import type { AdminSettings } from '../types'
 import { SettingsSkeleton } from './SettingsSkeleton'
 import { AdminAlert, AdminCard, AdminPageHeader } from '@/features/admin/core/ui/AdminUi'
 import { PaymentMethodsSection } from './PaymentMethodsSection'
+import { NotificationsSection } from './NotificationsSection'
 import { LOGIN_PATH_ERROR } from '../constants'
 
 /** Datos de la empresa y ruta secreta del login maestro. */
@@ -86,6 +87,8 @@ export function SettingsPage() {
       </form>
 
       <PaymentMethodsSection />
+
+      <NotificationsSection />
     </div>
   )
 }
