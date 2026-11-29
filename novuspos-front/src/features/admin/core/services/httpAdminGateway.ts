@@ -12,6 +12,7 @@ import type {
   AdminNotification,
   AdminNotificationPreferences,
   AdminOverview,
+  NotificationTemplates,
   AdminPayment,
   AdminProfile,
   ReportPage,
@@ -74,6 +75,10 @@ export const httpAdminGateway: AdminGateway = {
     apiClient.get<AdminNotificationPreferences>(ADMIN_ENDPOINTS.notificationPreferences, { headers: authHeaders() }),
   saveNotificationPreferences: (preferences) =>
     apiClient.put<AdminNotificationPreferences>(ADMIN_ENDPOINTS.notificationPreferences, preferences, { headers: authHeaders() }),
+  getNotificationTemplates: () =>
+    apiClient.get<NotificationTemplates>(ADMIN_ENDPOINTS.notificationTemplates, { headers: authHeaders() }),
+  saveNotificationTemplates: (templates) =>
+    apiClient.put<NotificationTemplates>(ADMIN_ENDPOINTS.notificationTemplates, templates, { headers: authHeaders() }),
 
   listEmails: (query: EmailQuery) =>
     apiClient.get<EmailPage>(ADMIN_ENDPOINTS.emailHistory(query), { headers: authHeaders() }),

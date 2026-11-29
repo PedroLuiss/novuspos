@@ -25,6 +25,8 @@ import type {
   AdminNotificationAction,
   AdminNotificationPreferences,
   AdminOverview,
+  NotificationTemplate,
+  NotificationTemplates,
   AdminPasswordPayload,
   AdminPayment,
   AdminProfile,
@@ -140,6 +142,42 @@ const DEMO_ACTIVITY_ACTIONS: AdminNotificationAction[] = [
     link: '/administracion/pagos',
     linkLabel: 'Ver pagos',
     enabled: true,
+  },
+]
+
+/** Plantillas demo equivalentes al registro del backend. */
+const DEMO_NOTIFICATION_TEMPLATES: NotificationTemplate[] = [
+  {
+    key: 'payment_approved',
+    label: 'Pago aprobado',
+    description: 'Se envía al cliente cuando apruebas su comprobante.',
+    icon: 'check_circle',
+    type: 'success',
+    link: '/panel/suscripcion',
+    linkLabel: 'Ver suscripción',
+    enabled: true,
+    pushEnabled: true,
+    pushTitle: 'Tu pago fue aprobado',
+    pushDescription: 'Aprobamos tu pago del plan {planName} por {amount} {currency}. Tu suscripción está activa hasta {renewsAt}.',
+    emailEnabled: true,
+    emailSubject: 'Pago aprobado - NovusPOS',
+    emailBody: 'Hola {name},\n\nAprobamos tu pago del plan {planName} por {amount} {currency} (referencia {reference}).\nTu suscripción está activa hasta {renewsAt}.\n\nGracias por usar NovusPOS.',
+  },
+  {
+    key: 'payment_rejected',
+    label: 'Pago rechazado',
+    description: 'Se envía al cliente cuando rechazas su comprobante e indicas el motivo.',
+    icon: 'error',
+    type: 'warning',
+    link: '/panel/suscripcion',
+    linkLabel: 'Ver suscripción',
+    enabled: true,
+    pushEnabled: true,
+    pushTitle: 'Tu pago fue rechazado',
+    pushDescription: 'No pudimos aprobar tu pago del plan {planName}. Motivo: {reason}. Puedes reportar un nuevo pago desde tu panel.',
+    emailEnabled: true,
+    emailSubject: 'Pago rechazado - NovusPOS',
+    emailBody: 'Hola {name},\n\nNo pudimos aprobar tu pago del plan {planName} por {amount} {currency} (referencia {reference}).\nMotivo: {reason}\n\nPuedes reportar un nuevo pago desde tu panel de NovusPOS.',
   },
 ]
 
@@ -436,6 +474,17 @@ export const demoAdminGateway: AdminGateway = {
     await wait()
     write('notificationPreferences', preferences.actions)
     return preferences
+  },
+
+  async getNotificationTemplates(): Promise<NotificationTemplates> {
+    await wait()
+    return { templates: read('notificationTemplates', DEMO_NOTIFICATION_TEMPLATES.map((item) => ({ ...item }))) }
+  },
+
+  async saveNotificationTemplates(templates): Promise<NotificationTemplates> {
+    await wait()
+    write('notificationTemplates', templates.templates)
+    return templates
   },
 
   async listEmails(query: EmailQuery): Promise<EmailPage> {

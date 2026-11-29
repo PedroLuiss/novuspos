@@ -6,11 +6,16 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Billing\PaymentReviewNotificationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class AdminPaymentService
 {
+    public function __construct(
+        private readonly PaymentReviewNotificationService $reviewNotifications,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
@@ -133,7 +138,13 @@ class AdminPaymentService
             'review_note' => $data['note'] ?? null,
         ]);
 
-        return $this->toArray($payment->fresh(['user', 'subscription']));
+        $payment = $payment->fresh(['user', 'subscription']);
+
+        if ($approved) {
+            $this->reviewNotifications->notify($payment, true);
+        }
+
+        return $this->toArray($payment);
     }
 
     /**
@@ -171,7 +182,10 @@ class AdminPaymentService
             $payment->subscription->update(['status' => 'expired']);
         }
 
-        return $this->toArray($payment->fresh(['user', 'subscription']));
+        $payment = $payment->fresh(['user', 'subscription']);
+        $this->reviewNotifications->notify($payment, $approved);
+
+        return $this->toArray($payment);
     }
 
     /**

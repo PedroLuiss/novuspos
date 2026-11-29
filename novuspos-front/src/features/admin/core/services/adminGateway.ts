@@ -10,6 +10,7 @@ import type {
   AdminNotification,
   AdminNotificationPreferences,
   AdminOverview,
+  NotificationTemplates,
   AdminPasswordPayload,
   AdminProfile,
   EmailPage,
@@ -52,6 +53,9 @@ export interface AdminGateway {
   markAllActivityRead(): Promise<{ marked: number; unreadCount: number }>
   getNotificationPreferences(): Promise<AdminNotificationPreferences>
   saveNotificationPreferences(preferences: AdminNotificationPreferences): Promise<AdminNotificationPreferences>
+  /** Plantillas de push/correo enviadas al cliente al revisar su pago. */
+  getNotificationTemplates(): Promise<NotificationTemplates>
+  saveNotificationTemplates(templates: NotificationTemplates): Promise<NotificationTemplates>
   listEmails(query: EmailQuery): Promise<EmailPage>
   createEmail(input: Omit<AdminEmail, 'id' | 'createdAt'>): Promise<AdminEmail>
   getSettings(): Promise<AdminSettings>

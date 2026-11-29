@@ -155,6 +155,8 @@ export const ADMIN_ENDPOINTS = {
   markActivityNotificationsRead: '/admin/activity-notifications/mark-read',
   /** Switches de las acciones que notifican al super admin. */
   notificationPreferences: '/admin/notification-preferences',
+  /** Plantillas editables de push y correo para aprobación/rechazo de pagos. */
+  notificationTemplates: '/admin/notification-templates',
   emails: '/admin/emails',
   /** GET paginado y filtrado; POST sigue en `emails`. */
   emailHistory: (params: {

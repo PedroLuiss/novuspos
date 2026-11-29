@@ -314,3 +314,25 @@ export interface AdminNotificationAction {
 export interface AdminNotificationPreferences {
   actions: AdminNotificationAction[]
 }
+
+/** Plantilla editable de un aviso al cliente (push y correo). */
+export interface NotificationTemplate {
+  key: string
+  label: string
+  description: string
+  icon: string
+  type: AdminNoticeType
+  link: string
+  linkLabel: string
+  enabled: boolean
+  pushEnabled: boolean
+  pushTitle: string
+  pushDescription: string
+  emailEnabled: boolean
+  emailSubject: string
+  emailBody: string
+}
+
+export interface NotificationTemplates {
+  templates: NotificationTemplate[]
+}

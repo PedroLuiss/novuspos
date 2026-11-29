@@ -35,6 +35,8 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 | POST | `/api/v1/admin/activity-notifications/mark-read` | `{ids:number[]}` o `{all:true}` → `{marked,unreadCount}` |
 | GET | `/api/v1/admin/notification-preferences` | `{actions:[{action,label,description,icon,type,link,linkLabel,enabled}]}` |
 | PUT | `/api/v1/admin/notification-preferences` | `{actions:[{action,enabled}]}` → catálogo actualizado |
+| GET | `/api/v1/admin/notification-templates` | Plantillas editables de push/correo para aprobación y rechazo de pagos |
+| PUT | `/api/v1/admin/notification-templates` | `{templates:[...]}` → catálogo actualizado |
 | GET | `/api/v1/admin/emails` | Correos paginados |
 | POST | `/api/v1/admin/emails` | Crear correo |
 | GET | `/api/v1/admin/settings` | Obtener settings |
@@ -61,6 +63,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - **NotificationPage/EmailPage**: `{items,total,page,pageSize}`
 - **AdminActivityPage**: `{items,total,page,pageSize,unreadCount}`
 - **AdminActivityNotification**: `{id,action,title,description,link,linkLabel,icon,type,actorUser,createdAt,isRead,readAt}`
+- **NotificationTemplate**: `{key,label,description,icon,type,link,linkLabel,enabled,pushEnabled,pushTitle,pushDescription,emailEnabled,emailSubject,emailBody}`; contenedor `{templates}`. Marcadores admitidos: `{name}`, `{planName}`, `{amount}`, `{currency}`, `{reference}`, `{renewsAt}`, `{reason}`.
 - **AdminSettings**: `{companyName,contactEmail,phone,address,loginPath}`
 - **AdminProfile**: `{name,email}`; password: `{password,passwordConfirmation}` (8-20).
 
@@ -75,7 +78,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 
 ## DB
 
-- `admin_settings`, `admin_notifications`, `admin_emails`, `admin_activity_notifications`, `admin_notification_preferences` (migraciones nuevas).
+- `admin_settings`, `admin_notifications`, `admin_emails`, `admin_activity_notifications`, `admin_notification_preferences`, `notification_templates` (migraciones nuevas).
 - Reportes admin mapean `support_tickets`.
 - Reutiliza `plans`, `payment_methods`, `landing_configs`, `payments`, `subscriptions`, `users`.
 
@@ -86,8 +89,9 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - Requests: `app/Http/Requests/Api/V1/Admin/*`
 - Routes: `routes/api.php` grupo `v1/admin`
 - Seed: `RolePermissionSeeder` crea rol `super-admin` y admin por defecto.
-- Tests: `tests/Feature/Api/V1/AdminPanelTest.php`, `AdminActivityNotificationsTest.php`
+- Tests: `tests/Feature/Api/V1/AdminPanelTest.php`, `AdminActivityNotificationsTest.php`, `PaymentReviewNotificationsTest.php`
 - Notificaciones actividad: `app/Support/AdminNotificationActions.php`, `app/Services/Admin/AdminActivityNotificationService.php`, `AdminNotificationPreferenceService.php`, `app/Events/AdminActivityNotificationCreated.php`
+- Plantillas de pago: `app/Support/PaymentNotificationTemplates.php`, `app/Services/Admin/NotificationTemplateService.php`, `app/Services/Billing/PaymentReviewNotificationService.php`, `app/Mail/PaymentReviewNotification.php`
 
 ## Notas
 
@@ -96,4 +100,5 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - **Actividad del super admin (tiempo real):** el registro de usuarios y el reporte de pagos de suscripción crean `admin_activity_notifications` y emiten `AdminActivityNotificationCreated` (`ShouldBroadcastNow`, evento `admin.notification.created`) en el canal privado `private-admin-notifications`, autorizado solo para `super-admin` en `routes/channels.php`. El front del dueño escucha ese canal con su token Sanctum (misma configuración Reverb que el panel cliente).
 - El registro de acciones es `App\Support\AdminNotificationActions`; agregar una acción nueva = nueva constante + definición (etiqueta, icono, tipo, enlace y plantillas `{marcador}`) + llamada a `notify()` en el servicio que corresponda. Los switches de ajustes se generan desde ese registro, así que no hay que tocar el front.
 - Si una acción está desactivada en `admin_notification_preferences`, `notify()` no crea ni emite nada (valor por defecto `true`).
+- **Resultado de la revisión de pagos:** al aprobar o rechazar (`/admin/payments/{id}/review`, y también al registrar un pago ya aprobado) se avisa al cliente por **push** (fila en `admin_notifications` con `audience = id` + `UserNotificationCreated` al canal `notifications.{userId}`) y por **correo** (`PaymentReviewNotification`). El rechazo incluye la nota de revisión como motivo. El dueño activa/desactiva cada aviso y edita título, mensaje, asunto y cuerpo en **Ajustes → Notificaciones de pagos** (`/admin/notification-templates`). Los textos por defecto viven en `PaymentNotificationTemplates`; la DB guarda solo personalizaciones. Si el envío de correo falla, se registra en logs pero la revisión no se revierte. Para correo real configurar `MAIL_MAILER=smtp` (por defecto `log` en local).
 - Status pago DB `pending_review` se expone como `pending` en admin.

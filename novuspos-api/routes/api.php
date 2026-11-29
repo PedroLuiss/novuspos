@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminEmailController;
 use App\Http\Controllers\Api\V1\Admin\AdminLandingController;
 use App\Http\Controllers\Api\V1\Admin\AdminNotificationController;
 use App\Http\Controllers\Api\V1\Admin\AdminNotificationPreferenceController;
+use App\Http\Controllers\Api\V1\Admin\AdminNotificationTemplateController;
 use App\Http\Controllers\Api\V1\Admin\AdminOverviewController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentMethodController as AdminPaymentMethodControllerAlias;
@@ -102,6 +103,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/activity-notifications/mark-read', [AdminActivityNotificationController::class, 'markRead']);
             Route::get('/notification-preferences', [AdminNotificationPreferenceController::class, 'show']);
             Route::put('/notification-preferences', [AdminNotificationPreferenceController::class, 'update']);
+            Route::get('/notification-templates', [AdminNotificationTemplateController::class, 'show']);
+            Route::put('/notification-templates', [AdminNotificationTemplateController::class, 'update']);
 
             Route::get('/emails', [AdminEmailController::class, 'index']);
             Route::post('/emails', [AdminEmailController::class, 'store']);
