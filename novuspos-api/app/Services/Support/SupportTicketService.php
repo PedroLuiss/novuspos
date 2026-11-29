@@ -4,12 +4,16 @@ namespace App\Services\Support;
 
 use App\Contracts\Repositories\SupportTicketRepositoryInterface;
 use App\Models\SupportTicket;
+use App\Models\User;
+use App\Services\Admin\AdminActivityNotificationService;
+use App\Support\AdminNotificationActions;
 use Illuminate\Support\Str;
 
 class SupportTicketService
 {
     public function __construct(
         private readonly SupportTicketRepositoryInterface $supportTicketRepository,
+        private readonly AdminActivityNotificationService $activityNotifications,
     ) {}
 
     /**
@@ -28,6 +32,16 @@ class SupportTicketService
             'source' => $data['source'] ?? 'web',
             'status' => 'open',
         ]);
+
+        $user = $userId ? User::query()->find($userId) : null;
+
+        $this->activityNotifications->notify(AdminNotificationActions::REPORT_RECEIVED, [
+            'name' => $user?->name ?? $data['email'],
+            'email' => $data['email'],
+            'subject' => $data['subject'],
+            'reference' => $ticket->reference,
+            'topic' => $data['topic'],
+        ], $userId);
 
         return $this->toArray($ticket);
     }

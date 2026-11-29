@@ -16,6 +16,8 @@ final class AdminNotificationActions
 
     public const SUBSCRIPTION_PAID = 'subscription_paid';
 
+    public const REPORT_RECEIVED = 'report_received';
+
     /**
      * @return array<string, array<string, mixed>>
      */
@@ -42,6 +44,17 @@ final class AdminNotificationActions
                 'linkLabel' => 'Ver pagos',
                 'titleTemplate' => 'Pago reportado: {name}',
                 'descriptionTemplate' => '{name} reportó el pago del plan {planName} por {amount} {currency} (ref. {reference}).',
+                'defaultEnabled' => true,
+            ],
+            self::REPORT_RECEIVED => [
+                'label' => 'Reporte de usuario recibido',
+                'description' => 'Avisar cuando un cliente envía un reporte o solicitud de soporte desde su panel.',
+                'icon' => 'report_problem',
+                'type' => 'warning',
+                'link' => '/administracion/reportes',
+                'linkLabel' => 'Ver reportes',
+                'titleTemplate' => 'Nuevo reporte: {name}',
+                'descriptionTemplate' => '{name} ({email}) envió el reporte "{subject}" (ref. {reference}).',
                 'defaultEnabled' => true,
             ],
         ];

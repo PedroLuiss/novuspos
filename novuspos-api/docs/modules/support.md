@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Recibir reportes/tickets de soporte desde el panel web.
+Recibir reportes/tickets de soporte desde el panel web y avisar al super admin en tiempo real cuando llega un nuevo reporte.
 
 ## Estado
 
@@ -49,4 +49,11 @@ Tabla `support_tickets`: user_id nullable, reference unique, email, topic, subje
 - Service: `Services/Support/SupportTicketService`
 - Repo: `SupportTicketRepository`
 - Request: `StoreSupportTicketRequest`
-- Test: `tests/Feature/Api/V1/PanelEndpointsTest.php`
+- Notificación admin: `App\Support\AdminNotificationActions::REPORT_RECEIVED`, `App\Services\Admin\AdminActivityNotificationService`
+- Tests: `tests/Feature/Api/V1/PanelEndpointsTest.php`, `tests/Feature/Api/V1/AdminActivityNotificationsTest.php`
+
+## Notas
+
+- El contrato frontend actual usa `id`, `reference`, `message`; no agregar campos requeridos sin versionar.
+- Al crear un ticket se notifica al super admin en tiempo real mediante `AdminNotificationActions::REPORT_RECEIVED`. La acción se puede activar/desactivar desde **Ajustes → Notificaciones** del panel maestro.
+- Si se agrega carga de adjuntos, documentar storage, MIME y tamaño máximo.

@@ -103,10 +103,12 @@ class AdminActivityNotificationsTest extends TestCase
     {
         Sanctum::actingAs($this->admin());
 
-        $this->getJson('/api/v1/admin/notification-preferences')
-            ->assertOk()
-            ->assertJsonPath('actions.0.enabled', true)
-            ->assertJsonPath('actions.1.enabled', true);
+        $response = $this->getJson('/api/v1/admin/notification-preferences')->assertOk();
+        $actions = collect($response->json('actions'));
+
+        $this->assertCount(count(AdminNotificationActions::definitions()), $actions);
+        $this->assertTrue($actions->every(fn (array $action): bool => $action['enabled'] === true));
+        $this->assertTrue($actions->contains(fn (array $action): bool => $action['action'] === AdminNotificationActions::REPORT_RECEIVED));
     }
 
     public function test_super_admin_can_list_and_mark_activity_notifications_as_read(): void
@@ -138,6 +140,67 @@ class AdminActivityNotificationsTest extends TestCase
         $this->postJson('/api/v1/admin/activity-notifications/mark-read', ['all' => true])
             ->assertOk()
             ->assertJsonPath('unreadCount', 0);
+    }
+
+    public function test_submitting_a_support_report_notifies_the_super_admin_in_real_time(): void
+    {
+        Event::fake([AdminActivityNotificationCreated::class]);
+
+        $user = User::factory()->create([
+            'name' => 'Carlos Cliente',
+            'email' => 'carlos@example.com',
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/support/tickets', [
+            'email' => 'carlos@example.com',
+            'topic' => 'ventas',
+            'subject' => 'No me carga el historial',
+            'description' => 'Al abrir ventas el historial queda en blanco.',
+            'source' => 'web',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('admin_activity_notifications', [
+            'action' => AdminNotificationActions::REPORT_RECEIVED,
+            'actor_user_id' => $user->id,
+        ]);
+
+        $notification = AdminActivityNotification::query()
+            ->where('action', AdminNotificationActions::REPORT_RECEIVED)
+            ->firstOrFail();
+
+        $this->assertStringContainsString('Carlos Cliente', $notification->title);
+        $this->assertStringContainsString('No me carga el historial', $notification->description);
+
+        Event::assertDispatched(AdminActivityNotificationCreated::class, function (AdminActivityNotificationCreated $event): bool {
+            return $event->broadcastOn()[0]?->name === 'private-admin-notifications'
+                && $event->broadcastAs() === 'admin.notification.created';
+        });
+    }
+
+    public function test_disabling_report_received_action_stops_notifications(): void
+    {
+        Sanctum::actingAs($this->admin());
+
+        $this->putJson('/api/v1/admin/notification-preferences', [
+            'actions' => [
+                ['action' => AdminNotificationActions::REPORT_RECEIVED, 'enabled' => false],
+            ],
+        ])->assertOk();
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/api/v1/support/tickets', [
+            'email' => 'test@example.com',
+            'topic' => 'acceso',
+            'subject' => 'No puedo entrar',
+            'description' => 'Me dice clave incorrecta.',
+            'source' => 'web',
+        ])->assertCreated();
+
+        $this->assertDatabaseMissing('admin_activity_notifications', [
+            'action' => AdminNotificationActions::REPORT_RECEIVED,
+        ]);
     }
 
     public function test_client_cannot_access_admin_activity_notifications(): void
