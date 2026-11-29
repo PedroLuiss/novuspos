@@ -206,7 +206,7 @@ export function UsersPage() {
         title="Directorio de Comercios"
         description="Listado completo de clientes, su plan contratado y estado de servicio"
         action={
-          <span className="rounded-full bg-surface-container px-3 py-1 font-label-sm text-xs font-mono text-on-surface-variant">
+          <span className="rounded-full bg-white border border-slate-200 px-3 py-1 font-label-sm text-xs font-mono text-slate-600 font-semibold shadow-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
             {total} {total === 1 ? 'comercio' : 'comercios'}
           </span>
         }

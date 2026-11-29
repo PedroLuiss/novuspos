@@ -129,7 +129,7 @@ export function UserCreateModal({ busy, onClose, onCreate }: Props) {
                     key={type}
                     type="button"
                     onClick={() => setForm((prev) => ({ ...prev, businessType: type }))}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition border border-outline-variant/40"
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-700 transition border border-slate-200 hover:border-sky-300 font-medium"
                   >
                     {type}
                   </button>

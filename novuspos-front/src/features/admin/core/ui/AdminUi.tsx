@@ -6,15 +6,15 @@ type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 
 const badgeTones: Record<Tone, string> = {
   neutral:
-    'bg-slate-100 text-slate-700 border border-slate-200/90 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/60',
+    'bg-white text-slate-600 border border-slate-300 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/60',
   info:
-    'bg-sky-50 text-sky-700 border border-sky-200/90 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60',
+    'bg-white text-sky-700 border border-sky-300 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60',
   success:
-    'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+    'bg-white text-emerald-700 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
   warning:
-    'bg-amber-50 text-amber-700 border border-amber-200/90 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+    'bg-white text-amber-700 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
   error:
-    'bg-rose-50 text-rose-700 border border-rose-200/90 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+    'bg-white text-rose-700 border border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
 }
 
 const badgeDots: Record<Tone, string> = {
@@ -172,9 +172,8 @@ export function AdminFilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full px-space-sm py-1.5 font-label-md text-label-md font-semibold transition ${
-        active ? 'bg-primary text-on-primary shadow-sm' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
-      }`}
+      className={`rounded-full px-space-sm py-1.5 font-label-md text-label-md font-semibold transition ${active ? 'bg-primary text-on-primary shadow-sm' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+        }`}
     >
       {label}
     </button>

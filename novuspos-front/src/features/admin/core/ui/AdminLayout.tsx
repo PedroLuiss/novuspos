@@ -77,7 +77,7 @@ export function AdminLayout({ section, children }: Props) {
 
         <div className="flex items-center gap-space-sm">
           <AdminNotificationBell />
-          <span className="hidden items-center gap-space-xs rounded-full bg-surface-container px-space-sm py-1.5 font-label-sm text-label-sm text-on-surface-variant md:flex">
+          <span className="hidden items-center gap-space-xs rounded-full bg-white border border-slate-200 px-space-sm py-1.5 font-label-sm text-label-sm text-slate-600 shadow-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 md:flex">
             <MS name="calendar_month" className="text-[16px]" /> {TODAY}
           </span>
           <div className="hidden h-8 w-px bg-outline-variant/70 md:block" />

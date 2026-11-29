@@ -76,7 +76,7 @@ export function NotificationHistory({
       icon="history"
       title="Historial"
       description="Avisos ya publicados, con búsqueda, filtros y paginación"
-      action={<span className="rounded-full bg-surface-container px-space-sm py-1 font-label-sm text-label-sm font-mono text-on-surface-variant">{total} {total === 1 ? 'registro' : 'registros'}</span>}
+      action={<span className="rounded-full bg-white border border-slate-200 px-space-sm py-1 font-label-sm text-label-sm font-mono text-slate-600 font-semibold shadow-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">{total} {total === 1 ? 'registro' : 'registros'}</span>}
     >
       <div className="grid grid-cols-1 gap-space-sm md:grid-cols-2 xl:grid-cols-4">
         <label className="flex flex-col gap-space-xs" htmlFor="admin-notice-history-search">

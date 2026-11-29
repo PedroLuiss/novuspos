@@ -205,7 +205,7 @@ export function PaymentsPage() {
         title="Bandeja de transacciones"
         description="Selecciona cualquier pago para auditar el comprobante bancario y resolver su estado"
         action={
-          <span className="rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm font-mono text-on-surface-variant font-semibold">
+          <span className="rounded-full bg-white border border-slate-200 px-3 py-1 font-label-sm text-label-sm font-mono text-slate-600 font-semibold shadow-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
             {total} {total === 1 ? 'registro' : 'registros'}
           </span>
         }
