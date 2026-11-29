@@ -90,6 +90,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/users', [AdminUserController::class, 'store']);
             Route::get('/users/options', [AdminUserController::class, 'options']);
             Route::patch('/users/{user}', [AdminUserController::class, 'update']);
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy']);
             Route::patch('/users/{user}/subscription', [AdminUserController::class, 'setSubscription']);
 
             Route::get('/reports', [AdminReportController::class, 'index']);

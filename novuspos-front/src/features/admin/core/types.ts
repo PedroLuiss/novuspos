@@ -256,6 +256,7 @@ export interface UserPatch {
   email?: string
   businessName?: string
   businessType?: string
+  password?: string
 }
 
 export interface AdminCreateUserPayload {

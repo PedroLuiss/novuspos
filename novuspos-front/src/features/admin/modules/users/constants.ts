@@ -17,10 +17,40 @@ export interface UserSummaryCard {
   icon: string
   tone: string
   bg: string
+  border: string
 }
 
 export const USER_SUMMARY_CARDS: readonly UserSummaryCard[] = [
-  { label: 'Suscripciones activas', key: 'active', icon: 'verified_user', tone: 'text-secondary', bg: 'bg-secondary-container/50' },
-  { label: 'Pago en revisión', key: 'pending', icon: 'pending_actions', tone: 'text-[#a86a00]', bg: 'bg-[#fff8e8]' },
-  { label: 'Sin suscripción al día', key: 'inactive', icon: 'person_off', tone: 'text-error', bg: 'bg-error-container/60' },
+  {
+    label: 'Total Comercios',
+    key: 'total',
+    icon: 'storefront',
+    tone: 'text-primary',
+    bg: 'bg-primary/10',
+    border: 'border-primary/20',
+  },
+  {
+    label: 'Suscripciones Activas',
+    key: 'active',
+    icon: 'verified_user',
+    tone: 'text-emerald-600',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/30',
+    border: 'border-emerald-200 dark:border-emerald-800/40',
+  },
+  {
+    label: 'Pago en Revisión',
+    key: 'pending',
+    icon: 'pending_actions',
+    tone: 'text-amber-600',
+    bg: 'bg-amber-50 dark:bg-amber-950/30',
+    border: 'border-amber-200 dark:border-amber-800/40',
+  },
+  {
+    label: 'Sin Suscripción / Inactivas',
+    key: 'inactive',
+    icon: 'person_off',
+    tone: 'text-rose-600',
+    bg: 'bg-rose-50 dark:bg-rose-950/30',
+    border: 'border-rose-200 dark:border-rose-800/40',
+  },
 ]

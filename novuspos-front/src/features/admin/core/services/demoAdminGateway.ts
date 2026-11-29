@@ -356,6 +356,12 @@ export const demoAdminGateway: AdminGateway = {
     return { ...user }
   },
 
+  async deleteUser(userId: string): Promise<void> {
+    await wait()
+    const filtered = users().filter((item) => item.id !== userId)
+    write('users', filtered)
+  },
+
   async setSubscription(userId, planId, active): Promise<AdminUser> {
     await wait()
     const all = users()

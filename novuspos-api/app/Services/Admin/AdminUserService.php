@@ -127,9 +127,22 @@ class AdminUserService
             'organization_name' => $data['businessName'] ?? null,
             'business_sector' => $data['businessType'] ?? null,
         ], fn ($v) => $v !== null));
+
+        if (! empty($data['password'])) {
+            $user->password = $data['password'];
+        }
+
         $user->save();
 
         return $this->toArray($user->fresh(['latestSubscription']));
+    }
+
+    public function delete(string $userId): bool
+    {
+        $user = $this->findManagedUser($userId);
+        $user->tokens()->delete();
+
+        return (bool) $user->delete();
     }
 
     /**

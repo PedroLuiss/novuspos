@@ -54,6 +54,7 @@ export const httpAdminGateway: AdminGateway = {
   createUser: (payload) => apiClient.post<AdminUser>(ADMIN_ENDPOINTS.createUser, payload, { headers: authHeaders() }),
   updateUser: (userId, patch: UserPatch) =>
     apiClient.patch<AdminUser>(ADMIN_ENDPOINTS.updateUser(userId), patch, { headers: authHeaders() }),
+  deleteUser: (userId) => apiClient.delete(ADMIN_ENDPOINTS.deleteUser(userId), { headers: authHeaders() }),
   setSubscription: (userId, planId, active) =>
     apiClient.patch<AdminUser>(ADMIN_ENDPOINTS.setSubscription(userId), { planId, active }, { headers: authHeaders() }),
   listReports: (query: ReportQuery) => apiClient.get<ReportPage>(ADMIN_ENDPOINTS.reportHistory(query), { headers: authHeaders() }),

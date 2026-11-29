@@ -21,6 +21,7 @@ class AdminUpdateUserRequest extends FormRequest
             'email' => ['sometimes', 'email', 'max:255'],
             'businessName' => ['sometimes', 'string', 'max:255'],
             'businessType' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'password' => ['sometimes', 'nullable', 'string', 'min:8', 'max:50'],
         ];
     }
 }

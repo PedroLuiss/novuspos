@@ -42,6 +42,7 @@ export interface AdminGateway {
   listUserOptions(params?: { withoutActiveSubscription?: boolean }): Promise<UserOption[]>
   createUser(payload: AdminCreateUserPayload): Promise<AdminUser>
   updateUser(userId: string, patch: UserPatch): Promise<AdminUser>
+  deleteUser(userId: string): Promise<void>
   setSubscription(userId: string, planId: string, active: boolean): Promise<AdminUser>
   listReports(query: ReportQuery): Promise<ReportPage>
   listNotifications(query: NotificationQuery): Promise<NotificationPage>

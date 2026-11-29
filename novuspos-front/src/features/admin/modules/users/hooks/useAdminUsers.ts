@@ -110,6 +110,22 @@ export function useAdminUsers() {
     }
   }, [beginLoad, load, query])
 
+  const remove = useCallback(async (userId: string) => {
+    setBusyId(userId)
+    setError(null)
+    try {
+      await adminService.deleteUser(userId)
+      beginLoad()
+      await load(query)
+      return true
+    } catch {
+      setError('No pudimos eliminar el usuario.')
+      return false
+    } finally {
+      setBusyId(null)
+    }
+  }, [beginLoad, load, query])
+
   return {
     users: result.items,
     total: result.total,
@@ -130,6 +146,7 @@ export function useAdminUsers() {
     refresh,
     create,
     update,
+    remove,
     setSubscription,
   }
 }

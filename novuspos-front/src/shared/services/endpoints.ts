@@ -107,6 +107,7 @@ export const ADMIN_ENDPOINTS = {
   },
   createUser: '/admin/users',
   updateUser: (userId: string) => `/admin/users/${userId}`,
+  deleteUser: (userId: string) => `/admin/users/${userId}`,
   setSubscription: (userId: string) => `/admin/users/${userId}/subscription`,
   /** GET paginado y filtrado del historial de reportes. */
   reportHistory: (params: {

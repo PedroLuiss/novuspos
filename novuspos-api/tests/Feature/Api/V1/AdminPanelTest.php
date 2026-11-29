@@ -216,6 +216,22 @@ class AdminPanelTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('subscriptionStatus', 'active')
             ->assertJsonPath('planId', 'novus-mensual');
+
+        // Test updating user info and password
+        $this->patchJson("/api/v1/admin/users/{$userId}", [
+            'name' => 'Cliente Amigo Editado',
+            'businessName' => 'Comercio Amigo Pro',
+            'password' => 'NuevoPassword123!',
+        ])->assertOk()
+            ->assertJsonPath('name', 'Cliente Amigo Editado')
+            ->assertJsonPath('businessName', 'Comercio Amigo Pro');
+
+        // Test deleting user
+        $this->deleteJson("/api/v1/admin/users/{$userId}")
+            ->assertOk()
+            ->assertJsonPath('deleted', true);
+
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
     }
 
     #[Test]

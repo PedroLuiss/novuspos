@@ -44,4 +44,11 @@ class AdminUserController extends Controller
 
         return response()->json($this->userService->setSubscription($user, (string) ($data['planId'] ?? ''), (bool) $data['active']));
     }
+
+    public function destroy(string $user): JsonResponse
+    {
+        $this->userService->delete($user);
+
+        return response()->json(['message' => 'Usuario eliminado correctamente.']);
+    }
 }
