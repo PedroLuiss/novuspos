@@ -17,9 +17,11 @@ function badgeLabel(count: number): string {
 }
 
 function typeTone(type: AdminActivityNotification['type']): string {
-  if (type === 'success') return 'text-secondary bg-secondary-fixed/40'
-  if (type === 'warning') return 'text-amber-700 bg-amber-100'
-  return 'text-primary bg-primary-fixed/50'
+  if (type === 'success')
+    return 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/50'
+  if (type === 'warning')
+    return 'text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/50'
+  return 'text-sky-700 bg-sky-50 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/90 dark:border-sky-800/50'
 }
 
 /** Campana del super admin: avisos en tiempo real sobre registro y pagos de usuarios. */

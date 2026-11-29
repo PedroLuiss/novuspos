@@ -13,11 +13,16 @@ interface Props {
 }
 
 const STATUS_STYLE: Record<Subscription['status'], string> = {
-  active: 'bg-secondary-container text-on-secondary-container',
-  pending_review: 'bg-tertiary-container text-on-tertiary-container',
-  inactive: 'bg-error-container text-on-error-container',
-  expired: 'bg-error-container text-on-error-container',
-  cancelled: 'bg-surface-container-high text-on-surface-variant',
+  active:
+    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/50',
+  pending_review:
+    'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/50',
+  inactive:
+    'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/50',
+  expired:
+    'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/90 dark:border-rose-800/50',
+  cancelled:
+    'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/50',
 }
 
 /** Tarjeta principal: a qué plan está suscrito y en qué estado está el pago. */
@@ -26,108 +31,112 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
   const inactive = subscription.status === 'inactive'
 
   return (
-    <div className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-space-xs">
-        <div className="flex items-center gap-space-xs">
-          <MS name="workspace_premium" className="text-primary text-[24px]" />
+    <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/50 p-6 sm:p-7 shadow-sm flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <MS name="workspace_premium" className="text-[24px]" />
+          </div>
           <div>
-            <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">Mi suscripción</h2>
-            <span className="font-body-sm text-body-sm text-on-surface-variant">Plan contratado y estado de tus pagos.</span>
+            <h2 className="text-lg font-bold text-on-surface">Estado de tu Suscripción</h2>
+            <span className="text-xs text-on-surface-variant">Detalle del plan activo, ciclo de facturación y vigencia del servicio.</span>
           </div>
         </div>
-        <span className={`self-start px-2.5 py-0.5 rounded-full font-label-sm text-label-sm font-bold ${STATUS_STYLE[subscription.status]}`}>
-          {isTrial ? 'Prueba gratuita' : statusLabels[subscription.status]}
+        <span className={`self-start px-3 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[subscription.status]}`}>
+          {isTrial ? 'Periodo de Prueba Gratuita' : statusLabels[subscription.status]}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
-        <div className="flex flex-col p-space-sm rounded-lg bg-surface-container-low">
-          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Plan</span>
-          <span className="font-headline-sm text-headline-sm text-on-surface font-bold">{plan.name}</span>
-          <span className="font-body-sm text-body-sm text-on-surface-variant">{plan.description}</span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+          <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">Plan Actual</span>
+          <span className="text-base font-bold text-on-surface mt-1">{plan.name}</span>
+          <span className="text-xs text-on-surface-variant mt-0.5">{plan.description}</span>
         </div>
-        <div className="flex flex-col p-space-sm rounded-lg bg-surface-container-low">
-          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">
-            {plan.interval === 'year' ? 'Anualidad' : 'Mensualidad'}
+        <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+          <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
+            {plan.interval === 'year' ? 'Tarifa Anual' : 'Tarifa Mensual'}
           </span>
-          <div className="flex items-baseline gap-1">
-            <span className="font-headline-sm text-headline-sm font-bold text-on-surface font-mono">
+          <div className="flex items-baseline gap-1 mt-1">
+            <span className="text-xl font-bold text-on-surface font-mono">
               {formatMoney(subscription.amount || plan.price, subscription.currency || plan.currency)}
             </span>
-            <span className="font-body-sm text-body-sm text-on-surface-variant">
-              al {plan.interval === 'year' ? 'año' : 'mes'}
+            <span className="text-xs text-on-surface-variant">
+              / {plan.interval === 'year' ? 'año' : 'mes'}
             </span>
           </div>
-          <span className="font-body-sm text-body-sm text-on-surface-variant">Un comercio por suscripción.</span>
+          <span className="text-xs text-on-surface-variant mt-0.5">Acceso completo para tu comercio</span>
         </div>
-        <div className="flex flex-col p-space-sm rounded-lg bg-surface-container-low">
-          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">
-            {pending ? 'Último pago' : 'Vigencia'}
+        <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+          <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
+            {pending ? 'Fecha de Pago Reportado' : 'Próxima Renovación'}
           </span>
-          <span className="font-label-md text-label-md font-bold text-on-surface font-mono">
+          <span className="text-base font-bold text-on-surface font-mono mt-1">
             {formatDate(pending ? subscription.startedAt : subscription.renewsAt)}
           </span>
-          <span className="font-body-sm text-body-sm text-on-surface-variant">
+          <span className="text-xs text-on-surface-variant mt-0.5">
             {pending
-              ? 'Estamos revisando tu comprobante.'
+              ? 'Comprobante en proceso de validación.'
               : isTrial
-                ? 'Termina tu prueba gratuita el:'
-                : 'Fecha de tu próxima renovación.'}
+                ? 'Finaliza tu prueba gratuita.'
+                : 'Fecha límite de pago sin interrupción.'}
           </span>
         </div>
       </div>
 
       {pending && (
-        <div className="flex items-start gap-space-xs rounded-lg bg-tertiary-fixed/50 p-space-sm">
-          <MS name="pending_actions" className="text-tertiary text-[18px] shrink-0 mt-0.5" />
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Ya registramos tu comprobante. En cuanto lo evaluemos, verás tu suscripción activa aquí.
+        <div className="flex items-start gap-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-800/60 p-4 text-xs font-medium text-amber-900 dark:text-amber-100 shadow-xs">
+          <MS name="pending_actions" className="text-amber-600 dark:text-amber-400 text-[20px] shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            Hemos recibido el comprobante de tu pago. Tan pronto como nuestro equipo valide la transacción con la entidad bancaria, tu membresía se actualizará a estado Activo.
           </p>
         </div>
       )}
 
       {inactive && (
-        <div className="flex items-start gap-space-xs rounded-lg bg-error-container/60 p-space-sm">
-          <MS name="block" className="text-error text-[18px] shrink-0 mt-0.5" />
-          <p className="font-body-sm text-body-sm text-on-error-container">
-            Tu suscripción está desactivada temporalmente. Tu fecha de pago y vencimiento se conservan; contacta con soporte para reactivarla.
+        <div className="flex items-start gap-3 rounded-xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200/90 dark:border-rose-800/60 p-4 text-xs font-medium text-rose-900 dark:text-rose-100 shadow-xs">
+          <MS name="block" className="text-rose-600 dark:text-rose-400 text-[20px] shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            Tu suscripción se encuentra pausada. Tus datos de inventario y configuración se conservan intactos. Realiza tu pago o contacta a soporte para reactivar tus terminales de venta.
           </p>
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
-        <p className="font-body-sm text-body-sm text-on-surface-variant">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-outline-variant/40">
+        <p className="text-xs text-on-surface-variant max-w-xl leading-relaxed">
           {inactive
-            ? 'Mientras esté desactivada no puedes reportar pagos. Tu fecha de vencimiento no se mueve.'
+            ? 'Mientras esté pausada no se registrarán transacciones en tu clave. Al reportar tu pago tu servicio continuará de inmediato.'
             : isTrial
-              ? 'Puedes activar el plan que quieras desde ahora. Si no pagas, sigues usando el sistema hasta que termine la prueba.'
+              ? 'Puedes contratar el plan que mejor se adapte a tu comercio antes de que culmine tu periodo de prueba.'
               : canPay
-                ? 'Paga desde tu banco y reporta los datos aquí. Es rápido y sin plazos forzosos.'
+                ? 'Reporta tu transferencia o pago móvil en pocos segundos desde este portal para renovar tu clave.'
                 : pending
-                  ? 'Ya registramos tu comprobante. No hace falta reportar otro pago mientras lo evaluamos.'
-                  : `Ya tienes una suscripción pagada y activa. Podrás reportar otro pago cuando venza el ${formatDate(subscription.renewsAt)}.`}
+                  ? 'Tu comprobante está en revisión. No necesitas registrar otro pago en este momento.'
+                  : `Tu plan se encuentra al día y en funcionamiento. Podrás reportar tu siguiente ciclo a partir del ${formatDate(subscription.renewsAt)}.`}
         </p>
         <button
           type="button"
           onClick={onPay}
           disabled={!canPay}
-          title={canPay ? undefined : 'Disponible cuando venza tu suscripción'}
-          className={`px-space-lg py-2.5 rounded-lg font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+          title={canPay ? undefined : 'Disponible al finalizar el ciclo actual'}
+          className={`px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer ${
             canPay
-              ? 'bg-primary hover:bg-primary-container text-on-primary'
-              : 'bg-surface-container text-outline cursor-not-allowed'
+              ? 'bg-primary hover:bg-primary/90 text-white shadow-xs'
+              : 'bg-surface-container text-outline cursor-not-allowed border border-outline-variant/40'
           }`}
         >
           <MS name={canPay ? 'payments' : 'lock'} className="text-[18px]" />
-          {canPay
-            ? isTrial
-              ? 'Elegir y pagar un plan'
-              : 'Reportar pago'
-            : pending
-              ? 'Pago en revisión'
-              : inactive
-                ? 'Suscripción desactivada'
-                : 'Disponible al vencer'}
+          <span>
+            {canPay
+              ? isTrial
+                ? 'Elegir y pagar plan'
+                : 'Reportar pago'
+              : pending
+                ? 'Pago en revisión'
+                : inactive
+                  ? 'Pagar para reactivar'
+                  : 'Suscripción al día'}
+          </span>
         </button>
       </div>
     </div>

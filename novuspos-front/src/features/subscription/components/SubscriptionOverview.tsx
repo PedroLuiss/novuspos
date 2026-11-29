@@ -11,7 +11,7 @@ import { PlanCatalog } from './PlanCatalog'
 import { SubscriptionCard } from './SubscriptionCard'
 import { SubscriptionSkeleton } from './SubscriptionSkeleton'
 
-/** Contenedor del módulo: obtiene datos y coordina el modal con el historial. */
+/** Contenedor del módulo de suscripciones: coordina catálogo, tarjeta de estado y pagos. */
 export function SubscriptionOverview() {
   const { overview, isLoading, error, refresh } = useSubscriptionOverview()
   const { methods } = usePaymentMethods()
@@ -41,12 +41,18 @@ export function SubscriptionOverview() {
 
   if (!overview) {
     return (
-      <div className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-sm">
-        <p className="font-body-md text-body-md text-error">{error ?? 'No pudimos cargar tu suscripción.'}</p>
+      <div className="rounded-2xl bg-surface-container-lowest border border-error/20 p-8 shadow-sm flex flex-col gap-4 max-w-lg mx-auto text-center items-center">
+        <div className="w-12 h-12 rounded-full bg-error/10 text-error flex items-center justify-center">
+          <MS name="error_outline" className="text-[26px]" />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold text-on-surface">No pudimos cargar tu suscripción</h2>
+          <p className="text-xs text-on-surface-variant mt-1">{error ?? 'Ocurrió un error al contactar con el servidor de pagos.'}</p>
+        </div>
         <button
           type="button"
           onClick={() => void refresh()}
-          className="self-start px-space-md py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold"
+          className="px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition shadow-xs cursor-pointer"
         >
           Reintentar
         </button>
@@ -57,22 +63,47 @@ export function SubscriptionOverview() {
   const plan = overview.plans.find((item) => item.id === currentPlanId) ?? overview.plans[0]
 
   return (
-    <div className="flex flex-col gap-space-lg">
-      <div className="flex items-center gap-space-xs">
-        <MS name="auto_awesome" className="text-primary text-[20px]" />
-        <div>
-          <h1 className="font-headline-md text-headline-md text-on-surface font-bold">Suscripción</h1>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Tu plan, tus pagos y todo lo que necesitas para mantenerlo activo.
-            {isLoading && <span className="text-primary"> Actualizando…</span>}
-          </p>
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <MS name="credit_card" className="text-[24px]" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Gestión de Suscripción y Pagos</h1>
+            <p className="text-xs sm:text-sm text-on-surface-variant">
+              Consulta tu plan activo, historial de transacciones y opciones de renovación.
+              {isLoading && <span className="text-primary font-medium"> Actualizando…</span>}
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          className="self-start sm:self-auto px-4 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-xs flex items-center gap-2 transition cursor-pointer border border-outline-variant/40"
+        >
+          <MS name="sync" className={`text-[17px] ${isLoading ? 'animate-spin text-primary' : ''}`} />
+          <span>Actualizar datos</span>
+        </button>
       </div>
 
       {error && (
-        <div className="p-space-sm rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
-          {error}
+        <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200/90 dark:border-rose-800/60 text-rose-900 dark:text-rose-100 text-xs font-medium flex items-center gap-2.5 shadow-xs" role="alert">
+          <MS name="error" className="text-rose-600 dark:text-rose-400 text-[20px] shrink-0" />
+          <span>{error}</span>
         </div>
+      )}
+
+      {plan && (
+        <SubscriptionCard
+          subscription={overview.subscription}
+          plan={plan}
+          isTrial={isTrial}
+          canPay={canSwitch}
+          onPay={() => openPayment(plan)}
+        />
       )}
 
       <PlanCatalog
@@ -86,15 +117,7 @@ export function SubscriptionOverview() {
         isLoading={isLoading && overview.plans.length === 0}
         onSelect={openPayment}
       />
-      {plan && (
-        <SubscriptionCard
-          subscription={overview.subscription}
-          plan={plan}
-          isTrial={isTrial}
-          canPay={canSwitch}
-          onPay={() => openPayment(plan)}
-        />
-      )}
+
       <PaymentHistoryTable
         payments={overview.payments}
         plans={overview.plans}

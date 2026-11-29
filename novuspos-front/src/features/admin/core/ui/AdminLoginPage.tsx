@@ -65,53 +65,53 @@ export function AdminLoginPage() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-space-xs rounded-xl bg-error-container px-space-sm py-space-xs font-body-sm text-body-sm text-on-error-container" role="alert">
-              <MS name="error" className="text-[18px]" /> {error}
-            </div>
+              <div className="flex items-center gap-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200/90 dark:border-rose-800/60 px-3.5 py-3 text-xs font-medium text-rose-900 dark:text-rose-100 shadow-xs" role="alert">
+                <MS name="error" className="text-rose-600 dark:text-rose-400 text-[18px] shrink-0" /> {error}
+              </div>
           )}
 
-          <form
-            className="flex flex-col gap-space-md"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void login(email, password)
-            }}
-          >
-            <TextField
-              id="admin-email"
-              label="Correo del dueño"
-              icon="mail"
-              type="email"
-              autoComplete="username"
-              placeholder="dueno@novuspos.com"
-              value={email}
-              onChange={setEmail}
-              required
-            />
-            <PasswordField
-              id="admin-password"
-              label="Contraseña maestra"
-              placeholder="Tu contraseña de acceso"
-              value={password}
-              onChange={setPassword}
-              required
-            />
-            {IS_DEMO_AUTH && (
-              <p className="font-label-sm text-label-sm text-outline">
-                Modo demostración: usa cualquier correo con @ y contraseña de 4 caracteres o más.
-              </p>
-            )}
-            <button type="submit" disabled={isSubmitting} className={`${adminPrimaryButton} h-12 w-full`}>
-              <MS name="login" className="text-[18px]" /> {isSubmitting ? 'Verificando…' : 'Entrar al panel maestro'}
-            </button>
-          </form>
+              <form
+                className="flex flex-col gap-space-md"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void login(email, password)
+                }}
+              >
+                <TextField
+                  id="admin-email"
+                  label="Correo del dueño"
+                  icon="mail"
+                  type="email"
+                  autoComplete="username"
+                  placeholder="dueno@novuspos.com"
+                  value={email}
+                  onChange={setEmail}
+                  required
+                />
+                <PasswordField
+                  id="admin-password"
+                  label="Contraseña maestra"
+                  placeholder="Tu contraseña de acceso"
+                  value={password}
+                  onChange={setPassword}
+                  required
+                />
+                {IS_DEMO_AUTH && (
+                  <p className="font-label-sm text-label-sm text-outline">
+                    Modo demostración: usa cualquier correo con @ y contraseña de 4 caracteres o más.
+                  </p>
+                )}
+                <button type="submit" disabled={isSubmitting} className={`${adminPrimaryButton} h-12 w-full`}>
+                  <MS name="login" className="text-[18px]" /> {isSubmitting ? 'Verificando…' : 'Entrar al panel maestro'}
+                </button>
+              </form>
 
-          <div className="flex items-center justify-between border-t border-outline-variant/50 pt-space-sm">
-            <span className="font-body-sm text-body-sm text-on-surface-variant">¿Necesitas el portal de clientes?</span>
-            <a href="/auth/login" className="font-label-md text-label-md font-semibold text-primary hover:underline">Ir al acceso de usuarios →</a>
-          </div>
-          <a href="/" className="self-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary">Volver al sitio principal</a>
-        </section>
+              <div className="flex items-center justify-between border-t border-outline-variant/50 pt-space-sm">
+                <span className="font-body-sm text-body-sm text-on-surface-variant">¿Necesitas el portal de clientes?</span>
+                <a href="/auth/login" className="font-label-md text-label-md font-semibold text-primary hover:underline">Ir al acceso de usuarios →</a>
+              </div>
+              <a href="/" className="self-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary">Volver al sitio principal</a>
+            </section>
       </main>
     </div>
   )

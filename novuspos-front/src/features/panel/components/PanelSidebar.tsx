@@ -1,17 +1,21 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
+import { useNotificationBell } from '@/features/notifications/hooks/useNotificationBell'
 import { panelNavItems } from '@/features/panel/data/panel-data'
 import { useAuth } from '@/shared/hooks/useAuth'
 import { navigate } from '@/shared/router/navigation'
 import { usePathname } from '@/shared/router/useRouter'
 import { MS } from '@/shared/ui/MS'
 
-/** Barra lateral y cabecera fija del panel. */
+/** Barra lateral y cabecera fija del panel de clientes. */
 export function PanelSidebar() {
   const { user, logout } = useAuth()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const { unreadCount } = useNotificationBell()
 
   useEffect(() => {
     if (!menuOpen) return
@@ -33,85 +37,171 @@ export function PanelSidebar() {
     }
   }, [menuOpen])
 
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [pathname])
+
+  const handleRefresh = () => {
+    setIsRefreshing(true)
+    window.location.reload()
+  }
+
+  const navContent = (
+    <>
+      <div className="flex flex-col gap-6">
+        <div className="px-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img alt="NovusPOS Logo" className="h-9 w-auto object-contain" src="/novuspos-icon.png" />
+            <div className="flex flex-col">
+              <span className="font-bold text-base text-on-surface leading-tight tracking-tight">NovusPOS</span>
+              <span className="text-[11px] text-secondary font-mono font-semibold">Portal Comercial</span>
+            </div>
+          </div>
+          {mobileOpen && (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container"
+              aria-label="Cerrar menú"
+            >
+              <MS name="close" className="text-[20px]" />
+            </button>
+          )}
+        </div>
+
+        <nav className="flex flex-col gap-1 px-3">
+          {panelNavItems.map((item) => {
+            const isActive =
+              item.href === '/panel'
+                ? Boolean(item.active) && pathname === '/panel'
+                : pathname.startsWith(item.href)
+            const isNotifications = item.href === '/panel/notificaciones'
+
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all duration-150 text-xs font-medium cursor-pointer ${
+                  isActive
+                    ? 'bg-primary text-white font-semibold shadow-xs'
+                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <MS name={item.icon} className={`text-[19px] shrink-0 ${isActive ? 'text-white' : 'text-on-surface-variant'}`} />
+                  <span className="truncate">{item.label}</span>
+                </div>
+                {isNotifications && unreadCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${
+                      isActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                    }`}
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </a>
+            )
+          })}
+        </nav>
+      </div>
+
+      <div className="px-3 flex flex-col gap-2 mt-auto">
+        <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-between">
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs text-on-surface font-bold truncate">
+              {user?.organizationName ?? 'Tu Comercio'}
+            </span>
+            <span className="text-[11px] text-emerald-600 font-mono flex items-center gap-1 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Sistema conectado
+            </span>
+          </div>
+          <MS name="verified" className="text-primary text-[20px] shrink-0" />
+        </div>
+        <a
+          className="text-xs text-on-surface-variant hover:text-primary transition-colors text-center py-1 flex items-center justify-center gap-1"
+          href="/"
+        >
+          <MS name="open_in_new" className="text-[14px]" />
+          <span>Sitio oficial</span>
+        </a>
+      </div>
+    </>
+  )
+
   return (
     <>
-      <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between py-space-md">
-        <div className="flex flex-col gap-space-lg">
-          <div className="px-space-md flex items-center gap-space-sm">
-            <img alt="NovusPOS Logo" className="h-8 w-auto object-contain" src="/novuspos-icon.png" />
-            <div className="flex flex-col">
-              <span className="font-headline-sm text-headline-sm text-on-surface font-bold leading-none">Novus Portal</span>
-              <span className="font-label-sm text-label-sm text-secondary font-mono font-semibold">Gestión local</span>
-            </div>
-          </div>
-          <nav className="flex flex-col gap-space-xs px-space-sm">
-            {panelNavItems.map((item) => {
-              const isActive =
-                item.href === '/panel'
-                  ? Boolean(item.active) && pathname === '/panel'
-                  : pathname.startsWith(item.href)
-              return (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-colors ${
-                    isActive
-                      ? 'bg-primary-container text-on-primary font-semibold'
-                      : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-label-md text-label-md'
-                  }`}
-                >
-                  <MS name={item.icon} className="text-[20px]" />
-                  <span>{item.label}</span>
-                </a>
-              )
-            })}
-          </nav>
-        </div>
-        <div className="px-space-md flex flex-col gap-space-xs">
-          <div className="p-space-sm rounded-lg bg-surface-container flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="font-label-sm text-label-sm text-on-surface font-bold">Tu cuenta NovusPOS</span>
-              <span className="font-label-sm text-label-sm text-secondary font-mono">Todo listo para vender</span>
-            </div>
-            <MS name="check_circle" className="text-secondary text-[18px]" />
-          </div>
-          <a
-            className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors text-center pt-space-xs"
-            href="/"
-          >
-            Ir al Sitio Principal
-          </a>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex fixed left-0 top-0 h-full w-64 bg-surface-container-lowest border-r border-outline-variant/50 shadow-xs z-50 flex-col justify-between py-5">
+        {navContent}
       </aside>
 
-      <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg">
-        <div className="flex items-center gap-space-sm">
-          <span className="font-label-md text-label-md text-on-surface-variant font-semibold">Panel de Cliente NovusPOS</span>
+      {/* Mobile Sidebar Backdrop & Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="fixed left-0 top-0 bottom-0 w-72 bg-surface-container-lowest shadow-2xl flex flex-col justify-between py-5 z-50">
+            {navContent}
+          </aside>
         </div>
-        <div className="flex items-center gap-space-md">
+      )}
+
+      {/* Top Header */}
+      <header className="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl border-b border-outline-variant/40 shadow-xs z-40 flex items-center justify-between px-4 lg:px-8">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="lg:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition cursor-pointer"
+            aria-label="Abrir navegación"
+          >
+            <MS name="menu" className="text-[22px]" />
+          </button>
+          <div className="flex flex-col">
+            <span className="text-xs font-bold text-on-surface leading-tight">
+              {user?.organizationName ?? 'Panel de Control NovusPOS'}
+            </span>
+            <span className="text-[11px] text-on-surface-variant hidden sm:inline">
+              Administración de licencia, respaldos y soporte
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3">
           <NotificationBell />
-          <button className="w-9 h-9 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors">
-            <MS name="sync" className="text-[20px]" />
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            title="Recargar datos del panel"
+            className="w-9 h-9 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+          >
+            <MS name="sync" className={`text-[19px] ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
           </button>
 
           <div className="relative" ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex items-center gap-space-sm pl-space-xs rounded-lg hover:bg-surface-container-low transition-colors py-1 pr-2"
+              className="flex items-center gap-2 pl-1 rounded-xl hover:bg-surface-container transition-colors py-1 pr-2 cursor-pointer border border-transparent hover:border-outline-variant/40"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
-                <MS name="person" className="text-on-primary text-[18px]" />
+              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-xs font-mono">
+                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'NV'}
               </div>
               <div className="hidden sm:flex flex-col text-left">
-                <span className="font-label-md text-label-md text-on-surface font-semibold leading-tight">
-                  {user?.organizationName ?? user?.name ?? 'Administrador'}
+                <span className="text-xs text-on-surface font-semibold leading-tight truncate max-w-[140px]">
+                  {user?.name ?? 'Comercio'}
                 </span>
-                <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">
-                  {user?.email ?? 'Cuenta principal'}
+                <span className="text-[10px] text-on-surface-variant font-mono truncate max-w-[140px]">
+                  {user?.email ?? ''}
                 </span>
               </div>
               <MS name={menuOpen ? 'expand_less' : 'expand_more'} className="text-on-surface-variant text-[18px]" />
@@ -120,32 +210,52 @@ export function PanelSidebar() {
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-surface-container-lowest border border-outline-variant/20 shadow-[0_8px_24px_rgba(0,0,0,0.08)] py-1 z-50"
+                className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1"
               >
+                <div className="px-3 py-2 border-b border-outline-variant/30 sm:hidden">
+                  <span className="block text-xs font-semibold text-on-surface truncate">
+                    {user?.name ?? 'Comercio'}
+                  </span>
+                  <span className="block text-[11px] text-on-surface-variant font-mono truncate">
+                    {user?.email ?? ''}
+                  </span>
+                </div>
                 <button
                   type="button"
                   role="menuitem"
-                  className="w-full flex items-center gap-space-sm px-space-md py-space-sm text-left font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
                   onClick={() => {
                     setMenuOpen(false)
                     navigate('/panel/perfil')
                   }}
                 >
-                  <MS name="person" className="text-[18px] text-on-surface-variant" />
-                  Mi perfil
+                  <MS name="manage_accounts" className="text-[18px] text-primary" />
+                  <span>Configuración y Perfil</span>
                 </button>
-                <div className="my-1 border-t border-outline-variant/20" />
                 <button
                   type="button"
                   role="menuitem"
-                  className="w-full flex items-center gap-space-sm px-space-md py-space-sm text-left font-body-sm text-body-sm text-error hover:bg-error-container/30 transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    navigate('/panel/suscripcion')
+                  }}
+                >
+                  <MS name="credit_card" className="text-[18px] text-secondary" />
+                  <span>Mi Suscripción</span>
+                </button>
+                <div className="my-1 border-t border-outline-variant/30" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
                   onClick={() => {
                     setMenuOpen(false)
                     logout()
                   }}
                 >
                   <MS name="logout" className="text-[18px]" />
-                  Cerrar sesión
+                  <span>Cerrar sesión</span>
                 </button>
               </div>
             )}

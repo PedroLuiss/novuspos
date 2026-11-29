@@ -11,11 +11,11 @@ export type PanelSection = 'general' | 'subscription' | 'backups' | 'support' | 
 /** Panel de Control de Clientes: portada y tres módulos conectados a la API. */
 export function PanelPage({ section = 'general' }: { section?: PanelSection }) {
   return (
-    <div className="w-full bg-surface font-body-md text-on-surface antialiased">
+    <div className="w-full bg-surface font-body-md text-on-surface antialiased min-h-screen">
       <PanelSidebar />
-      <div className="pl-64">
+      <div className="pl-0 lg:pl-64 transition-all">
         <main className="relative pt-16 bg-surface w-full min-h-screen">
-          <div className="flex flex-col w-full p-space-md lg:p-space-lg gap-space-lg">
+          <div className="flex flex-col w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 gap-6">
             {section === 'subscription' ? (
               <SubscriptionOverview />
             ) : section === 'backups' ? (

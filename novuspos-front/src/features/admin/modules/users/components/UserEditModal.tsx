@@ -44,7 +44,7 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription, onD
           setPlanId(data[0].id)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setPlansLoading(false)
       })
@@ -139,11 +139,10 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription, onD
           <button
             type="button"
             onClick={() => setActiveTab('info')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-              activeTab === 'info'
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${activeTab === 'info'
                 ? 'bg-primary/10 text-primary border border-primary/20'
                 : 'text-on-surface-variant hover:text-on-surface'
-            }`}
+              }`}
           >
             <MS name="storefront" className="text-[16px]" />
             <span>Datos del Comercio</span>
@@ -152,11 +151,10 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription, onD
           <button
             type="button"
             onClick={() => setActiveTab('subscription')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-              activeTab === 'subscription'
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${activeTab === 'subscription'
                 ? 'bg-primary/10 text-primary border border-primary/20'
                 : 'text-on-surface-variant hover:text-on-surface'
-            }`}
+              }`}
           >
             <MS name="card_membership" className="text-[16px]" />
             <span>Suscripción y Plan</span>
@@ -165,11 +163,10 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription, onD
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-              activeTab === 'security'
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${activeTab === 'security'
                 ? 'bg-primary/10 text-primary border border-primary/20'
                 : 'text-on-surface-variant hover:text-on-surface'
-            }`}
+              }`}
           >
             <MS name="lock_reset" className="text-[16px]" />
             <span>Seguridad y Contraseña</span>
@@ -304,9 +301,10 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription, onD
               </div>
 
               {passwordNotice && (
-                <p className="text-xs text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200">
-                  {passwordNotice}
-                </p>
+                <div className="p-3.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-800/60 text-amber-900 dark:text-amber-100 text-xs font-medium flex items-center gap-2.5 shadow-xs">
+                  <MS name="warning" className="text-amber-600 dark:text-amber-400 text-[18px] shrink-0" />
+                  <span>{passwordNotice}</span>
+                </div>
               )}
 
               <div className="relative">

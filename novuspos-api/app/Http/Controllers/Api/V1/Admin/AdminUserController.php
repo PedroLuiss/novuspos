@@ -49,6 +49,9 @@ class AdminUserController extends Controller
     {
         $this->userService->delete($user);
 
-        return response()->json(['message' => 'Usuario eliminado correctamente.']);
+        return response()->json([
+            'deleted' => true,
+            'message' => 'Usuario eliminado correctamente.',
+        ]);
     }
 }

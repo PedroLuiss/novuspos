@@ -19,9 +19,11 @@ function typeLabel(type: AdminActivityNotification['type']): string {
 }
 
 function typeTone(type: AdminActivityNotification['type']): string {
-  if (type === 'success') return 'bg-secondary-fixed/40 text-secondary'
-  if (type === 'warning') return 'bg-amber-100 text-amber-700'
-  return 'bg-primary-fixed/50 text-primary'
+  if (type === 'success')
+    return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/50'
+  if (type === 'warning')
+    return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/50'
+  return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/90 dark:border-sky-800/50'
 }
 
 /** Bandeja del dueño: lo que hacen los usuarios (altas y pagos), en tiempo real. */

@@ -5,11 +5,60 @@ import { adminAvatar, adminCardPadded, adminEyebrow } from '@/features/admin/cor
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 
 const badgeTones: Record<Tone, string> = {
-  neutral: 'bg-surface-container text-on-surface-variant',
-  info: 'bg-primary-fixed/70 text-on-primary-fixed',
-  success: 'bg-secondary-container text-on-secondary-container',
-  warning: 'bg-[#fff3cd] text-[#7a5200]',
-  error: 'bg-error-container text-on-error-container',
+  neutral:
+    'bg-slate-100 text-slate-700 border border-slate-200/90 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/60',
+  info:
+    'bg-sky-50 text-sky-700 border border-sky-200/90 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60',
+  success:
+    'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+  warning:
+    'bg-amber-50 text-amber-700 border border-amber-200/90 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+  error:
+    'bg-rose-50 text-rose-700 border border-rose-200/90 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+}
+
+const badgeDots: Record<Tone, string> = {
+  neutral: 'bg-slate-400',
+  info: 'bg-sky-500',
+  success: 'bg-emerald-500',
+  warning: 'bg-amber-500',
+  error: 'bg-rose-500',
+}
+
+const alertStyles: Record<
+  Tone,
+  { container: string; iconColor: string; defaultIcon: string }
+> = {
+  neutral: {
+    container:
+      'bg-slate-50/90 dark:bg-slate-900/40 border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-200',
+    iconColor: 'text-slate-500 dark:text-slate-400',
+    defaultIcon: 'info',
+  },
+  info: {
+    container:
+      'bg-sky-50/90 dark:bg-sky-950/30 border-sky-200/90 dark:border-sky-800/60 text-sky-900 dark:text-sky-100',
+    iconColor: 'text-sky-600 dark:text-sky-400',
+    defaultIcon: 'info',
+  },
+  success: {
+    container:
+      'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200/90 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-100',
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    defaultIcon: 'check_circle',
+  },
+  warning: {
+    container:
+      'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200/90 dark:border-amber-800/60 text-amber-900 dark:text-amber-100',
+    iconColor: 'text-amber-600 dark:text-amber-400',
+    defaultIcon: 'warning',
+  },
+  error: {
+    container:
+      'bg-rose-50/90 dark:bg-rose-950/30 border-rose-200/90 dark:border-rose-800/60 text-rose-900 dark:text-rose-100',
+    iconColor: 'text-rose-600 dark:text-rose-400',
+    defaultIcon: 'error',
+  },
 }
 
 /** Cabecera homogénea para cada módulo del panel maestro. */
@@ -75,11 +124,22 @@ export function AdminCard({
   )
 }
 
-/** Etiqueta de estado con color semántico. */
-export function AdminBadge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
+/** Etiqueta de estado con color semántico y punto indicador. */
+export function AdminBadge({
+  children,
+  tone = 'neutral',
+  dot = true,
+}: {
+  children: ReactNode
+  tone?: Tone
+  dot?: boolean
+}) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label-sm text-label-sm font-semibold ${badgeTones[tone]}`}>
-      {children}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-tight shadow-2xs ${badgeTones[tone]}`}
+    >
+      {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${badgeDots[tone]}`} />}
+      <span>{children}</span>
     </span>
   )
 }
@@ -121,17 +181,28 @@ export function AdminFilterChip({
   )
 }
 
-export function AdminAlert({ children, tone = 'error' }: { children: ReactNode; tone?: Tone }) {
-  const icons: Record<Tone, string> = {
-    neutral: 'info',
-    info: 'info',
-    success: 'check_circle',
-    warning: 'warning',
-    error: 'error',
-  }
+export function AdminAlert({
+  children,
+  tone = 'error',
+  icon,
+  className = '',
+}: {
+  children: ReactNode
+  tone?: Tone
+  icon?: string
+  className?: string
+}) {
+  const config = alertStyles[tone]
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex items-center gap-space-xs rounded-xl px-space-sm py-space-xs font-body-sm text-body-sm ${badgeTones[tone]}`}>
-      <MS name={icons[tone]} className="text-[18px]" /> {children}
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`flex items-start gap-3 rounded-xl border p-3.5 sm:p-4 text-xs font-medium leading-relaxed shadow-xs transition-all ${config.container} ${className}`}
+    >
+      <MS
+        name={icon ?? config.defaultIcon}
+        className={`text-[20px] shrink-0 mt-0.5 ${config.iconColor}`}
+      />
+      <div className="flex-1 min-w-0">{children}</div>
     </div>
   )
 }
