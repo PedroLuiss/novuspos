@@ -13,16 +13,11 @@ interface Props {
 }
 
 const STATUS_STYLE: Record<Subscription['status'], string> = {
-  active:
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/50',
-  pending_review:
-    'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/50',
-  inactive:
-    'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/50',
-  expired:
-    'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/90 dark:border-rose-800/50',
-  cancelled:
-    'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/50',
+  active: 'bg-white text-emerald-700 border border-emerald-300',
+  pending_review: 'bg-white text-amber-700 border border-amber-300',
+  inactive: 'bg-white text-slate-600 border border-slate-300',
+  expired: 'bg-white text-rose-700 border border-rose-300',
+  cancelled: 'bg-white text-slate-600 border border-slate-300',
 }
 
 /** Tarjeta principal: a qué plan está suscrito y en qué estado está el pago. */

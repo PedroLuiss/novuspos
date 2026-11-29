@@ -141,7 +141,7 @@ export function EmailHistory({
         title="Historial de comunicados"
         description="Registro histórico de correos enviados con auditoría de destinatarios y acciones rápidas"
         action={
-          <span className="rounded-full bg-white border border-slate-200 px-3 py-1 font-label-sm text-label-sm font-mono text-slate-600 font-semibold shadow-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
+          <span className="rounded-full bg-white border border-slate-200 px-3 py-1 font-label-sm text-label-sm font-mono text-slate-600 font-semibold shadow-xs">
             {total} {total === 1 ? 'correo' : 'correos'}
           </span>
         }

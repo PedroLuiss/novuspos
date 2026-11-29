@@ -17,9 +17,9 @@ function typeLabel(type: UserNotification['type']): string {
 }
 
 function typeTone(type: UserNotification['type']): string {
-  if (type === 'success') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200'
-  if (type === 'warning') return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200'
-  return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200'
+  if (type === 'success') return 'bg-white text-emerald-700 border border-emerald-300'
+  if (type === 'warning') return 'bg-white text-amber-700 border border-amber-300'
+  return 'bg-white text-sky-700 border border-sky-300'
 }
 
 const TYPE_OPTIONS: { value: NonNullable<UserNotificationQuery['type']>; label: string }[] = [
