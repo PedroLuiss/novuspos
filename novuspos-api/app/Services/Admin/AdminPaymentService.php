@@ -154,11 +154,19 @@ class AdminPaymentService
     {
         $payment = Payment::query()->with(['user', 'subscription'])->findOrFail($paymentId);
 
-        if ($payment->status !== 'pending_review') {
-            throw ValidationException::withMessages(['payment' => ['Este pago ya fue revisado.']]);
+        $targetStatus = $approved ? 'approved' : 'rejected';
+
+        // Si ya tiene el estado solicitado y solo se actualiza la nota
+        if ($payment->status === $targetStatus) {
+            if ($note !== null && $note !== $payment->review_note) {
+                $payment->review_note = $note;
+                $payment->save();
+            }
+
+            return $this->toArray($payment->fresh(['user', 'subscription']));
         }
 
-        $payment->status = $approved ? 'approved' : 'rejected';
+        $payment->status = $targetStatus;
         $payment->review_note = $note;
         $payment->save();
 

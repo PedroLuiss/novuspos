@@ -162,6 +162,34 @@ class PaymentReviewNotificationsTest extends TestCase
             ->assertJsonPath('templates.0.emailEnabled', true);
     }
 
+    public function test_admin_can_re_evaluate_or_update_note_on_reviewed_payment(): void
+    {
+        $user = User::factory()->create();
+        $paymentId = $this->pendingPayment($user);
+
+        Sanctum::actingAs($this->admin());
+
+        // First reject
+        $this->patchJson("/api/v1/admin/payments/{$paymentId}/review", [
+            'approved' => false,
+            'note' => 'Pendiente por verificar',
+        ])->assertOk()->assertJsonPath('status', 'rejected');
+
+        // Then reverse and approve
+        $this->patchJson("/api/v1/admin/payments/{$paymentId}/review", [
+            'approved' => true,
+            'note' => 'Acreditación confirmada posteriormente',
+        ])->assertOk()->assertJsonPath('status', 'approved');
+
+        // Update note without changing status
+        $this->patchJson("/api/v1/admin/payments/{$paymentId}/review", [
+            'approved' => true,
+            'note' => 'Nota actualizada con referencia bancaria',
+        ])->assertOk()
+            ->assertJsonPath('status', 'approved')
+            ->assertJsonPath('reviewNote', 'Nota actualizada con referencia bancaria');
+    }
+
     private function pendingPayment(User $user): string
     {
         Sanctum::actingAs($user);

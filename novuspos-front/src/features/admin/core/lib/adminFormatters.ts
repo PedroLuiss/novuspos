@@ -8,6 +8,18 @@ export function formatUsd(value: number): string {
   }).format(value)
 }
 
+export function formatPaymentMoney(value: number, currency = 'USD'): string {
+  const norm = (currency || 'USD').trim().toUpperCase()
+  if (norm === 'VES' || norm === 'BS' || norm === 'BS.') {
+    return `Bs. ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`
+  }
+  return new Intl.NumberFormat('es-VE', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(value)
+}
+
 export function formatAdminDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
