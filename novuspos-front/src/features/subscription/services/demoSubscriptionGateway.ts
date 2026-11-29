@@ -66,6 +66,12 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
     const trial = !isSubscriptionExpired(state.subscription)
       && !state.payments.some((payment) => payment.status === 'approved')
 
+    if (state.subscription.status === 'inactive') {
+      throw new ValidationError({
+        planId: ['Tu suscripción está desactivada temporalmente. Contacta con soporte.'],
+      })
+    }
+
     if (!isSubscriptionExpired(state.subscription) && !trial) {
       throw new ValidationError({
         planId: ['Ya tienes una suscripción pagada y activa. Podrás reportar otro pago cuando venza.'],

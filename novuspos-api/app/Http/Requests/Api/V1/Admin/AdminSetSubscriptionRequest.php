@@ -17,7 +17,7 @@ class AdminSetSubscriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'planId' => ['required', 'string', 'max:100'],
+            'planId' => ['sometimes', 'nullable', 'string', 'max:100'],
             'active' => ['required', 'boolean'],
         ];
     }

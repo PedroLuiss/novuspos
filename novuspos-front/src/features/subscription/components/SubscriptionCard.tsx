@@ -15,6 +15,7 @@ interface Props {
 const STATUS_STYLE: Record<Subscription['status'], string> = {
   active: 'bg-secondary-container text-on-secondary-container',
   pending_review: 'bg-tertiary-container text-on-tertiary-container',
+  inactive: 'bg-error-container text-on-error-container',
   expired: 'bg-error-container text-on-error-container',
   cancelled: 'bg-surface-container-high text-on-surface-variant',
 }
@@ -22,6 +23,7 @@ const STATUS_STYLE: Record<Subscription['status'], string> = {
 /** Tarjeta principal: a qué plan está suscrito y en qué estado está el pago. */
 export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, onPay }: Props) {
   const pending = subscription.status === 'pending_review'
+  const inactive = subscription.status === 'inactive'
 
   return (
     <div className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
@@ -84,15 +86,26 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
         </div>
       )}
 
+      {inactive && (
+        <div className="flex items-start gap-space-xs rounded-lg bg-error-container/60 p-space-sm">
+          <MS name="block" className="text-error text-[18px] shrink-0 mt-0.5" />
+          <p className="font-body-sm text-body-sm text-on-error-container">
+            Tu suscripción está desactivada temporalmente. Tu fecha de pago y vencimiento se conservan; contacta con soporte para reactivarla.
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
         <p className="font-body-sm text-body-sm text-on-surface-variant">
-          {isTrial
-            ? 'Puedes activar el plan que quieras desde ahora. Si no pagas, sigues usando el sistema hasta que termine la prueba.'
-            : canPay
-              ? 'Paga desde tu banco y reporta los datos aquí. Es rápido y sin plazos forzosos.'
-              : pending
-                ? 'Ya registramos tu comprobante. No hace falta reportar otro pago mientras lo evaluamos.'
-                : `Ya tienes una suscripción pagada y activa. Podrás reportar otro pago cuando venza el ${formatDate(subscription.renewsAt)}.`}
+          {inactive
+            ? 'Mientras esté desactivada no puedes reportar pagos. Tu fecha de vencimiento no se mueve.'
+            : isTrial
+              ? 'Puedes activar el plan que quieras desde ahora. Si no pagas, sigues usando el sistema hasta que termine la prueba.'
+              : canPay
+                ? 'Paga desde tu banco y reporta los datos aquí. Es rápido y sin plazos forzosos.'
+                : pending
+                  ? 'Ya registramos tu comprobante. No hace falta reportar otro pago mientras lo evaluamos.'
+                  : `Ya tienes una suscripción pagada y activa. Podrás reportar otro pago cuando venza el ${formatDate(subscription.renewsAt)}.`}
         </p>
         <button
           type="button"
@@ -112,7 +125,9 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
               : 'Reportar pago'
             : pending
               ? 'Pago en revisión'
-              : 'Disponible al vencer'}
+              : inactive
+                ? 'Suscripción desactivada'
+                : 'Disponible al vencer'}
         </button>
       </div>
     </div>

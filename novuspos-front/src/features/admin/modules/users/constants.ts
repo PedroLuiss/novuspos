@@ -6,6 +6,7 @@ export const USER_STATUS_OPTIONS: readonly { value: UserStatusFilter; label: str
   { value: 'all', label: 'Todos los estados' },
   { value: 'active', label: 'Activas' },
   { value: 'pending', label: 'Pendientes' },
+  { value: 'inactive', label: 'Desactivadas' },
   { value: 'expired', label: 'Vencidas' },
   { value: 'cancelled', label: 'Canceladas' },
 ]

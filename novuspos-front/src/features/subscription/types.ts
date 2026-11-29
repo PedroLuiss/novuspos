@@ -7,7 +7,7 @@ export type PlanId = string
 /** Los planes los configura el dueño; aquí solo se reexportan para el módulo. */
 export type Plan = PlanOption
 
-export type SubscriptionStatus = 'active' | 'pending_review' | 'expired' | 'cancelled'
+export type SubscriptionStatus = 'active' | 'pending_review' | 'inactive' | 'expired' | 'cancelled'
 
 export interface Subscription {
   id: string

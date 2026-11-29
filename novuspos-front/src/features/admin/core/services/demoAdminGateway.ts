@@ -361,10 +361,22 @@ export const demoAdminGateway: AdminGateway = {
     const all = users()
     const user = all.find((item) => item.id === userId)
     if (!user) throw new Error('No encontramos ese usuario.')
-    user.planId = planId
-    user.planName = planId === 'novus-anual' ? 'NovusPOS Anual' : 'NovusPOS Mensual'
-    user.subscriptionStatus = active ? 'active' : 'cancelled'
-    if (active) user.lastPaymentAt = now().slice(0, 10)
+    const selectedPlan = planId || user.planId || 'novus-mensual'
+    const wasInactive = user.subscriptionStatus === 'inactive'
+    user.planId = selectedPlan
+    user.planName = selectedPlan === 'novus-anual' ? 'NovusPOS Anual' : 'NovusPOS Mensual'
+    user.subscriptionStatus = active ? 'active' : 'inactive'
+
+    if (active && !wasInactive && !user.startedAt) {
+      user.startedAt = now().slice(0, 10)
+      const renews = new Date()
+      if (selectedPlan === 'novus-anual') renews.setFullYear(renews.getFullYear() + 1)
+      else renews.setMonth(renews.getMonth() + 1)
+      user.renewsAt = renews.toISOString().slice(0, 10)
+    }
+    if (!active && !user.startedAt) user.startedAt = now().slice(0, 10)
+    if (active && !user.lastPaymentAt) user.lastPaymentAt = now().slice(0, 10)
+
     write('users', all)
     return { ...user }
   },

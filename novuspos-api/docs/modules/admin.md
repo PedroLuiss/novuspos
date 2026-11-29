@@ -26,7 +26,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 | POST | `/api/v1/admin/users` | Crear usuario cliente desde el panel admin |
 | GET | `/api/v1/admin/users/options` | Opciones ligeras `{id,businessName,name,email}`. Filtro: `withoutActiveSubscription=1` para excluir usuarios con suscripción activa |
 | PATCH | `/api/v1/admin/users/{user}` | Actualizar usuario |
-| PATCH | `/api/v1/admin/users/{user}/subscription` | Asignar/activar suscripción |
+| PATCH | `/api/v1/admin/users/{user}/subscription` | Activar/desactivar suscripción de cualquier usuario (`{planId?,active}`); la desactivación es temporal |
 | GET | `/api/v1/admin/reports` | Reportes/tickets paginados (read-only) |
 | GET | `/api/v1/admin/notifications` | Notificaciones paginadas |
 | POST | `/api/v1/admin/notifications` | Crear notificación; emite `UserNotificationCreated` por WebSocket a los canales `private-notifications.all` o `private-notifications.{userId}` |
@@ -57,7 +57,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - **AdminPayment**: `{id,userId,userName,planId,planName,method,reference,bank,paidAt,amount,currency,status(pending|approved|rejected),proofUrl,reviewNote?,createdAt}`
 - **CreatePayment payload**: `{userId,planId,amount?,currency?,method,reference,bank?,paidAt,status(approved|pending),note?,proofDataUrl?}`. Si `status=approved`, crea/actualiza suscripción activa.
 - **UserPage**: `{items,total,page,pageSize,summary:{active,pending,inactive,total}}`
-- **AdminUser**: `{id,name,email,businessName,businessType,planId,planName,subscriptionStatus,joinedAt,lastPaymentAt,openReports}`
+- **AdminUser**: `{id,name,email,businessName,businessType,planId,planName,subscriptionStatus(active|pending|inactive|expired|cancelled),startedAt?,renewsAt?,joinedAt,lastPaymentAt,openReports}`
 - **CreateUser payload**: `{name,email,password,businessName,businessType?}`. Crea usuario con rol `client`.
 - **ReportPage**: `{items,total,page,pageSize,summary:{total,open,resolved,web,desktop}}`
 - **NotificationPage/EmailPage**: `{items,total,page,pageSize}`
@@ -71,7 +71,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 
 - `page`, `pageSize` (20|50|100), `search`.
 - Payments: `status=pending|approved|rejected|all`.
-- Users: `status=active|pending|expired|cancelled|all`.
+- Users: `status=active|pending|inactive|expired|cancelled|all`.
 - Reports: `source=web|desktop|all`, `status=open|resolved|all`.
 - Notifications: `type=info|success|warning|all`, `audience`.
 - Emails: `audience`.
@@ -89,7 +89,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - Requests: `app/Http/Requests/Api/V1/Admin/*`
 - Routes: `routes/api.php` grupo `v1/admin`
 - Seed: `RolePermissionSeeder` crea rol `super-admin` y admin por defecto.
-- Tests: `tests/Feature/Api/V1/AdminPanelTest.php`, `AdminActivityNotificationsTest.php`, `PaymentReviewNotificationsTest.php`
+- Tests: `tests/Feature/Api/V1/AdminPanelTest.php`, `AdminActivityNotificationsTest.php`, `PaymentReviewNotificationsTest.php`, `AdminSubscriptionToggleTest.php`
 - Notificaciones actividad: `app/Support/AdminNotificationActions.php`, `app/Services/Admin/AdminActivityNotificationService.php`, `AdminNotificationPreferenceService.php`, `app/Events/AdminActivityNotificationCreated.php`
 - Plantillas de pago: `app/Support/PaymentNotificationTemplates.php`, `app/Services/Admin/NotificationTemplateService.php`, `app/Services/Billing/PaymentReviewNotificationService.php`, `app/Mail/PaymentReviewNotification.php`
 
@@ -101,4 +101,5 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - El registro de acciones es `App\Support\AdminNotificationActions`; agregar una acción nueva = nueva constante + definición (etiqueta, icono, tipo, enlace y plantillas `{marcador}`) + llamada a `notify()` en el servicio que corresponda. Los switches de ajustes se generan desde ese registro, así que no hay que tocar el front.
 - Si una acción está desactivada en `admin_notification_preferences`, `notify()` no crea ni emite nada (valor por defecto `true`).
 - **Resultado de la revisión de pagos:** al aprobar o rechazar (`/admin/payments/{id}/review`, y también al registrar un pago ya aprobado) se avisa al cliente por **push** (fila en `admin_notifications` con `audience = id` + `UserNotificationCreated` al canal `notifications.{userId}`) y por **correo** (`PaymentReviewNotification`). El rechazo incluye la nota de revisión como motivo. El dueño activa/desactiva cada aviso y edita título, mensaje, asunto y cuerpo en **Ajustes → Notificaciones de pagos** (`/admin/notification-templates`). Los textos por defecto viven en `PaymentNotificationTemplates`; la DB guarda solo personalizaciones. Si el envío de correo falla, se registra en logs pero la revisión no se revierte. Para correo real configurar `MAIL_MAILER=smtp` (por defecto `log` en local).
+- **Desactivación temporal de suscripción:** `PATCH /users/{id}/subscription` con `active:false` cambia el estado a `inactive` y **conserva plan, `started_at` (fecha de pago), `renews_at`, monto y divisa**. Al volver a activar (incluso semanas después) se restaura `active` sin recalcular el periodo: el usuario conserva su fecha original de pago y vencimiento. Si el usuario no tiene suscripción, se crea una con el plan indicado; si estaba vencida/cancelada, se inicia un periodo nuevo desde hoy. `planId` es opcional: si se omite se usa el plan actual. Mientras está `inactive` el cliente no puede reportar pagos. Ver `tests/Feature/Api/V1/AdminSubscriptionToggleTest.php`.
 - Status pago DB `pending_review` se expone como `pending` en admin.

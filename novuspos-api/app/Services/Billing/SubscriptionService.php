@@ -60,6 +60,12 @@ class SubscriptionService
     {
         $subscription = $this->ensureSubscription($user);
 
+        if ($subscription->status === 'inactive') {
+            throw ValidationException::withMessages([
+                'planId' => ['Tu suscripción está desactivada temporalmente. Contacta con soporte.'],
+            ]);
+        }
+
         if (! $user->hasVerifiedEmail() && $this->isExpired($subscription)) {
             throw ValidationException::withMessages([
                 'email' => ['Debes verificar tu correo antes de comprar una suscripción.'],

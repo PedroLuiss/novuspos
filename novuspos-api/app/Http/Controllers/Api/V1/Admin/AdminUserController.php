@@ -42,6 +42,6 @@ class AdminUserController extends Controller
     {
         $data = $request->validated();
 
-        return response()->json($this->userService->setSubscription($user, $data['planId'], (bool) $data['active']));
+        return response()->json($this->userService->setSubscription($user, (string) ($data['planId'] ?? ''), (bool) $data['active']));
     }
 }

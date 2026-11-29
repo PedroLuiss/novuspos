@@ -21,7 +21,7 @@ export function isTrialSubscription(subscription: Subscription): boolean {
 
 /** Planes seleccionables en el catálogo: prueba o vencimiento = todos; pago activo = solo el actual. */
 export function canSwitchPlan(subscription: Subscription): boolean {
-  if (subscription.status === 'pending_review') return false
+  if (subscription.status === 'pending_review' || subscription.status === 'inactive') return false
   return isSubscriptionExpired(subscription) || isTrialSubscription(subscription)
 }
 

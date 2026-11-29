@@ -58,7 +58,7 @@ class AdminUserService
         $active = (clone $base)->whereHas('latestSubscription', fn ($q) => $q->where('status', 'active'))->count();
         $pending = (clone $base)->whereHas('latestSubscription', fn ($q) => $q->whereIn('status', ['pending', 'pending_review']))->count();
         $inactive = (clone $base)->where(function ($q): void {
-            $q->whereHas('latestSubscription', fn ($sq) => $sq->whereIn('status', ['expired', 'cancelled']))
+            $q->whereHas('latestSubscription', fn ($sq) => $sq->whereIn('status', ['expired', 'cancelled', 'inactive']))
                 ->orWhereDoesntHave('subscriptions');
         })->count();
 
@@ -157,23 +157,57 @@ class AdminUserService
     public function setSubscription(string $userId, string $planId, bool $active): array
     {
         $user = $this->findManagedUser($userId);
-        $plan = Plan::query()->where('slug', $planId)->first();
+        $subscription = Subscription::query()->where('user_id', $user->id)->latest()->first();
+        $slug = $planId !== '' ? $planId : ($subscription?->plan_slug ?? 'novus-mensual');
+        $plan = Plan::query()->where('slug', $slug)->first();
 
         if (! $plan) {
             throw ValidationException::withMessages(['planId' => ['El plan seleccionado no existe.']]);
         }
 
-        $subscription = Subscription::query()->where('user_id', $user->id)->latest()->first();
         $months = $plan->interval === 'year' ? 12 : 1;
-        $start = now();
-        $renewsAt = $start->copy()->addMonths($months);
 
+        if (! $active) {
+            // Pausa temporal: conservar plan, fecha de pago y vencimiento originales.
+            if ($subscription) {
+                $subscription->update(['status' => 'inactive']);
+            } else {
+                $start = now();
+                Subscription::query()->create([
+                    'user_id' => $user->id,
+                    'plan_slug' => $plan->slug,
+                    'status' => 'inactive',
+                    'started_at' => $start->toDateString(),
+                    'renews_at' => $start->copy()->addMonths($months)->toDateString(),
+                    'amount' => $plan->price,
+                    'currency' => $plan->currency,
+                ]);
+            }
+
+            return $this->toArray($user->fresh(['latestSubscription']));
+        }
+
+        if ($subscription && ! in_array($subscription->status, ['expired', 'cancelled'], true)) {
+            // Reactivación de una pausa: no se reinicia el contador ni se mueve la fecha pagada.
+            $payload = ['status' => 'active'];
+            if ($subscription->plan_slug !== $plan->slug) {
+                $payload['plan_slug'] = $plan->slug;
+                $payload['amount'] = $plan->price;
+                $payload['currency'] = $plan->currency;
+            }
+            $subscription->update($payload);
+
+            return $this->toArray($user->fresh(['latestSubscription']));
+        }
+
+        // Sin suscripción (o vencida): se inicia un periodo nuevo desde hoy.
+        $start = now();
         $payload = [
             'user_id' => $user->id,
             'plan_slug' => $plan->slug,
-            'status' => $active ? 'active' : 'cancelled',
+            'status' => 'active',
             'started_at' => $start->toDateString(),
-            'renews_at' => $active ? $renewsAt->toDateString() : $start->toDateString(),
+            'renews_at' => $start->copy()->addMonths($months)->toDateString(),
             'amount' => $plan->price,
             'currency' => $plan->currency,
         ];
@@ -206,6 +240,8 @@ class AdminUserService
             'planId' => $subscription?->plan_slug ?? '',
             'planName' => $plan?->name ?? ($subscription?->plan_slug ?? 'Sin plan'),
             'subscriptionStatus' => $this->mapSubscriptionStatus($subscription?->status),
+            'startedAt' => $subscription?->started_at?->toDateString(),
+            'renewsAt' => $subscription?->renews_at?->toDateString(),
             'joinedAt' => $user->created_at?->toISOString() ?? now()->toISOString(),
             'lastPaymentAt' => $lastPayment?->paid_at?->toISOString() ?? $lastPayment?->created_at?->toISOString(),
             'openReports' => $openReports,
@@ -245,6 +281,11 @@ class AdminUserService
                 $q->whereHas('latestSubscription', fn ($sq) => $sq->where('status', 'cancelled'))
                     ->orWhereDoesntHave('subscriptions');
             });
+
+            return;
+        }
+        if ($status === 'inactive') {
+            $query->whereHas('latestSubscription', fn ($q) => $q->where('status', 'inactive'));
         }
     }
 
@@ -253,6 +294,7 @@ class AdminUserService
         return match ($status) {
             'active' => 'active',
             'pending', 'pending_review' => 'pending',
+            'inactive' => 'inactive',
             'expired' => 'expired',
             'cancelled' => 'cancelled',
             default => 'cancelled',

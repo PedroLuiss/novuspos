@@ -74,6 +74,7 @@ export const banks = [
 export const statusLabels = {
   active: 'Activa',
   pending_review: 'Pago en revisión',
+  inactive: 'Desactivada',
   expired: 'Vencida',
   cancelled: 'Cancelada',
 } as const

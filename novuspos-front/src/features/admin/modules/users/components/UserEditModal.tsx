@@ -4,7 +4,7 @@ import { TextField } from '@/shared/ui/FormFields'
 import { adminInput, adminPrimaryButton, adminSecondaryButton } from '@/features/admin/core/lib/adminStyles'
 import type { AdminUser, UserPatch } from '../types'
 import { AdminAvatar, AdminBadge, AdminModal } from '@/features/admin/core/ui/AdminUi'
-import { statusLabels, subscriptionTone } from '@/features/admin/core/lib/adminFormatters'
+import { formatAdminDate, statusLabels, subscriptionTone } from '@/features/admin/core/lib/adminFormatters'
 
 interface Props {
   user: AdminUser
@@ -22,9 +22,9 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription }: P
     businessName: user.businessName,
     businessType: user.businessType,
   })
-  const [planId, setPlanId] = useState(user.planId)
-
-  const hasSubscription = Boolean(user.planId)
+  const [planId, setPlanId] = useState(user.planId || 'novus-mensual')
+  const inactive = user.subscriptionStatus === 'inactive'
+  const alreadyActive = user.subscriptionStatus === 'active'
 
   return (
     <AdminModal
@@ -61,26 +61,32 @@ export function UserEditModal({ user, busy, onClose, onSave, onSubscription }: P
           <TextField id="admin-user-type" label="Tipo de comercio" icon="category" value={patch.businessType} onChange={(businessType) => setPatch({ ...patch, businessType })} />
         </div>
 
-        {hasSubscription && (
-          <div className="flex flex-col gap-space-sm rounded-xl border border-outline-variant/50 p-space-sm">
+        <div className="flex flex-col gap-space-sm rounded-xl border border-outline-variant/50 p-space-sm">
+          <div className="flex flex-wrap items-center justify-between gap-space-xs">
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Suscripción</span>
-            <select value={planId} onChange={(event) => setPlanId(event.target.value)} aria-label="Plan del usuario" className={adminInput}>
-              <option value="novus-mensual">NovusPOS Mensual</option>
-              <option value="novus-anual">NovusPOS Anual</option>
-            </select>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
-              Cambiar el plan o el estado afecta al acceso del usuario en su próximo ingreso.
-            </p>
-            <div className="flex flex-wrap gap-space-xs">
-              <button type="button" disabled={busy} onClick={() => onSubscription(planId, true)} className={adminPrimaryButton}>
-                <MS name="check_circle" className="text-[18px]" /> Activar suscripción
-              </button>
-              <button type="button" disabled={busy} onClick={() => onSubscription(planId, false)} className={adminSecondaryButton}>
-                <MS name="block" className="text-[18px]" /> Desactivar suscripción
-              </button>
-            </div>
+            {(user.startedAt || user.renewsAt) && (
+              <span className="font-body-sm text-body-sm text-on-surface-variant">
+                {user.startedAt ? `Pagada el ${formatAdminDate(user.startedAt)}` : 'Sin fecha de pago'}
+                {user.renewsAt ? ` · Vence el ${formatAdminDate(user.renewsAt)}` : ''}
+              </span>
+            )}
           </div>
-        )}
+          <select value={planId} onChange={(event) => setPlanId(event.target.value)} aria-label="Plan del usuario" className={adminInput}>
+            <option value="novus-mensual">NovusPOS Mensual</option>
+            <option value="novus-anual">NovusPOS Anual</option>
+          </select>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            Desactivar es temporal: conserva la fecha de pago y el vencimiento original. Al reactivar se mantiene el mismo periodo, sin reiniciar los días.
+          </p>
+          <div className="flex flex-wrap gap-space-xs">
+            <button type="button" disabled={busy || alreadyActive} onClick={() => onSubscription(planId, true)} className={adminPrimaryButton}>
+              <MS name="check_circle" className="text-[18px]" /> Activar suscripción
+            </button>
+            <button type="button" disabled={busy || inactive} onClick={() => onSubscription(planId, false)} className={adminSecondaryButton}>
+              <MS name="block" className="text-[18px]" /> Desactivar suscripción
+            </button>
+          </div>
+        </div>
       </form>
     </AdminModal>
   )

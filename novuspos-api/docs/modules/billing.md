@@ -58,6 +58,7 @@ Gestiona el catálogo de planes, métodos de pago, suscripción actual del usuar
 
 ## Reglas
 
+- Si el super admin desactivó la suscripción del usuario (`status=inactive`), no se pueden reportar pagos hasta que la reactive; se responde 422 en `planId`. La desactivación temporal conserva la fecha de pago original.
 - **Selección de plan (valida backend):** durante la prueba de 30 días (`subscription.isTrial = true`, sin pagos aprobados) el usuario puede elegir y pagar cualquier plan, aunque no haya vencido. Con un pago aprobado activo, **no puede reportar otro pago** (ni del plan vigente); el botón del panel se bloquea hasta `renewsAt`. Al vencer (`expired`/`cancelled` o fecha pasada), vuelven a estar disponibles todos los planes y se puede reportar un pago. Mientras hay un pago en `pending_review`, tampoco se aceptan nuevos reportes hasta que se evalúe.
 - Referencia + banco duplicados para el mismo usuario se rechazan.
 - El usuario solo **reporta** el pago (`POST /billing/payments`); aprobar o rechazar es exclusivo del super admin (`PATCH /admin/payments/{id}/review`). El pago aprobado activa la suscripción, actualiza plan/monto y recalcula `renewsAt` según intervalo. Tras la revisión se envían al cliente una notificación push y un correo configurables por el super admin; ver [modules/admin.md](admin.md).

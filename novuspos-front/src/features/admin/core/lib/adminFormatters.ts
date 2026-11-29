@@ -17,6 +17,7 @@ export function formatAdminDate(value: string): string {
 export const statusLabels = {
   active: 'Activa',
   pending: 'Pendiente',
+  inactive: 'Desactivada',
   expired: 'Vencida',
   cancelled: 'Cancelada',
   approved: 'Aprobado',
@@ -40,6 +41,7 @@ export function paymentTone(status: string): Tone {
 export function subscriptionTone(status: string): Tone {
   if (status === 'active') return 'success'
   if (status === 'pending') return 'warning'
+  if (status === 'inactive') return 'neutral'
   if (status === 'expired' || status === 'cancelled') return 'error'
   return 'neutral'
 }

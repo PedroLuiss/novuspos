@@ -1,6 +1,6 @@
 /** Tipos públicos del panel del super administrador. */
 
-export type AdminSubscriptionStatus = 'active' | 'pending' | 'expired' | 'cancelled'
+export type AdminSubscriptionStatus = 'active' | 'pending' | 'inactive' | 'expired' | 'cancelled'
 export type AdminPaymentStatus = 'pending' | 'approved' | 'rejected'
 export type AdminReportStatus = 'open' | 'resolved'
 export type AdminNoticeType = 'info' | 'success' | 'warning'
@@ -50,6 +50,9 @@ export interface AdminUser {
   planId: string
   planName: string
   subscriptionStatus: AdminSubscriptionStatus
+  /** Fechas originales del pago; se conservan al desactivar y reactivar. */
+  startedAt?: string | null
+  renewsAt?: string | null
   joinedAt: string
   lastPaymentAt: string | null
   openReports: number
