@@ -510,19 +510,49 @@ export const demoAdminGateway: AdminGateway = {
     const pageSize = PAGE_SIZES.includes(query.pageSize) ? query.pageSize : 20
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
     const page = Math.min(Math.max(1, query.page), totalPages)
+    const allEmails = read('emails', demoEmails)
+    const totalRecipients = allEmails.reduce((acc, curr) => acc + (curr.recipientsCount ?? 1), 0)
+    const latestItem = allEmails[0]
+
     return {
       items: filtered.slice((page - 1) * pageSize, page * pageSize),
       total: filtered.length,
       page,
       pageSize,
+      stats: {
+        totalEmails: allEmails.length,
+        totalRecipients,
+        lastSentAt: latestItem?.createdAt,
+        lastAudienceLabel: latestItem?.audienceLabel,
+      },
     }
   },
 
   async createEmail(input): Promise<AdminEmail> {
     await wait()
-    const email: AdminEmail = { ...input, id: `e-${Date.now()}`, createdAt: now() }
+    const email: AdminEmail = {
+      ...input,
+      id: `e-${Date.now()}`,
+      status: 'sent',
+      recipientsCount: input.audience === 'all' ? 18 : 1,
+      createdAt: now(),
+    }
     write('emails', [email, ...read('emails', demoEmails)])
     return email
+  },
+
+  async sendTestEmail(input): Promise<{ success: boolean; message: string }> {
+    await wait()
+    return {
+      success: true,
+      message: `Correo de prueba enviado correctamente a ${input.testEmail}.`,
+    }
+  },
+
+  async deleteEmail(id: string): Promise<void> {
+    await wait()
+    const filtered = read('emails', demoEmails).filter((item) => item.id !== id)
+    write('emails', filtered)
   },
 
   async getSettings(): Promise<AdminSettings> {

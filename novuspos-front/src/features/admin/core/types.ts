@@ -34,11 +34,19 @@ export interface EmailQuery {
   audience: string
 }
 
+export interface EmailStats {
+  totalEmails: number
+  totalRecipients: number
+  lastSentAt?: string
+  lastAudienceLabel?: string
+}
+
 export interface EmailPage {
   items: AdminEmail[]
   total: number
   page: number
   pageSize: EmailPageSize
+  stats?: EmailStats
 }
 
 export interface AdminUser {
@@ -197,6 +205,8 @@ export interface AdminEmail {
   bodyText?: string
   audience: 'all' | string
   audienceLabel: string
+  status?: 'sent' | 'failed' | 'partial' | string
+  recipientsCount?: number
   createdAt: string
 }
 

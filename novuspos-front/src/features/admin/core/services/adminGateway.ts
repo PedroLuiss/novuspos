@@ -57,7 +57,9 @@ export interface AdminGateway {
   getNotificationTemplates(): Promise<NotificationTemplates>
   saveNotificationTemplates(templates: NotificationTemplates): Promise<NotificationTemplates>
   listEmails(query: EmailQuery): Promise<EmailPage>
-  createEmail(input: Omit<AdminEmail, 'id' | 'createdAt'>): Promise<AdminEmail>
+  createEmail(input: Omit<AdminEmail, 'id' | 'createdAt'> & { directEmail?: string }): Promise<AdminEmail>
+  sendTestEmail(input: { testEmail: string; subject: string; body: string }): Promise<{ success: boolean; message: string }>
+  deleteEmail(id: string): Promise<void>
   getSettings(): Promise<AdminSettings>
   saveSettings(settings: AdminSettings): Promise<AdminSettings>
   /** Configuración completa de la landing (textos, colores, secciones y capturas). */

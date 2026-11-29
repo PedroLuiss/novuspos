@@ -158,6 +158,8 @@ export const ADMIN_ENDPOINTS = {
   /** Plantillas editables de push y correo para aprobación/rechazo de pagos. */
   notificationTemplates: '/admin/notification-templates',
   emails: '/admin/emails',
+  testEmail: '/admin/emails/test',
+  deleteEmail: (id: string) => `/admin/emails/${id}`,
   /** GET paginado y filtrado; POST sigue en `emails`. */
   emailHistory: (params: {
     page: number

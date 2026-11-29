@@ -22,6 +22,7 @@ class AdminCreateEmailRequest extends FormRequest
             'bodyText' => ['nullable', 'string'],
             'audience' => ['required', 'string', 'max:100'],
             'audienceLabel' => ['required', 'string', 'max:255'],
+            'directEmail' => ['nullable', 'email'],
         ];
     }
 }

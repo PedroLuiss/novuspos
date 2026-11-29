@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminService } from '@/features/admin/core/services/adminService'
 import type { EmailInput, EmailPage, EmailPageSize, EmailQuery } from '../types'
 
-
 const DEFAULT_QUERY: EmailQuery = { page: 1, pageSize: 20, search: '', audience: '' }
 const EMPTY_PAGE: EmailPage = { items: [], total: 0, page: 1, pageSize: 20 }
 
@@ -12,6 +11,7 @@ export function useAdminEmails() {
   const [result, setResult] = useState<EmailPage>(EMPTY_PAGE)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isTesting, setIsTesting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const requestRef = useRef(0)
 
@@ -69,10 +69,38 @@ export function useAdminEmails() {
       await load(query)
       return true
     } catch {
-      setError('No pudimos registrar el correo.')
+      setError('No pudimos enviar el correo a los destinatarios.')
       return false
     } finally {
       setIsSubmitting(false)
+    }
+  }, [beginLoad, load, query])
+
+  const sendTest = useCallback(async (testEmail: string, subject: string, body: string) => {
+    setIsTesting(true)
+    setError(null)
+    try {
+      const response = await adminService.sendTestEmail({ testEmail, subject, body })
+      return response
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error al enviar correo de prueba.'
+      setError(message)
+      return { success: false, message }
+    } finally {
+      setIsTesting(false)
+    }
+  }, [])
+
+  const remove = useCallback(async (id: string) => {
+    setError(null)
+    try {
+      await adminService.deleteEmail(id)
+      beginLoad()
+      await load(query)
+      return true
+    } catch {
+      setError('No se pudo eliminar el correo del historial.')
+      return false
     }
   }, [beginLoad, load, query])
 
@@ -81,11 +109,14 @@ export function useAdminEmails() {
     total: result.total,
     page: result.page,
     pageSize: result.pageSize,
+    stats: result.stats,
     totalPages: Math.max(1, Math.ceil(result.total / result.pageSize)),
     query,
     isLoading,
     isSubmitting,
+    isTesting,
     error,
+    setError,
     setSearch,
     setAudience,
     setPageSize,
@@ -93,5 +124,7 @@ export function useAdminEmails() {
     resetFilters,
     refresh,
     send,
+    sendTest,
+    remove,
   }
 }

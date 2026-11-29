@@ -108,6 +108,9 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/emails', [AdminEmailController::class, 'index']);
             Route::post('/emails', [AdminEmailController::class, 'store']);
+            Route::post('/emails/test', [AdminEmailController::class, 'sendTest']);
+            Route::get('/emails/{id}', [AdminEmailController::class, 'show']);
+            Route::delete('/emails/{id}', [AdminEmailController::class, 'destroy']);
 
             Route::get('/settings', [AdminSettingsController::class, 'show']);
             Route::put('/settings', [AdminSettingsController::class, 'update']);

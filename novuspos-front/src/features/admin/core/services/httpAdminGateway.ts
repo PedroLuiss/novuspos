@@ -83,6 +83,9 @@ export const httpAdminGateway: AdminGateway = {
   listEmails: (query: EmailQuery) =>
     apiClient.get<EmailPage>(ADMIN_ENDPOINTS.emailHistory(query), { headers: authHeaders() }),
   createEmail: (input) => apiClient.post<AdminEmail>(ADMIN_ENDPOINTS.emails, input, { headers: authHeaders() }),
+  sendTestEmail: (input) =>
+    apiClient.post<{ success: boolean; message: string }>(ADMIN_ENDPOINTS.testEmail, input, { headers: authHeaders() }),
+  deleteEmail: (id: string) => apiClient.delete(ADMIN_ENDPOINTS.deleteEmail(id), { headers: authHeaders() }),
   getSettings: () => apiClient.get<AdminSettings>(ADMIN_ENDPOINTS.settings, { headers: authHeaders() }),
   saveSettings: (settings) => apiClient.put<AdminSettings>(ADMIN_ENDPOINTS.settings, settings, { headers: authHeaders() }),
   async getLanding(): Promise<LandingConfig> {
