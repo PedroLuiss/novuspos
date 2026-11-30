@@ -17,10 +17,7 @@ function scaleAmount(value: unknown, multiplier: number, field: string): number 
   return Math.round((value * multiplier + Number.EPSILON) * 100) / 100
 }
 
-function convertSuspendedSale(
-  payload: string,
-  conversion: CurrencyConversion
-): string {
+function convertSuspendedSale(payload: string, conversion: CurrencyConversion): string {
   let sale: SuspendedSale & { currency?: string }
   try {
     sale = JSON.parse(payload) as SuspendedSale & { currency?: string }
@@ -81,6 +78,16 @@ export class SqliteCurrencyConversionRepository implements CurrencyConversionRep
     return Boolean(
       this.db.prepare('SELECT 1 FROM cash_shifts WHERE closed_at IS NULL LIMIT 1').get()
     )
+  }
+
+  listOpenCashShiftStations(): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT COALESCE(station_name, cashier_name, 'CAJA-01') AS station
+         FROM cash_shifts WHERE closed_at IS NULL ORDER BY opened_at ASC`
+      )
+      .all() as Array<{ station: string }>
+    return rows.map((row) => row.station)
   }
 
   convertOperationalAmounts(conversion: CurrencyConversion): void {

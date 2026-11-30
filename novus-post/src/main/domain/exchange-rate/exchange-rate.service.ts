@@ -10,7 +10,12 @@ import type {
 } from '../../ports/exchange-rate.repository'
 import type { ExchangeRateSource } from '../../ports/exchange-rate.source'
 
-const STALE_AFTER_MS = 36 * 60 * 60 * 1000
+/**
+ * El BCV no publica tasas los fines de semana ni feriados, por lo que la última
+ * tasa oficial puede tener varios días sin cambiar y seguir siendo válida.
+ * Solo se considera desactualizada si supera este plazo.
+ */
+const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 
 export class ExchangeRateService {
   constructor(
@@ -30,6 +35,10 @@ export class ExchangeRateService {
     let latest: CachedExchangeRate
     try {
       latest = await this.source.fetchBcvRate(currency)
+      this.repository.saveBcvRate(currency, latest)
+      // La API respondió: es la última tasa oficial publicada, aunque su fecha
+      // corresponda al último día hábil (viernes). No se marca como desactualizada.
+      return this.toContract(currency, latest.rate, latest.updatedAt)
     } catch (error) {
       const cached = this.repository.getBcvRate(currency)
       if (!cached) {
@@ -38,24 +47,22 @@ export class ExchangeRateService {
           `No hay una tasa BCV ${currency}/VES guardada y no se pudo consultar la API.${detail}`
         )
       }
-      return this.toContract(currency, cached.rate, cached.updatedAt, true)
+      return this.toContract(currency, cached.rate, cached.updatedAt)
     }
-    this.repository.saveBcvRate(currency, latest)
-    return this.toContract(currency, latest.rate, latest.updatedAt)
   }
 
   private toContract(
     currency: ExchangeRateCurrency,
     rate: number,
-    updatedAt: string,
-    isFallback = false
+    updatedAt: string
   ): CurrencyVesExchangeRate {
+    const timestamp = Date.parse(updatedAt)
     return {
       currency,
       rate,
       updatedAt,
       source: 'BCV',
-      isStale: isFallback || Date.now() - Date.parse(updatedAt) > STALE_AFTER_MS
+      isStale: !Number.isFinite(timestamp) || Date.now() - timestamp > STALE_AFTER_MS
     }
   }
 }

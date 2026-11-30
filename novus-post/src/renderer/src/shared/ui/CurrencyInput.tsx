@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FocusEvent, InputHTMLAttributes, JSX } from 'react'
 import { roundMoney } from '@shared/lib/tax'
+import { parseCurrencyDraft } from '../lib/parse-currency'
 
 interface CurrencyInputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -37,13 +38,10 @@ export function CurrencyInput({
   }
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>): void => {
-    const parsedValue = Number(draft.replace(',', '.'))
+    const parsed = parseCurrencyDraft(draft)
     const minValue = min === undefined ? Number.NEGATIVE_INFINITY : Number(min)
     const maxValue = max === undefined ? Number.POSITIVE_INFINITY : Number(max)
-    const boundedValue =
-      Number.isFinite(parsedValue) && draft.trim() !== ''
-        ? Math.max(minValue, Math.min(maxValue, parsedValue))
-        : value
+    const boundedValue = parsed !== null ? Math.max(minValue, Math.min(maxValue, parsed)) : value
     const normalizedValue = toCurrency(boundedValue)
     onValueChange(normalizedValue)
     setDraft(formatCurrency(normalizedValue))
@@ -64,9 +62,9 @@ export function CurrencyInput({
       onChange={(event) => {
         const nextDraft = event.target.value.replace(/[^\d.,-]/g, '')
         setDraft(nextDraft)
-        const parsedValue = Number(nextDraft.replace(',', '.'))
-        if (nextDraft === '') onValueChange(0)
-        else if (Number.isFinite(parsedValue)) onValueChange(toCurrency(parsedValue))
+        const parsed = parseCurrencyDraft(nextDraft)
+        if (parsed === null) onValueChange(0)
+        else onValueChange(parsed)
       }}
     />
   )

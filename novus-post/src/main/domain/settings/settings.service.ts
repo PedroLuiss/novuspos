@@ -170,9 +170,12 @@ export class SettingsService {
       smtpUser: clean(input.smtpUser, 120),
       smtpPassword: typeof input.smtpPassword === 'string' ? input.smtpPassword.trim() : '',
       smtpFromName: clean(input.smtpFromName, 120),
-      emailSubjectTemplate: clean(input.emailSubjectTemplate, 200) || 'Factura #{numero} - {empresa}',
+      emailSubjectTemplate:
+        clean(input.emailSubjectTemplate, 200) || 'Factura #{numero} - {empresa}',
       emailBodyTemplate:
-        typeof input.emailBodyTemplate === 'string' ? input.emailBodyTemplate.trim().slice(0, 1000) : '',
+        typeof input.emailBodyTemplate === 'string'
+          ? input.emailBodyTemplate.trim().slice(0, 1000)
+          : '',
       whatsappInvoiceEnabled: Boolean(input.whatsappInvoiceEnabled),
       whatsappMessageTemplate:
         typeof input.whatsappMessageTemplate === 'string'
@@ -190,7 +193,11 @@ export class SettingsService {
     }
 
     if (this.currencyConversion.hasOpenCashShift()) {
-      throw new Error('Cierre todas las cajas abiertas antes de cambiar la moneda del negocio.')
+      const stations = this.currencyConversion.listOpenCashShiftStations()
+      const detail = stations.length > 0 ? ` Cajas abiertas: ${stations.join(', ')}.` : ''
+      throw new Error(
+        `Cierre todas las cajas abiertas antes de cambiar la moneda del negocio.${detail}`
+      )
     }
 
     const fromRate = await this.getVesRate(previous.currency)
@@ -204,7 +211,9 @@ export class SettingsService {
     const changedAt = new Date().toISOString()
     return this.transaction.run(() => {
       if (this.repository.getBusiness().currency !== previous.currency) {
-        throw new Error('La moneda del negocio cambió durante la operación. Vuelva a cargar Ajustes.')
+        throw new Error(
+          'La moneda del negocio cambió durante la operación. Vuelva a cargar Ajustes.'
+        )
       }
       this.currencyConversion.convertOperationalAmounts({
         fromCurrency: previous.currency,
@@ -219,9 +228,7 @@ export class SettingsService {
     })
   }
 
-  private async getVesRate(
-    currency: CurrencyCode
-  ): Promise<{ rate: number; isStale: boolean }> {
+  private async getVesRate(currency: CurrencyCode): Promise<{ rate: number; isStale: boolean }> {
     if (currency === 'VES') return { rate: 1, isStale: false }
     return this.exchangeRates.getCurrencyVes(currency)
   }

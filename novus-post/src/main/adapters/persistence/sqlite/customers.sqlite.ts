@@ -253,6 +253,14 @@ export class SqliteCustomerRepository implements CustomerRepository {
     }
   }
 
+  private toCents(amount: number): number {
+    return Math.round((Number.isFinite(amount) ? amount : 0) * 100)
+  }
+
+  private fromCents(cents: number): number {
+    return cents / 100
+  }
+
   recordPayment(
     customerId: string,
     amount: number,
@@ -265,10 +273,21 @@ export class SqliteCustomerRepository implements CustomerRepository {
       if (!customer) {
         throw new Error(`Cliente con id "${customerId}" no encontrado.`)
       }
-      if (amount > customer.currentDebt) {
-        throw new Error('El abono no puede ser mayor que la deuda actual del cliente.')
+
+      const amountCents = this.toCents(amount)
+      if (amountCents <= 0) {
+        throw new Error('El monto del abono debe ser mayor que cero.')
       }
 
+      // La fuente de verdad son los saldos de las deudas pendientes, no el
+      // campo current_debt del cliente, que puede quedar desincronizado.
+      const debts = this.listDebts(customerId)
+      const totalDebtCents = debts.reduce((sum, debt) => sum + this.toCents(debt.balance), 0)
+      if (amountCents > totalDebtCents) {
+        throw new Error('El abono no puede ser mayor que la deuda pendiente del cliente.')
+      }
+
+      const normalizedAmount = this.fromCents(amountCents)
       const now = new Date().toISOString()
       const id = `pay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       this.db
@@ -283,7 +302,7 @@ export class SqliteCustomerRepository implements CustomerRepository {
           id,
           customerId,
           date: now,
-          amount,
+          amount: normalizedAmount,
           concept,
           cashierName,
           createdAt: now,
@@ -291,16 +310,22 @@ export class SqliteCustomerRepository implements CustomerRepository {
           currency: customer.currency
         })
 
-      this.applyPaymentToDebts(customerId, amount)
+      this.applyPaymentToDebts(customerId, amountCents)
+
+      // Sincroniza el saldo del cliente con el resultado real de las deudas.
+      const remainingCents = this.listDebts(customerId).reduce(
+        (sum, debt) => sum + this.toCents(debt.balance),
+        0
+      )
       this.db
         .prepare('UPDATE customers SET current_debt = ?, updated_at = ? WHERE id = ?')
-        .run(Math.max(0, customer.currentDebt - amount), now, customerId)
+        .run(this.fromCents(remainingCents), now, customerId)
 
       return {
         id,
         customerId,
         date: now,
-        amount,
+        amount: normalizedAmount,
         concept,
         cashierName,
         stationName: (
@@ -488,20 +513,21 @@ export class SqliteCustomerRepository implements CustomerRepository {
       .run(Math.max(0, customer.currentDebt - debt.balance), credited, now, customerId)
   }
 
-  /** Aplica un monto de pago a las deudas pendientes (más antiguas primero). */
-  private applyPaymentToDebts(customerId: string, amount: number): void {
-    let remaining = amount
+  /** Aplica un monto (en centavos) a las deudas pendientes, más antiguas primero. */
+  private applyPaymentToDebts(customerId: string, amountCents: number): void {
+    let remaining = amountCents
     const debts = this.listDebts(customerId)
 
     for (const debt of debts) {
       if (remaining <= 0) break
-      const applyAmount = Math.min(remaining, debt.balance)
-      const balance = debt.balance - applyAmount
-      const status = balance === 0 ? 'PAID' : 'PARTIAL'
+      const balanceCents = this.toCents(debt.balance)
+      const applyCents = Math.min(remaining, balanceCents)
+      const newBalanceCents = balanceCents - applyCents
+      const status = newBalanceCents === 0 ? 'PAID' : 'PARTIAL'
       this.db
         .prepare('UPDATE customer_debts SET balance = ?, status = ? WHERE id = ?')
-        .run(balance, status, debt.id)
-      remaining -= applyAmount
+        .run(this.fromCents(newBalanceCents), status, debt.id)
+      remaining -= applyCents
     }
 
     if (remaining > 0) {
