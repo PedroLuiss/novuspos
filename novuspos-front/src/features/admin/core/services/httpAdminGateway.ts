@@ -121,7 +121,15 @@ export const httpAdminGateway: AdminGateway = {
         : []
     return normalizePlans(list) ?? []
   },
-  savePlans: (plans) => apiClient.put<PlanOption[]>(ADMIN_ENDPOINTS.plans, { plans }, { headers: authHeaders() }),
+  async savePlans(plans: PlanOption[]): Promise<PlanOption[]> {
+    const payload = await apiClient.put<unknown>(ADMIN_ENDPOINTS.plans, { plans }, { headers: authHeaders() })
+    const list = Array.isArray(payload)
+      ? payload
+      : payload && typeof payload === 'object'
+        ? (payload as Record<string, unknown>).plans ?? (payload as Record<string, unknown>).items ?? []
+        : []
+    return normalizePlans(list) ?? plans
+  },
   savePaymentMethods: (methods) =>
     apiClient.put<PaymentMethodOption[]>(ADMIN_ENDPOINTS.paymentMethods, { methods }, { headers: authHeaders() }),
   getProfile: () => apiClient.get<AdminProfile>(ADMIN_ENDPOINTS.profile, { headers: authHeaders() }),

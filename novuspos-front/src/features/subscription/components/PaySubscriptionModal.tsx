@@ -48,9 +48,8 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
 
   const errors = { ...stepErrors, ...fieldErrors }
   const account = activeMethods.find((item) => item.id === draft.method) ?? null
-  const isCurrentPlan = plan.id === subscription.planId
-  const amountValue = isCurrentPlan ? subscription.amount || plan.price : plan.price
-  const amount = formatMoney(amountValue, isCurrentPlan ? subscription.currency || plan.currency : plan.currency)
+  const amountValue = plan.price
+  const amount = formatMoney(amountValue, plan.currency)
   const intervalLabel = plan.interval === 'year' ? 'al año' : 'al mes'
   const rateLabel = rate ? formatExchangeRate(rate.rate) : null
   const totalLabel = rate ? formatBolivares(amountValue * rate.rate) : null

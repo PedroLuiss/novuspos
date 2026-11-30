@@ -11,7 +11,7 @@ import { PlanEditor } from './PlanEditor'
 
 /** Suscripciones de escritorio que el dueño personaliza y luego ve el cliente. */
 export function PlansPage() {
-  const { draft, isDirty, isLoading, isSaving, saved, error, suggestId, upsert, remove, toggle, save, reset } = usePlansEditor()
+  const { draft, isDirty, isLoading, isSaving, saved, error, suggestId, savePlan, remove, toggle, save, reset } = usePlansEditor()
   const [editor, setEditor] = useState<PlanEditorState>({ open: false, plan: null })
   const [pendingDelete, setPendingDelete] = useState<PlanOption | null>(null)
 
@@ -116,7 +116,12 @@ export function PlansPage() {
         <PlanEditor
           plan={editor.plan}
           suggestId={suggestId}
-          onSave={(plan) => { upsert(plan); closeEditor() }}
+          isSaving={isSaving}
+          onSave={async (plan) => {
+            const ok = await savePlan(plan)
+            if (ok) closeEditor()
+            return ok
+          }}
           onClose={closeEditor}
         />
       )}

@@ -22,11 +22,12 @@ function getEcho(token: string): Echo<'reverb'> {
     broadcaster: 'reverb',
     key: REVERB_CONFIG.key,
     wsHost: REVERB_CONFIG.host,
+    wssHost: REVERB_CONFIG.host,
     wsPort: REVERB_CONFIG.port,
     wssPort: REVERB_CONFIG.port,
     forceTLS: REVERB_CONFIG.scheme === 'https',
     disableStats: true,
-    enabledTransports: ['ws', 'wss'],
+    enabledTransports: REVERB_CONFIG.scheme === 'https' ? ['wss'] : ['ws'],
     authEndpoint: `${API_URL}/broadcasting/auth`,
     auth: {
       headers: {

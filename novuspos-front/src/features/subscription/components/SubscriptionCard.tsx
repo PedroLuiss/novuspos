@@ -54,7 +54,10 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
           </span>
           <div className="flex items-baseline gap-1 mt-1">
             <span className="text-xl font-bold text-on-surface font-mono">
-              {formatMoney(subscription.amount || plan.price, subscription.currency || plan.currency)}
+              {formatMoney(
+                subscription.status === 'active' && subscription.amount ? subscription.amount : plan.price,
+                subscription.status === 'active' && subscription.currency ? subscription.currency : plan.currency,
+              )}
             </span>
             <span className="text-xs text-on-surface-variant">
               / {plan.interval === 'year' ? 'año' : 'mes'}

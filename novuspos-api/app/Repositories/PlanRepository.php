@@ -49,9 +49,29 @@ class PlanRepository implements PlanRepositoryInterface
             }
 
             if ($slugs !== []) {
-                Plan::query()->whereNotIn('slug', $slugs)->delete();
+                $obsoletePlans = Plan::query()->whereNotIn('slug', $slugs)->get();
+                foreach ($obsoletePlans as $obsoletePlan) {
+                    $hasAssociations = DB::table('subscriptions')->where('plan_slug', $obsoletePlan->slug)->exists()
+                        || DB::table('payments')->where('plan_slug', $obsoletePlan->slug)->exists();
+
+                    if ($hasAssociations) {
+                        $obsoletePlan->update(['active' => false]);
+                    } else {
+                        $obsoletePlan->delete();
+                    }
+                }
             } else {
-                Plan::query()->delete();
+                $allPlans = Plan::query()->get();
+                foreach ($allPlans as $plan) {
+                    $hasAssociations = DB::table('subscriptions')->where('plan_slug', $plan->slug)->exists()
+                        || DB::table('payments')->where('plan_slug', $plan->slug)->exists();
+
+                    if ($hasAssociations) {
+                        $plan->update(['active' => false]);
+                    } else {
+                        $plan->delete();
+                    }
+                }
             }
 
             return $this->all();

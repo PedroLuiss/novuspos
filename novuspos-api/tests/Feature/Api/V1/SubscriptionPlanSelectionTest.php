@@ -125,6 +125,78 @@ class SubscriptionPlanSelectionTest extends TestCase
         ]);
     }
 
+    public function test_when_plan_price_changes_active_subscription_amount_is_preserved_and_renewals_use_new_price(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('super-admin');
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        // User gets created with default monthly plan (amount = 4.99)
+        $overview = $this->getJson('/api/v1/billing/subscription')->assertOk();
+        $subscriptionId = $overview->json('subscription.id');
+        $this->assertEquals(4.99, $overview->json('subscription.amount'));
+
+        // Admin updates the monthly plan price from 4.99 to 15.00
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/v1/admin/plans', [
+            'plans' => [
+                [
+                    'id' => 'novus-mensual',
+                    'name' => 'NovusPOS Mensual',
+                    'description' => 'Actualizado',
+                    'price' => 15.00,
+                    'currency' => 'USD',
+                    'interval' => 'month',
+                    'features' => ['Ventas'],
+                    'highlighted' => true,
+                    'active' => true,
+                ],
+                [
+                    'id' => 'novus-anual',
+                    'name' => 'NovusPOS Anual',
+                    'description' => 'Anual',
+                    'price' => 59.99,
+                    'currency' => 'USD',
+                    'interval' => 'year',
+                    'features' => ['Ventas'],
+                    'highlighted' => false,
+                    'active' => true,
+                ],
+            ],
+        ])->assertOk();
+
+        // While active, user's current subscription amount remains 4.99 (historical amount preserved)
+        Sanctum::actingAs($user);
+        $checkActive = $this->getJson('/api/v1/billing/subscription')->assertOk();
+        $this->assertEquals(4.99, $checkActive->json('subscription.amount'));
+
+        // When subscription expires and user submits renewal payment, payment uses the new price (15.00)
+        Subscription::query()->where('id', $subscriptionId)->update([
+            'status' => 'expired',
+            'renews_at' => now()->subDay()->toDateString(),
+        ]);
+
+        $paymentRes = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscriptionId, 'novus-mensual', '200001'))
+            ->assertCreated();
+
+        $this->assertEquals(15.00, $paymentRes->json('amount'));
+        $paymentId = $paymentRes->json('id');
+
+        // Admin approves the renewal payment: subscription renewed with the new price 15.00
+        Sanctum::actingAs($admin);
+        $reviewRes = $this->patchJson("/api/v1/admin/payments/{$paymentId}/review", [
+            'approved' => true,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('subscriptions', [
+            'id' => $subscriptionId,
+            'status' => 'active',
+            'amount' => '15.00',
+        ]);
+    }
+
     /**
      * @return array<string, string>
      */

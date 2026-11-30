@@ -8,27 +8,35 @@ import { EMPTY_PLAN } from '../constants'
 interface Props {
   plan: PlanOption | null
   suggestId: (name: string) => string
-  onSave: (plan: PlanOption) => void
+  isSaving?: boolean
+  onSave: (plan: PlanOption) => Promise<boolean | void> | void
   onClose: () => void
 }
 
 /** Alta y edición de una suscripción de NovusPOS Desktop. */
-export function PlanEditor({ plan, suggestId, onSave, onClose }: Props) {
+export function PlanEditor({ plan, suggestId, isSaving = false, onSave, onClose }: Props) {
   const [form, setForm] = useState<PlanOption>(() =>
     plan
       ? { ...plan, features: [...plan.features] }
       : { ...EMPTY_PLAN, features: [...EMPTY_PLAN.features] },
   )
+  const [priceInput, setPriceInput] = useState<string>(() => (plan && Number.isFinite(plan.price) ? String(plan.price) : ''))
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const isPending = isSaving || busy
 
   const patchFeature = (index: number, value: string) => {
     setError(null)
     setForm((current) => ({ ...current, features: current.features.map((item, position) => (position === index ? value : item)) }))
   }
 
-  const save = () => {
+  const save = async () => {
     const name = form.name.trim()
     const features = form.features.map((item) => item.trim()).filter(Boolean)
+    const normalizedPriceStr = priceInput.trim().replace(',', '.')
+    const parsedPrice = Number(normalizedPriceStr)
+
     if (!name) {
       setError('Escribe el nombre que verán tus clientes.')
       return
@@ -37,7 +45,7 @@ export function PlanEditor({ plan, suggestId, onSave, onClose }: Props) {
       setError('Escribe una descripción breve del plan.')
       return
     }
-    if (!Number.isFinite(form.price) || form.price <= 0) {
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       setError('Indica un precio mayor a cero.')
       return
     }
@@ -45,16 +53,29 @@ export function PlanEditor({ plan, suggestId, onSave, onClose }: Props) {
       setError('Agrega al menos una ventaja del plan.')
       return
     }
-    onSave({
-      ...form,
-      id: form.id.trim() || suggestId(name),
-      name,
-      description: form.description.trim(),
-      features,
-      currency: 'USD',
-      highlighted: form.highlighted === true,
-      active: form.active !== false,
-    })
+
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await onSave({
+        ...form,
+        id: form.id.trim() || suggestId(name),
+        name,
+        description: form.description.trim(),
+        price: parsedPrice,
+        features,
+        currency: 'USD',
+        highlighted: form.highlighted === true,
+        active: form.active !== false,
+      })
+      if (result !== false) {
+        onClose()
+      }
+    } catch {
+      setError('No pudimos guardar la suscripción. Inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -64,9 +85,10 @@ export function PlanEditor({ plan, suggestId, onSave, onClose }: Props) {
       onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={onClose} className={adminSecondaryButton}>Cancelar</button>
-          <button type="button" onClick={save} className={adminPrimaryButton}>
-            <MS name="check" className="text-[18px]" /> Guardar plan
+          <button type="button" disabled={isPending} onClick={onClose} className={adminSecondaryButton}>Cancelar</button>
+          <button type="button" disabled={isPending} onClick={() => void save()} className={adminPrimaryButton}>
+            <MS name={isPending ? 'hourglass_top' : 'check'} className="text-[18px]" />
+            {isPending ? 'Guardando plan…' : 'Guardar plan'}
           </button>
         </>
       }
@@ -91,11 +113,16 @@ export function PlanEditor({ plan, suggestId, onSave, onClose }: Props) {
             type="number"
             min="0"
             step="0.01"
-            value={Number.isFinite(form.price) ? form.price : ''}
-            onChange={(event) => { setError(null); setForm({ ...form, price: Number(event.target.value) }) }}
+            value={priceInput}
+            onChange={(event) => { setError(null); setPriceInput(event.target.value) }}
+            placeholder="0.00"
             className={adminInput}
           />
         </label>
+      </div>
+
+      <div className="rounded-lg bg-surface-container-low px-3 py-2 text-[11px] text-on-surface-variant leading-relaxed border border-outline-variant/40">
+        <span className="font-semibold text-on-surface">Política de precios:</span> Si hay clientes con esta suscripción activa, se respetará su monto actual hasta la fecha de vencimiento. El nuevo precio aplicará automáticamente cuando vayan a renovar su suscripción.
       </div>
 
       <label className="flex flex-col gap-1" htmlFor="admin-plan-description">

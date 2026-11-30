@@ -46,17 +46,78 @@ export function usePlansEditor() {
     })
   }, [])
 
-  const remove = useCallback((id: string) => {
-    setSaved(false)
-    setError(null)
-    setDraft((current) => current.filter((plan) => plan.id !== id))
-  }, [])
+  const savePlan = useCallback(
+    async (plan: PlanOption) => {
+      const id = plan.id.trim() || uniquePlanId(plan.name, draft.map((item) => item.id))
+      const next = { ...plan, id }
+      const nextDraft = draft.some((item) => item.id === id)
+        ? draft.map((item) => (item.id === id ? next : item))
+        : [...draft, next]
 
-  const toggle = useCallback((id: string) => {
-    setSaved(false)
-    setError(null)
-    setDraft((current) => current.map((plan) => (plan.id === id ? { ...plan, active: !plan.active } : plan)))
-  }, [])
+      setIsSaving(true)
+      setSaved(false)
+      setError(null)
+      try {
+        const updated = await adminService.savePlans(nextDraft)
+        setDraft(updated)
+        setSavedSnapshot(JSON.stringify(updated))
+        setSaved(true)
+        return true
+      } catch {
+        setError('No pudimos guardar la suscripción. Inténtalo de nuevo.')
+        return false
+      } finally {
+        setIsSaving(false)
+      }
+    },
+    [draft],
+  )
+
+  const remove = useCallback(
+    async (id: string) => {
+      const nextDraft = draft.filter((plan) => plan.id !== id)
+      setDraft(nextDraft)
+      setIsSaving(true)
+      setSaved(false)
+      setError(null)
+      try {
+        const updated = await adminService.savePlans(nextDraft)
+        setDraft(updated)
+        setSavedSnapshot(JSON.stringify(updated))
+        setSaved(true)
+        return true
+      } catch {
+        setError('No pudimos eliminar la suscripción. Inténtalo de nuevo.')
+        return false
+      } finally {
+        setIsSaving(false)
+      }
+    },
+    [draft],
+  )
+
+  const toggle = useCallback(
+    async (id: string) => {
+      const nextDraft = draft.map((plan) => (plan.id === id ? { ...plan, active: !plan.active } : plan))
+      setDraft(nextDraft)
+      setIsSaving(true)
+      setSaved(false)
+      setError(null)
+      try {
+        const updated = await adminService.savePlans(nextDraft)
+        setDraft(updated)
+        setSavedSnapshot(JSON.stringify(updated))
+        setSaved(true)
+        return true
+      } catch {
+        setError('No pudimos actualizar la suscripción. Inténtalo de nuevo.')
+        return false
+      } finally {
+        setIsSaving(false)
+      }
+    },
+    [draft],
+  )
 
   const save = useCallback(async () => {
     if (draft.length === 0) {
@@ -95,6 +156,7 @@ export function usePlansEditor() {
     error,
     suggestId,
     upsert,
+    savePlan,
     remove,
     toggle,
     save,
