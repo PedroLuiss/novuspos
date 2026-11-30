@@ -1,27 +1,41 @@
 import { openAsBlob } from 'node:fs'
 import type { DatabaseBackup } from '@shared/contracts'
 import type { BackupUploadPort } from '../../ports/database-maintenance.repository'
+import { API_CONFIG } from '@shared/config/api.config'
 
 const REQUEST_TIMEOUT_MS = 120_000
 
 export class LaravelDatabaseBackupAdapter implements BackupUploadPort {
-  private readonly endpoint = process.env.NOVUS_BACKUP_API_URL?.trim() ?? ''
-  private readonly token = process.env.NOVUS_BACKUP_API_TOKEN?.trim()
+  private authToken: string | null = null
+
+  setAuthToken(token: string): void {
+    this.authToken = token
+  }
+
+  clearAuthToken(): void {
+    this.authToken = null
+  }
 
   isConfigured(): boolean {
-    return this.endpoint.length > 0
+    return this.authToken !== null && this.authToken.length > 0
   }
 
   async upload(backup: DatabaseBackup, filePath: string): Promise<void> {
-    if (!this.endpoint) throw new Error('NOVUS_BACKUP_API_URL no está configurada.')
-    if (!backup.sha256) throw new Error('El respaldo no tiene un hash de integridad calculado.')
-    const url = new URL(this.endpoint)
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      throw new Error('El endpoint de respaldo debe usar HTTP o HTTPS.')
+    if (!this.authToken) {
+      throw new Error('No hay token de autenticación. El usuario debe iniciar sesión primero.')
     }
+
+    if (!backup.sha256) {
+      throw new Error('El respaldo no tiene un hash de integridad calculado.')
+    }
+
+    const endpoint = API_CONFIG.endpoints.backups
+    const baseUrl = API_CONFIG.baseUrl
+    const url = `${baseUrl}${endpoint}`
 
     const databaseFile = await openAsBlob(filePath, { type: 'application/vnd.sqlite3' })
     if (!databaseFile) throw new Error('No se pudo abrir el archivo de respaldo.')
+
     const form = new FormData()
     form.append('database', databaseFile, backup.fileName)
     form.append('created_at', backup.createdAt)
@@ -32,13 +46,15 @@ export class LaravelDatabaseBackupAdapter implements BackupUploadPort {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {})
+        Authorization: `Bearer ${this.authToken}`
       },
       body: form,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
+
     if (!response.ok) {
-      throw new Error(`Laravel respondió con HTTP ${response.status}.`)
+      const errorText = await response.text()
+      throw new Error(`Error al subir backup: ${response.status} - ${errorText}`)
     }
   }
 }

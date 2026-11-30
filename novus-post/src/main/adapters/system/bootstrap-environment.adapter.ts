@@ -1,8 +1,10 @@
 import { BrowserWindow } from 'electron'
+import Database from 'better-sqlite3'
+import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LATEST_MIGRATION_VERSION } from '../persistence/sqlite/migrations'
 import { SqliteDatabaseMaintenanceRepository } from '../persistence/sqlite/database-maintenance.sqlite'
-import { closeDatabase, getDatabase, getDatabaseFilePath } from '../persistence/sqlite/database'
+import { closeDatabase, getDatabase } from '../persistence/sqlite/database'
 import type { DeviceAccount } from '../../ports/device-account.repository'
 import type {
   BootstrapEnvironmentPort,
@@ -18,21 +20,52 @@ export class BootstrapEnvironmentAdapter implements BootstrapEnvironmentPort {
   constructor(private readonly rebuildHandlers: () => void) {}
 
   async createAccountBackup(account: DeviceAccount): Promise<LocalBackupInfo> {
-    const backupDirectory = join(dirname(account.dbPath), 'backups')
+    return this.createBackupForDatabase(account.dbPath)
+  }
+
+  async createBackupForDatabase(dbPath: string): Promise<LocalBackupInfo> {
+    const backupDirectory = join(dirname(dbPath), 'backups')
+    mkdirSync(backupDirectory, { recursive: true })
+    const db = new Database(dbPath)
     const repository = new SqliteDatabaseMaintenanceRepository(
-      getDatabase(),
+      db,
       backupDirectory,
       LATEST_MIGRATION_VERSION,
-      getDatabaseFilePath(),
+      dbPath,
+      () => {
+        if (db.open) db.close()
+      }
+    )
+    try {
+      const backup = await repository.createBackup()
+      return {
+        fileName: backup.fileName,
+        createdAt: backup.createdAt,
+        sha256: backup.sha256,
+        filePath: repository.getBackupPath(backup.fileName)
+      }
+    } finally {
+      if (db.open) db.close()
+    }
+  }
+
+  getCloudBackupPath(dbPath: string): string {
+    const directory = join(dirname(dbPath), 'backups')
+    mkdirSync(directory, { recursive: true })
+    return join(directory, 'remote-latest.sqlite')
+  }
+
+  async restoreAccountBackup(dbPath: string, sourcePath: string): Promise<void> {
+    // La base destino se acaba de crear y no está abierta: no hay copia de
+    // seguridad que preservar, solo validación y reemplazo atómico.
+    const repository = new SqliteDatabaseMaintenanceRepository(
+      getDatabase(),
+      join(dirname(dbPath), 'backups'),
+      LATEST_MIGRATION_VERSION,
+      dbPath,
       closeDatabase
     )
-    const backup = await repository.createBackup()
-    return {
-      fileName: backup.fileName,
-      createdAt: backup.createdAt,
-      sha256: backup.sha256,
-      filePath: repository.getBackupPath(backup.fileName)
-    }
+    await repository.restoreBackupInto(sourcePath, dbPath, false)
   }
 
   switchAccountDatabase(dbPath: string | null): void {

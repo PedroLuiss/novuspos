@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/billing/payments', [PaymentController::class, 'store']);
 
         Route::get('/backups/latest', [BackupController::class, 'latest']);
+        Route::get('/backups/download', [BackupController::class, 'download']);
         Route::post('/backups', [BackupController::class, 'store']);
 
         Route::post('/support/tickets', [SupportTicketController::class, 'store']);

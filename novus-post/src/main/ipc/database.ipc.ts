@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron'
+import { dialog, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type {
   DatabaseBackup,
@@ -22,7 +22,10 @@ function toBackupSummary(backup: DatabaseBackup): DatabaseBackupSummary {
   }
 }
 
-export function registerDatabaseIpc(database: DatabaseMaintenanceService): void {
+export function registerDatabaseIpc(
+  database: DatabaseMaintenanceService,
+  reloadDatabase: () => void
+): void {
   ipcMain.handle(IPC_CHANNELS.database.getStatus, () => toStatusSummary(database.getStatus()))
   ipcMain.handle(IPC_CHANNELS.database.listBackups, async () =>
     (await database.listBackups()).map(toBackupSummary)
@@ -60,7 +63,28 @@ export function registerDatabaseIpc(database: DatabaseMaintenanceService): void 
     if (confirm.response !== 1) return
 
     await database.restoreBackup(selection.filePaths[0])
-    app.relaunch()
-    app.exit(0)
+    // Reconstruye los handlers y recarga la ventana sobre la base restaurada,
+    // sin relanzar el proceso (evita pantallas blancas con el dev server).
+    reloadDatabase()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.database.downloadCloudBackup, async () => {
+    const confirm = await dialog.showMessageBox({
+      type: 'warning',
+      title: 'Descargar backup desde la nube',
+      message: '¿Desea descargar y restaurar el último backup de la nube?',
+      detail:
+        'Se descargará el último backup asociado a su cuenta y se restaurará en este equipo. La base de datos actual será reemplazada y la aplicación se reiniciará.',
+      buttons: ['Cancelar', 'Descargar y restaurar'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    })
+    if (confirm.response !== 1) return
+
+    const backup = await database.downloadCloudBackup()
+    reloadDatabase()
+
+    return toBackupSummary(backup)
   })
 }

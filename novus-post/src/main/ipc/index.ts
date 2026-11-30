@@ -32,6 +32,7 @@ import { BarcodeLabelPrinter } from '../adapters/hardware/barcode-label-printer'
 import { LaravelAuthAdapter } from '../adapters/remote/laravel-auth.adapter'
 import { BcvExchangeRateAdapter } from '../adapters/remote/bcv-exchange-rate.adapter'
 import { LaravelDatabaseBackupAdapter } from '../adapters/remote/laravel-database-backup.adapter'
+import { LaravelBackupDownloadAdapter } from '../adapters/remote/laravel-backup-download.adapter'
 import { LaravelIssueReportAdapter } from '../adapters/remote/laravel-issue-report.adapter'
 import { SmtpMailerAdapter } from '../adapters/mail/smtp-mailer.adapter'
 import { ProductService } from '../domain/products/product.service'
@@ -240,6 +241,10 @@ export function registerIpcHandlers(): void {
     settingsRepository,
     exchangeRateRepository
   )
+  const backupUploadAdapter = new LaravelDatabaseBackupAdapter()
+  const backupDownloadAdapter = new LaravelBackupDownloadAdapter()
+  const bootstrapEnvironment = new BootstrapEnvironmentAdapter(() => registerIpcHandlers())
+
   const databaseMaintenanceService = new DatabaseMaintenanceService(
     new SqliteDatabaseMaintenanceRepository(
       db,
@@ -248,9 +253,22 @@ export function registerIpcHandlers(): void {
       getDatabaseFilePath(),
       closeDatabase
     ),
-    new LaravelDatabaseBackupAdapter(),
+    backupUploadAdapter,
     authService
   )
+  databaseMaintenanceService.setDownloader(backupDownloadAdapter)
+
+  // Las copias se asocian a la cuenta afiliada, no a la sesión local por PIN:
+  // el token Bearer vive en novuspos-device.json y se inyecta al reconstruir IPC.
+  const deviceAccounts = new JsonDeviceAccountRepository()
+  const deviceConfig = deviceAccounts.load()
+  const activeAccount = deviceConfig.accounts.find(
+    (account) => account.id === deviceConfig.activeAccountId
+  )
+  if (activeAccount) {
+    databaseMaintenanceService.setUploadToken(activeAccount.token)
+    databaseMaintenanceService.setDownloadToken(activeAccount.token)
+  }
 
   // Conectar el adaptador serial al servicio de dominio
   const serialAdapter = new SerialScaleAdapter()
@@ -277,15 +295,17 @@ export function registerIpcHandlers(): void {
   registerExchangeRateIpc(exchangeRateService)
   registerCashIpc(cashService)
   registerReportsIpc(reportsService)
-  registerDatabaseIpc(databaseMaintenanceService)
+  registerDatabaseIpc(databaseMaintenanceService, () =>
+    bootstrapEnvironment.switchAccountDatabase(getDatabaseFilePath())
+  )
   registerAppWindowIpc()
   registerIssueReportsIpc(issueReportService)
 
   const bootstrapService = new BootstrapService(
-    new JsonDeviceAccountRepository(),
+    deviceAccounts,
     new LaravelCloudAccountAdapter(),
     new SqliteAccountDatabaseAdapter(),
-    new BootstrapEnvironmentAdapter(() => registerIpcHandlers())
+    bootstrapEnvironment
   )
   registerBootstrapIpc(bootstrapService)
 }

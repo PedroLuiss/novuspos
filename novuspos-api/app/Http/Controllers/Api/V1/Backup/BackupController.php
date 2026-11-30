@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\Backup\StoreBackupRequest;
 use App\Services\Backup\BackupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class BackupController extends Controller
 {
@@ -36,5 +37,30 @@ class BackupController extends Controller
         );
 
         return response()->json($backup, 201);
+    }
+
+    public function download(Request $request): Response
+    {
+        $downloadInfo = $this->backupService->getDownloadInfoForUser($request->user()->id);
+
+        if ($downloadInfo === null) {
+            return response()->json(['message' => 'No hay backups disponibles'], 404);
+        }
+
+        $filePath = $downloadInfo['file_path'];
+        $fileName = $downloadInfo['file_name'];
+
+        if (! file_exists($filePath)) {
+            return response()->json(['message' => 'Archivo de backup no encontrado'], 404);
+        }
+
+        return response()->download(
+            $filePath,
+            $fileName,
+            [
+                'Content-Type' => 'application/vnd.sqlite3',
+                'Content-Disposition' => 'attachment',
+            ]
+        );
     }
 }

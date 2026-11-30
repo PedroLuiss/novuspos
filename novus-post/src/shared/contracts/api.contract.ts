@@ -156,7 +156,8 @@ export const IPC_CHANNELS = {
     createBackup: 'database:createBackup',
     verifyIntegrity: 'database:verifyIntegrity',
     optimize: 'database:optimize',
-    restoreBackup: 'database:restoreBackup'
+    restoreBackup: 'database:restoreBackup',
+    downloadCloudBackup: 'database:downloadCloudBackup'
   },
   categories: {
     list: 'categories:list',

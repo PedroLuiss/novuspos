@@ -198,7 +198,8 @@ const api: NovusApi = {
     createBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.createBackup),
     verifyIntegrity: () => ipcRenderer.invoke(IPC_CHANNELS.database.verifyIntegrity),
     optimize: () => ipcRenderer.invoke(IPC_CHANNELS.database.optimize),
-    restoreBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.restoreBackup)
+    restoreBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.restoreBackup),
+    downloadCloudBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.downloadCloudBackup)
   },
   categories: {
     list: (filter?: CategoryFilter) => ipcRenderer.invoke(IPC_CHANNELS.categories.list, filter),

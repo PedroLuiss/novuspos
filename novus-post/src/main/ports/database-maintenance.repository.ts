@@ -8,6 +8,11 @@ export interface DatabaseMaintenanceRepository {
   verifyIntegrity(): DatabaseStatus
   optimize(): DatabaseStatus
   restoreBackup(sourcePath: string): Promise<void>
+  restoreBackupInto(
+    sourcePath: string,
+    destinationPath: string,
+    createSafetyBackup: boolean
+  ): Promise<void>
 }
 
 export interface BackupUploadPort {

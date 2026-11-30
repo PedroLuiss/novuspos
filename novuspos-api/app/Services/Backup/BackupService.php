@@ -58,7 +58,44 @@ class BackupService
             'id' => (string) $backup->id,
             'createdAt' => $backup->backup_created_at?->toISOString() ?? $backup->created_at?->toISOString(),
             'sizeBytes' => $backup->size_bytes,
+            'sha256' => $backup->checksum,
             'source' => $backup->source,
+        ];
+    }
+
+    /**
+     * Obtiene la ruta del archivo de backup para un usuario
+     */
+    public function getFilePathForUser(int $userId): ?string
+    {
+        $backup = $this->backupRepository->latestForUser($userId);
+
+        if (! $backup || ! $backup->file_path) {
+            return null;
+        }
+
+        return Storage::disk('local')->path($backup->file_path);
+    }
+
+    /**
+     * Obtiene información del backup para descarga
+     */
+    public function getDownloadInfoForUser(int $userId): ?array
+    {
+        $filePath = $this->getFilePathForUser($userId);
+        if ($filePath === null) {
+            return null;
+        }
+
+        $backup = $this->backupRepository->latestForUser($userId);
+        if (! $backup) {
+            return null;
+        }
+
+        return [
+            'file_path' => $filePath,
+            'file_name' => $backup->file_name ?: 'backup.sqlite',
+            'backup' => $this->toArray($backup),
         ];
     }
 }

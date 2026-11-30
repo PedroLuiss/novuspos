@@ -1,4 +1,5 @@
-export type BackupRemoteStatus = 'uploaded' | 'not-configured' | 'failed'
+export type BackupRemoteStatus =
+  'uploaded' | 'not-configured' | 'failed' | 'downloaded' | 'restored'
 
 export interface DatabaseBackup {
   fileName: string
@@ -40,4 +41,5 @@ export interface DatabaseMaintenanceApi {
   verifyIntegrity(): Promise<DatabaseStatusSummary>
   optimize(): Promise<DatabaseStatusSummary>
   restoreBackup(): Promise<void>
+  downloadCloudBackup(): Promise<DatabaseBackupSummary>
 }

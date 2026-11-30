@@ -74,9 +74,11 @@ El módulo de Ajustes centraliza los parámetros críticos del sistema y la comu
   - La optimización crea primero un respaldo de seguridad, ejecuta checkpoint WAL, `PRAGMA optimize` y `VACUUM`.
   - La restauración selecciona un archivo `.sqlite`, `.sqlite3` o `.db`; valida integridad, tablas y versión compatible, crea un respaldo preventivo, reemplaza la base activa y reinicia NovusPOS.
   - Las operaciones están validadas por rol `ADMIN` en `DatabaseMaintenanceService` además de ocultar/deshabilitar la tarjeta en la interfaz.
-  - El envío a Laravel está implementado como carga multipart `POST` (archivo en `database`, además de `created_at`, `sha256` y `source`). Se activa únicamente configurando `NOVUS_BACKUP_API_URL`; `NOVUS_BACKUP_API_TOKEN` es opcional para Bearer. La API ya publica `POST /api/v1/backups` con Sanctum; el adaptador del panel de Ajustes aún depende de la variable de entorno, mientras que el cierre de cuenta usa el token de la sesión de arranque. El cierre de cuenta (`bootstrap:closeAccount`) genera la copia en `userData/accounts/<accountId>/backups`, intenta subirla y reinicia sin cuenta activa; si falla la subida, la copia local se conserva.
+  - El envío a Laravel usa `POST /api/v1/backups` con el **token Bearer de la cuenta afiliada** (guardado en `novuspos-device.json`), inyectado por el composition root al reconstruir IPC. No depende de `NOVUS_BACKUP_API_URL` ni de la sesión local por PIN: así cualquier respaldo manual de Ajustes queda asociado al `user_id` correcto en la API. Si no hay cuenta afiliada, el respaldo local se conserva y el modal lo informa.
+  - El cierre de cuenta (`bootstrap:closeAccount`) genera la copia en `userData/accounts/<accountId>/backups`, la sube con el token de esa cuenta y cambia la base activa sin relanzar; si falla la subida, la copia local se conserva.
+  - `GET /api/v1/backups/latest` y `GET /api/v1/backups/download` permiten recuperar la copia vigente al configurar NovusPOS en otro equipo: `bootstrap:configure` la descarga, valida el SHA-256 informado por la API y la restaura en la SQLite nueva antes de habilitar el login local. En Ajustes existe además el botón «Descargar último backup de la nube» (`database:downloadCloudBackup`), que restaura y recarga la ventana.
   - **Privacidad de la interfaz:** el panel muestra únicamente el estado operativo y la fecha del último respaldo. El IPC transmite resúmenes sin nombres de archivo, extensiones, rutas, motor, esquema, conteos, tamaños ni detalles técnicos; estos permanecen en el flujo interno de mantenimiento.
-- **Registro en el portal:** el sitio web (`novuspos-front`) expone `/panel/respaldos` como una sola tarjeta con la copia más reciente de la cuenta, sin historial, verificación, descarga ni alta manual. Su contrato (`GET /backups/latest` y `POST /backups` como upsert multipart con `database`, `created_at`, `sha256` y `source`) es compatible con el adaptador Laravel del escritorio y está listo en `BACKUP_ENDPOINTS` con modo demo por defecto; ver contexto 09 §5.16. El portal usa la misma fuente pública de DolarApi (`ve.dolarapi.com/v1/dolares/oficial`) para mostrar la tasa BCV real en el modal de pago, con opción de cambiar a un endpoint de Laravel mediante `VITE_EXCHANGE_RATE_API_URL`; ver contexto 09 §5.19.
+- **Registro en el portal:** el sitio web (`novuspos-front`) expone `/panel/respaldos` como una sola tarjeta con la copia más reciente de la cuenta, sin historial, verificación, descarga ni alta manual. Su contrato (`GET /backups/latest`, `GET /backups/download` y `POST /backups` como upsert multipart con `database`, `created_at`, `sha256` y `source`) es compatible con el adaptador Laravel del escritorio; `latest` incluye `sha256` para verificar la integridad al descargar. El portal sigue sin ofrecer descarga ni alta manual, pero el escritorio usa esos endpoints para restaurar la cuenta en otro equipo; ver contexto 09 §5.16. El portal usa la misma fuente pública de DolarApi (`ve.dolarapi.com/v1/dolares/oficial`) para mostrar la tasa BCV real en el modal de pago, con opción de cambiar a un endpoint de Laravel mediante `VITE_EXCHANGE_RATE_API_URL`; ver contexto 09 §5.19.
 
 ---
 
@@ -141,13 +143,13 @@ Consumidores de la configuración:
 
 ### Canales IPC (`IPC_CHANNELS.taxes`)
 
-| Canal               | Acción                                                         | Autorización                    |
-| :------------------ | :------------------------------------------------------------- | :------------------------------ |
-| `taxes:list`        | Lista el catálogo (incluye inactivas por defecto)               | Cualquier sesión                |
-| `taxes:create`      | Crea una alícuota                                               | Sesión `ADMIN`                  |
-| `taxes:update`      | Edita nombre, tasa, código o estado                            | Sesión `ADMIN`                  |
-| `taxes:setDefault`  | Marca la tasa aplicada a productos nuevos                       | Sesión `ADMIN`                  |
-| `taxes:remove`      | Borrado lógico (bloqueado si es predeterminada o tiene productos) | Sesión `ADMIN`                  |
+| Canal              | Acción                                                            | Autorización     |
+| :----------------- | :---------------------------------------------------------------- | :--------------- |
+| `taxes:list`       | Lista el catálogo (incluye inactivas por defecto)                 | Cualquier sesión |
+| `taxes:create`     | Crea una alícuota                                                 | Sesión `ADMIN`   |
+| `taxes:update`     | Edita nombre, tasa, código o estado                               | Sesión `ADMIN`   |
+| `taxes:setDefault` | Marca la tasa aplicada a productos nuevos                         | Sesión `ADMIN`   |
+| `taxes:remove`     | Borrado lógico (bloqueado si es predeterminada o tiene productos) | Sesión `ADMIN`   |
 
 ### Canales IPC (`IPC_CHANNELS.settings`)
 
@@ -285,12 +287,12 @@ novus-post/src/
 
 ## 5. Atajos de Teclado del Módulo
 
-|    Atajo    | Acción                                                           |
-| :---------: | :--------------------------------------------------------------- |
-| `[ALT + 7]` | Cambiar a pestaña **Ajustes del Sistema** si está autorizada     |
-| `[ALT + U]` | Abrir **Gestión de Usuarios, Roles y Permisos** (solo `ADMIN`)   |
-| `[ALT + A]` | Abrir **Datos del Negocio y Plantilla de Ticket** (solo `ADMIN`) |
-| `[ALT + T]` | Abrir **Impuestos y Facturación** (solo `ADMIN`)                 |
+|    Atajo    | Acción                                                                      |
+| :---------: | :-------------------------------------------------------------------------- |
+| `[ALT + 7]` | Cambiar a pestaña **Ajustes del Sistema** si está autorizada                |
+| `[ALT + U]` | Abrir **Gestión de Usuarios, Roles y Permisos** (solo `ADMIN`)              |
+| `[ALT + A]` | Abrir **Datos del Negocio y Plantilla de Ticket** (solo `ADMIN`)            |
+| `[ALT + T]` | Abrir **Impuestos y Facturación** (solo `ADMIN`)                            |
 | `[ALT + O]` | Abrir **Catálogos de Producto** (marcas, proveedores, tipos) (solo `ADMIN`) |
 
 ---

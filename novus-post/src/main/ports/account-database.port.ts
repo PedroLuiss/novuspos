@@ -12,6 +12,14 @@ export interface AccountDatabasePort {
     identity: { email: string; name: string; password: string },
     company: BootstrapCompanyInput
   ): AccountDatabaseSetupResult
-  /** Indica si la SQLite de la cuenta ya existe en este equipo. */
   exists(dbPath: string): boolean
+  /**
+   * Alinea el ADMIN local con las credenciales de la landing al restaurar una
+   * base que proviene de otro equipo (donde el PIN pudo ser distinto).
+   */
+  syncAdminCredentials(
+    dbPath: string,
+    identity: { email: string; name: string; password: string },
+    company: BootstrapCompanyInput
+  ): void
 }

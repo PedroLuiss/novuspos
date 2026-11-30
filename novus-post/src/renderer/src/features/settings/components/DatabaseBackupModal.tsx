@@ -138,6 +138,22 @@ export function DatabaseBackupModal({
     }
   }
 
+  const downloadCloudBackup = async (): Promise<void> => {
+    setBusyAction('download-cloud')
+    setError(null)
+    try {
+      await window.api.database.downloadCloudBackup()
+      onFeedback('Backup descargado y restaurado desde la nube exitosamente.', 'success')
+    } catch (reason) {
+      console.error('Cloud backup download failed', reason)
+      const message = reason instanceof Error ? reason.message : String(reason)
+      setError(message)
+      onFeedback(`Error al descargar desde la nube: ${message}`, 'error')
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
       <section
@@ -200,22 +216,42 @@ export function DatabaseBackupModal({
 
           <DatabaseBackupHistory backups={backups} />
 
-          <section className="rounded border border-red-200 bg-red-50/50 p-3">
-            <h4 className="font-bold text-[#C42B1C]">Restaurar una copia externa</h4>
-            <p className="my-2 text-[11px] text-[#5C5C5C]">
-              Solo se aceptan respaldos NovusPOS íntegros y compatibles. Se crea una copia
-              preventiva automática antes de restaurar; después la aplicación se reinicia.
-            </p>
-            <button
-              type="button"
-              onClick={() => void restore()}
-              disabled={busyAction !== null}
-              className="w-full rounded border border-red-300 bg-white py-2 font-bold text-[#C42B1C] hover:bg-red-50 disabled:opacity-50"
-            >
-              {busyAction === 'restore'
-                ? 'Preparando restauración…'
-                : 'Seleccionar respaldo y restaurar'}
-            </button>
+          <section className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded border border-red-200 bg-red-50/50 p-3">
+              <h4 className="font-bold text-[#C42B1C]">Restaurar desde archivo local</h4>
+              <p className="my-2 text-[11px] text-[#5C5C5C]">
+                Solo se aceptan respaldos NovusPOS íntegros y compatibles. Se crea una copia
+                preventiva automática antes de restaurar; después la aplicación se reinicia.
+              </p>
+              <button
+                type="button"
+                onClick={() => void restore()}
+                disabled={busyAction !== null}
+                className="w-full rounded border border-red-300 bg-white py-2 font-bold text-[#C42B1C] hover:bg-red-50 disabled:opacity-50"
+              >
+                {busyAction === 'restore'
+                  ? 'Preparando restauración…'
+                  : 'Seleccionar respaldo y restaurar'}
+              </button>
+            </div>
+
+            <div className="rounded border border-blue-200 bg-blue-50/50 p-3">
+              <h4 className="font-bold text-[#0067C0]">Descargar desde la nube</h4>
+              <p className="my-2 text-[11px] text-[#5C5C5C]">
+                Descarga el último backup asociado a tu cuenta desde la nube. Requiere haber
+                iniciado sesión y tener backups subidos previamente.
+              </p>
+              <button
+                type="button"
+                onClick={() => void downloadCloudBackup()}
+                disabled={busyAction !== null}
+                className="w-full rounded border border-blue-300 bg-white py-2 font-bold text-[#0067C0] hover:bg-blue-50 disabled:opacity-50"
+              >
+                {busyAction === 'download-cloud'
+                  ? 'Descargando desde la nube…'
+                  : 'Descargar último backup de la nube'}
+              </button>
+            </div>
           </section>
         </div>
 

@@ -130,6 +130,12 @@ export class BootstrapService {
         input.company
       )
 
+      // Un equipo nuevo arranca vacío salvo que la cuenta ya tenga un respaldo
+      // en la nube; en ese caso se restaura antes de mostrar el login local.
+      if (setup.created) {
+        await this.restoreCloudBackup(pending.identity, input.password, input.company, setup.dbPath)
+      }
+
       const config = this.accounts.load()
       const now = new Date().toISOString()
       const account: DeviceAccount = {
@@ -148,6 +154,10 @@ export class BootstrapService {
       }
       const accounts = [...config.accounts.filter((item) => item.id !== account.id), account]
       this.accounts.save({ activeAccountId: account.id, accounts })
+
+      // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
+      await this.publishBackup(account)
+
       this.pending = null
       this.environment.switchAccountDatabase(setup.dbPath)
       return { success: true }
@@ -186,7 +196,7 @@ export class BootstrapService {
 
     try {
       const backup = await this.environment.createAccountBackup(account)
-      void this.cloud.uploadBackup(account.token, backup, backup.filePath).catch((error) => {
+      await this.cloud.uploadBackup(account.token, backup, backup.filePath).catch((error) => {
         console.warn('[bootstrap] No se pudo subir el respaldo al cerrar la cuenta:', error)
       })
     } catch (error) {
@@ -196,6 +206,53 @@ export class BootstrapService {
     this.accounts.save({ ...config, activeAccountId: null })
     this.environment.switchAccountDatabase(null)
     return { success: true }
+  }
+
+  /**
+   * Restaura el respaldo de la cuenta desde la API cuando la SQLite local es nueva.
+   * Cualquier fallo (sin internet, 404, copia incompatible) deja la base vacía lista para usar.
+   */
+  private async restoreCloudBackup(
+    identity: CloudIdentity,
+    password: string,
+    company: BootstrapCompanyInput,
+    dbPath: string
+  ): Promise<boolean> {
+    const latest = await this.cloud.getLatestBackup(identity.token)
+    if (!latest.ok || !latest.data) return false
+
+    const destination = this.environment.getCloudBackupPath(dbPath)
+    const downloaded = await this.cloud.downloadBackup(
+      identity.token,
+      destination,
+      latest.data.sha256
+    )
+    if (!downloaded.ok) {
+      console.warn('[bootstrap] No se pudo descargar el respaldo de la cuenta:', downloaded.error)
+      return false
+    }
+
+    try {
+      await this.environment.restoreAccountBackup(dbPath, downloaded.data.filePath)
+      const localIdentity = { email: identity.email, name: identity.name, password }
+      // Migraciones y datos de empresa de la configuración actual sobre la copia restaurada.
+      this.database.setup(identity.id, localIdentity, company)
+      this.database.syncAdminCredentials(dbPath, localIdentity, company)
+      return true
+    } catch (error) {
+      console.warn('[bootstrap] El respaldo remoto no se pudo restaurar:', error)
+      return false
+    }
+  }
+
+  /** Publica una copia local en la API con el token de la cuenta afiliada. */
+  private async publishBackup(account: DeviceAccount): Promise<void> {
+    try {
+      const backup = await this.environment.createAccountBackup(account)
+      await this.cloud.uploadBackup(account.token, backup, backup.filePath)
+    } catch (error) {
+      console.warn('[bootstrap] No se pudo publicar el respaldo de la cuenta:', error)
+    }
   }
 
   private async resolveRemote(input: BootstrapConfigureInput): Promise<PendingLogin | null> {

@@ -131,8 +131,21 @@ export class SqliteDatabaseMaintenanceRepository implements DatabaseMaintenanceR
   }
 
   async restoreBackup(sourcePath: string): Promise<void> {
+    await this.restoreBackupInto(sourcePath, this.databaseFilePath, true)
+  }
+
+  /**
+   * Restaura en una ruta destino explícita. `createSafetyBackup=false` se usa al
+   * configurar una cuenta nueva: la base destino se acaba de crear y no hay datos
+   * que conservar.
+   */
+  async restoreBackupInto(
+    sourcePath: string,
+    destinationPath: string,
+    createSafetyBackup: boolean
+  ): Promise<void> {
     const source = resolve(sourcePath)
-    const destination = resolve(this.databaseFilePath)
+    const destination = resolve(destinationPath)
     if (source === destination) {
       throw new Error('Seleccione una copia distinta de la base de datos activa.')
     }
@@ -141,8 +154,11 @@ export class SqliteDatabaseMaintenanceRepository implements DatabaseMaintenanceR
     }
 
     const stagedPath = `${destination}.restore-${Date.now()}`
-    const previousDbBackup = await this.createBackup()
-    const safetyPath = this.getBackupPath(previousDbBackup.fileName)
+    let safetyPath: string | null = null
+    if (createSafetyBackup) {
+      const previousDbBackup = await this.createBackup()
+      safetyPath = this.getBackupPath(previousDbBackup.fileName)
+    }
 
     try {
       const sourceDb = new Database(source, { readonly: true, fileMustExist: true })
@@ -160,14 +176,16 @@ export class SqliteDatabaseMaintenanceRepository implements DatabaseMaintenanceR
         stagedDb.close()
       }
 
-      this.db.pragma('wal_checkpoint(TRUNCATE)')
-      this.closeConnection()
+      if (createSafetyBackup) {
+        this.db.pragma('wal_checkpoint(TRUNCATE)')
+        this.closeConnection()
+      }
       await rm(`${destination}-wal`, { force: true })
       await rm(`${destination}-shm`, { force: true })
       await rename(stagedPath, destination)
     } catch (error) {
       await rm(stagedPath, { force: true })
-      if (!this.db.open) {
+      if (createSafetyBackup && safetyPath && !this.db.open) {
         const recoveryDb = new Database(safetyPath, { readonly: true, fileMustExist: true })
         try {
           await recoveryDb.backup(destination)

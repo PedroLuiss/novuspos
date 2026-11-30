@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto'
+import { createReadStream, mkdirSync } from 'node:fs'
 import { openAsBlob } from 'node:fs'
+import { createWriteStream } from 'node:fs'
+import { dirname } from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { API_CONFIG } from '@shared/config/api.config'
 import type {
   CloudAccountPort,
+  CloudBackupInfo,
+  CloudDownloadedBackup,
   CloudIdentity,
   CloudOverview,
   CloudResult
@@ -27,6 +35,15 @@ interface LaravelOverviewResponse {
   activationKey?: string
   activationKeyRenewsAt?: string | null
   lastBackupAt?: string | null
+}
+
+interface LaravelBackupResponse {
+  id?: string
+  createdAt?: string
+  sizeBytes?: number
+  sha256?: string | null
+  checksum?: string | null
+  source?: string
 }
 
 /** Adaptador HTTP de la cuenta de la landing. Laravel responde JSON plano (sin envelope `data`). */
@@ -84,6 +101,98 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
     }
   }
 
+  async getLatestBackup(token: string): Promise<CloudResult<CloudBackupInfo | null>> {
+    const result = await this.request<LaravelBackupResponse | null>(
+      API_CONFIG.endpoints.backupsLatest,
+      { method: 'GET', token, allowNull: true }
+    )
+    if (!result.ok) return result
+    if (result.data === null) return { ok: true, data: null }
+
+    const data = result.data
+    if (!data.createdAt && !data.id && !data.sizeBytes) return { ok: true, data: null }
+    return {
+      ok: true,
+      data: {
+        createdAt: data.createdAt ?? new Date().toISOString(),
+        sizeBytes: Number(data.sizeBytes ?? 0),
+        sha256: data.sha256 ?? data.checksum ?? null,
+        source: data.source
+      }
+    }
+  }
+
+  async downloadBackup(
+    token: string,
+    destinationPath: string,
+    expectedSha256?: string | null
+  ): Promise<CloudResult<CloudDownloadedBackup>> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 120_000)
+    try {
+      const response = await fetch(`${this.baseUrl}${API_CONFIG.endpoints.backupsDownload}`, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/vnd.sqlite3',
+          Authorization: `Bearer ${token}`,
+          'X-Client-Platform': 'NovusPOS-Desktop'
+        },
+        signal: controller.signal
+      })
+
+      if (response.status === 404) {
+        return { ok: false, error: 'La cuenta aún no tiene un respaldo en la nube.' }
+      }
+      if (!response.ok || !response.body) {
+        return {
+          ok: false,
+          error: `La API respondió HTTP ${response.status} al descargar el respaldo.`
+        }
+      }
+
+      mkdirSync(dirname(destinationPath), { recursive: true })
+      await pipeline(
+        Readable.fromWeb(response.body as unknown as import('node:stream/web').ReadableStream),
+        createWriteStream(destinationPath)
+      )
+
+      const sha256 = await this.hashFile(destinationPath)
+      if (
+        expectedSha256 &&
+        expectedSha256.trim() &&
+        sha256 !== expectedSha256.trim().toLowerCase()
+      ) {
+        return {
+          ok: false,
+          error: 'El respaldo descargado no coincide con el hash registrado en la API.'
+        }
+      }
+
+      return {
+        ok: true,
+        data: {
+          filePath: destinationPath,
+          fileName: 'backup.sqlite',
+          createdAt: new Date().toISOString(),
+          sha256
+        }
+      }
+    } catch (error) {
+      const err = error as Error
+      const isNetworkError =
+        err.name === 'AbortError' || /fetch failed|ECONNREFUSED/i.test(err.message)
+      return {
+        ok: false,
+        error: isNetworkError
+          ? 'No hay conexión con la API de NovusPOS. Conéctese a internet para descargar el respaldo.'
+          : `Error al descargar el respaldo: ${err.message}`,
+        isNetworkError
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   async uploadBackup(
     token: string,
     backup: { fileName: string; createdAt: string; sha256?: string },
@@ -113,9 +222,19 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
     }
   }
 
+  private hashFile(filePath: string): Promise<string> {
+    return new Promise((resolveHash, reject) => {
+      const hash = createHash('sha256')
+      const stream = createReadStream(filePath)
+      stream.on('error', reject)
+      stream.on('data', (chunk: string | Buffer) => hash.update(chunk))
+      stream.on('end', () => resolveHash(hash.digest('hex')))
+    })
+  }
+
   private async request<T>(
     endpoint: string,
-    options: { method: 'GET' | 'POST'; body?: unknown; token?: string }
+    options: { method: 'GET' | 'POST'; body?: unknown; token?: string; allowNull?: boolean }
   ): Promise<CloudResult<T>> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -148,6 +267,7 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
           isNetworkError: false
         }
       }
+      if (json === null && options.allowNull) return { ok: true, data: null as T }
       if (!json) return { ok: false, error: 'La API devolvió una respuesta vacía.' }
       return { ok: true, data: json }
     } catch (error) {

@@ -325,4 +325,11 @@ export class AuthService {
         }
       : remoteResponse
   }
+
+  /**
+   * Obtiene el adaptador de autenticación remota para uso por otros servicios
+   */
+  getRemoteAuth(): RemoteAuthPort | undefined {
+    return this.remoteAuth
+  }
 }

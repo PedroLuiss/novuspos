@@ -24,6 +24,7 @@ export interface ApiConfiguration {
     panelOverview: string
     backupsLatest: string
     backups: string
+    backupsDownload: string
     issueReports: string
   }
 }
@@ -49,6 +50,7 @@ export const API_CONFIG: ApiConfiguration = {
     panelOverview: '/panel/overview',
     backupsLatest: '/backups/latest',
     backups: '/backups',
+    backupsDownload: '/backups/download',
     issueReports: '/support/issue-reports'
   }
 }

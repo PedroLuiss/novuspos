@@ -68,11 +68,11 @@ BootstrapGate
   │     └─ Sí → verifica /panel/overview (si hay red)
   │              ├─ key vigente + suscripción active + dueAt futuro → LoginView local
   │              └─ vencida / inactiva / key cambiada / sin verificación → ActivationGateView
-  └─ bootstrap:closeAccount → respaldo SQLite + upload + relanzar sin cuenta activa
+  └─ bootstrap:closeAccount → respaldo SQLite + upload + cambio de base en el proceso
 ```
 
 - `bootstrap:login` consume `POST /auth/login` (respuesta **plana**: `{ token, user }`) y `GET /panel/overview`; no crea nada hasta `bootstrap:configure`. Además detecta si este equipo ya tiene la SQLite de esa cuenta (`hasLocalDatabase`) y devuelve su configuración de empresa (`existingCompany`) y vigencia local (`existingExpiresAt`).
-- `bootstrap:configure` valida la key contra `activationKey` de Laravel. Si la cuenta ya tenía SQLite en el equipo, la reutiliza con toda su información, precarga la empresa en la UI y solo exige la clave; si no existe, crea la base vacía con un `ADMIN` local (hash scrypt + PIN elegido) y aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal). En ambos casos graba `novuspos-device.json` y reinicia Electron con `NOVUSPOS_DB_PATH`.
+- `bootstrap:configure` valida la key contra `activationKey` de Laravel. Si la cuenta ya tenía SQLite en el equipo, la reutiliza con toda su información, precarga la empresa en la UI y solo exige la clave; si no existe, consulta `GET /backups/latest`, descarga `GET /backups/download` y restaura la copia de esa cuenta antes de mostrar el login (si no hay copia o falla, arranca vacío). Luego aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal) y sincroniza el ADMIN local con el correo/PIN actuales. En ambos casos graba `novuspos-device.json`, publica una copia inicial en `POST /backups` y cambia la base activa sin relanzar Electron.
 - `bootstrap:activate` vuelve a consultar Laravel (internet obligatorio), compara la key y guarda el nuevo `expiresAt`. Sin internet solo se permite continuar si ya hubo una verificación previa y la fecha local no venció.
 - El token Bearer se persiste en `novuspos-device.json` por cuenta (deuda de seguridad: migrar a `safeStorage`).
 
@@ -147,18 +147,18 @@ novus-post/src/
 
 ## 4. Catálogo de Endpoints de Laravel API
 
-| Método | Endpoint | Descripción | Payload Enviado |
-| :---: | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/login` | Login con credenciales principales (**solo bootstrap**) | `{ email, password, station, device_name }` |
-| `POST` | `/api/v1/auth/pin-login` | Login rápido de cajero (solo si el PIN no existe local) | `{ pin, station, device_name }` |
-| `POST` | `/api/v1/auth/logout` | Revocación de Bearer Token (Sanctum) | Header `Authorization: Bearer <token>` |
-| `GET` | `/api/v1/auth/me` | Obtiene el perfil y licencia del usuario | Header `Authorization: Bearer <token>` |
-| `POST` | `/api/v1/auth/forgot-password` | Envía código OTP de 6 dígitos por email | `{ email }` |
-| `POST` | `/api/v1/auth/verify-otp` | Valida el código OTP ingresado | `{ email, code }` |
-| `POST` | `/api/v1/auth/reset-password` | Actualiza la contraseña en la base central | `{ email, code, password, password_confirmation }` |
-| `GET` | `/api/v1/panel/overview` | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus` | Header `Authorization: Bearer <token>` |
-| `GET` | `/api/v1/backups/latest` | Último respaldo de la cuenta | Header `Authorization: Bearer <token>` |
-| `POST` | `/api/v1/backups` | Sube SQLite al cerrar la cuenta | `multipart/form-data`: `database`, `created_at`, `sha256`, `source` |
+| Método | Endpoint                       | Descripción                                                   | Payload Enviado                                                     |
+| :----: | :----------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------ |
+| `POST` | `/api/v1/auth/login`           | Login con credenciales principales (**solo bootstrap**)       | `{ email, password, station, device_name }`                         |
+| `POST` | `/api/v1/auth/pin-login`       | Login rápido de cajero (solo si el PIN no existe local)       | `{ pin, station, device_name }`                                     |
+| `POST` | `/api/v1/auth/logout`          | Revocación de Bearer Token (Sanctum)                          | Header `Authorization: Bearer <token>`                              |
+| `GET`  | `/api/v1/auth/me`              | Obtiene el perfil y licencia del usuario                      | Header `Authorization: Bearer <token>`                              |
+| `POST` | `/api/v1/auth/forgot-password` | Envía código OTP de 6 dígitos por email                       | `{ email }`                                                         |
+| `POST` | `/api/v1/auth/verify-otp`      | Valida el código OTP ingresado                                | `{ email, code }`                                                   |
+| `POST` | `/api/v1/auth/reset-password`  | Actualiza la contraseña en la base central                    | `{ email, code, password, password_confirmation }`                  |
+| `GET`  | `/api/v1/panel/overview`       | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus` | Header `Authorization: Bearer <token>`                              |
+| `GET`  | `/api/v1/backups/latest`       | Último respaldo de la cuenta                                  | Header `Authorization: Bearer <token>`                              |
+| `POST` | `/api/v1/backups`              | Sube SQLite al cerrar la cuenta                               | `multipart/form-data`: `database`, `created_at`, `sha256`, `source` |
 
 > No existe `/license/validate` en Laravel. La clave se obtiene de `/panel/overview` y se valida localmente contra ese valor; no se modifica el backend.
 
@@ -192,6 +192,7 @@ NOVUS_API_URL=http://127.0.0.1:8000/api/v1
 ```
 
 O con host virtual de Laragon / Valet:
+
 ```env
 VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 ```
@@ -234,8 +235,8 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 
 ## 9. Atajos de teclado
 
-| Atajo | Acción |
-| :---: | :--- |
-| `[F1]` | Abrir recuperación de acceso desde el formulario de login |
-| `[F10]` | Abrir el acceso rápido por PIN desde el formulario de login |
-| `[F2]` | Enfocar el primer campo del código OTP durante la recuperación |
+|  Atajo  | Acción                                                         |
+| :-----: | :------------------------------------------------------------- |
+| `[F1]`  | Abrir recuperación de acceso desde el formulario de login      |
+| `[F10]` | Abrir el acceso rápido por PIN desde el formulario de login    |
+| `[F2]`  | Enfocar el primer campo del código OTP durante la recuperación |

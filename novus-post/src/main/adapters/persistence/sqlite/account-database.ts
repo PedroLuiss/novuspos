@@ -35,6 +35,61 @@ export class SqliteAccountDatabaseAdapter implements AccountDatabasePort {
     return existsSync(dbPath)
   }
 
+  syncAdminCredentials(
+    dbPath: string,
+    identity: { email: string; name: string; password: string },
+    company: BootstrapCompanyInput
+  ): void {
+    const db = new Database(dbPath)
+    try {
+      db.pragma('foreign_keys = ON')
+      const email = identity.email.trim().toLowerCase()
+      const existing = db
+        .prepare("SELECT id FROM users WHERE LOWER(email) = ? AND role = 'ADMIN'")
+        .get(email) as { id: string } | undefined
+      const passwordHash = new ScryptPasswordHasher().hash(identity.password)
+      const now = new Date().toISOString()
+
+      if (existing) {
+        db.prepare(
+          `UPDATE users
+           SET password_hash = ?, pin = ?, name = ?, branch = ?, station = ?, updated_at = ?
+           WHERE id = ?`
+        ).run(
+          passwordHash,
+          company.pin,
+          identity.name || 'Administrador',
+          company.branch || 'Sucursal Central',
+          company.station || 'CAJA-01',
+          now,
+          existing.id
+        )
+        return
+      }
+
+      db.prepare(
+        `INSERT INTO users (
+          id, username, email, password_hash, pin, name, role, active,
+          permissions, branch, station, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'ADMIN', 1, ?, ?, ?, ?, ?)`
+      ).run(
+        `usr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        email.split('@')[0] || 'admin',
+        email,
+        passwordHash,
+        company.pin,
+        identity.name || 'Administrador',
+        JSON.stringify([...ROLE_DEFAULT_PERMISSIONS.ADMIN]),
+        company.branch || 'Sucursal Central',
+        company.station || 'CAJA-01',
+        now,
+        now
+      )
+    } finally {
+      db.close()
+    }
+  }
+
   private prepare(
     accountId: string,
     identity: { email: string; name: string; password: string },
