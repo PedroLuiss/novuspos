@@ -43,6 +43,7 @@ import type { CashApi } from './cash.contract'
 import type { ReportsApi } from './reports.contract'
 import type { DatabaseMaintenanceApi } from './database.contract'
 import type { IssueReportsApi } from './issue-report.contract'
+import type { BootstrapApi } from './bootstrap.contract'
 
 /**
  * Nombres canónicos de los canales IPC.
@@ -213,6 +214,13 @@ export const IPC_CHANNELS = {
     minimize: 'appWindow:minimize',
     toggleMaximize: 'appWindow:toggleMaximize',
     close: 'appWindow:close'
+  },
+  bootstrap: {
+    getState: 'bootstrap:getState',
+    login: 'bootstrap:login',
+    configure: 'bootstrap:configure',
+    activate: 'bootstrap:activate',
+    closeAccount: 'bootstrap:closeAccount'
   }
 } as const
 
@@ -334,6 +342,7 @@ export interface NovusApi {
   issueReports: IssueReportsApi
   database: DatabaseMaintenanceApi
   appWindow: AppWindowApi
+  bootstrap: BootstrapApi
 }
 
 /** Alias retrocompatible para el contrato de la API. */

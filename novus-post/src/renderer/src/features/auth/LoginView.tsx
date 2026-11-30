@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import type { User } from '@shared/contracts'
-import { Store, CheckCircle2, AlertCircle } from '../../shared/icons/Icons'
+import { Store, CheckCircle2, AlertCircle, LogOut } from '../../shared/icons/Icons'
+import { bootstrapApi } from '../bootstrap/api/bootstrap.api'
 import { useAuth } from './hooks/useAuth'
 import AuthHeader from './components/AuthHeader'
 import LoginForm from './components/LoginForm'
@@ -30,6 +31,22 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     handleResetPassword,
     showToast
   } = useAuth(onLoginSuccess)
+  const [isClosingAccount, setIsClosingAccount] = useState(false)
+
+  const handleCloseAccount = async (): Promise<void> => {
+    if (isClosingAccount) return
+    const confirmed = window.confirm(
+      '¿Cerrar la cuenta afiliada? Se creará un respaldo con los últimos cambios y la aplicación reiniciará para vincular otra cuenta.'
+    )
+    if (!confirmed) return
+
+    setIsClosingAccount(true)
+    const result = await bootstrapApi.closeAccount()
+    setIsClosingAccount(false)
+    if (!result.success) {
+      showToast(result.error ?? 'No se pudo cerrar la cuenta afiliada.', 'error')
+    }
+  }
 
   return (
     <div className="relative min-h-screen w-full flex flex-col justify-between bg-[#F3F3F3] text-[#1B1B1B] select-none overflow-hidden">
@@ -98,6 +115,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   showToast('Acérquese al lector RFID / NFC USB de la estación CAJA-01...', 'info')
                 }
               />
+
+              <button
+                type="button"
+                disabled={isClosingAccount}
+                onClick={() => void handleCloseAccount()}
+                className="mt-1 w-full h-9 rounded-md border border-[#D1D5DB] bg-white text-[11px] font-semibold text-[#5C5C5C] hover:text-[#C42B1C] hover:border-[#F5C2C7] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut size={14} />
+                {isClosingAccount
+                  ? 'Respaldando y cerrando cuenta…'
+                  : 'Cerrar cuenta afiliada y usar otra'}
+              </button>
             </div>
 
             {/* Card Footer */}

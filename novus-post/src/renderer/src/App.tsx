@@ -23,6 +23,7 @@ import type {
   User
 } from '@shared/contracts'
 import { LoginView } from './features/auth'
+import { BootstrapGate } from './features/bootstrap'
 import { logoutApi } from './features/auth/api/auth.api'
 import { canAccessTab, hasPermission } from './shared/lib/permissions'
 import { useBusinessConfig } from './shared/hooks/useBusinessConfig'
@@ -628,7 +629,9 @@ export function App(): React.JSX.Element {
   return (
     <HotkeysProvider>
       <BusinessConfigProvider>
-        <AppContent />
+        <BootstrapGate>
+          <AppContent />
+        </BootstrapGate>
       </BusinessConfigProvider>
     </HotkeysProvider>
   )

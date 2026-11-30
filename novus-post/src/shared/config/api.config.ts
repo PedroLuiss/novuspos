@@ -21,7 +21,9 @@ export interface ApiConfiguration {
     forgotPassword: string
     verifyOtp: string
     resetPassword: string
-    checkLicense: string
+    panelOverview: string
+    backupsLatest: string
+    backups: string
     issueReports: string
   }
 }
@@ -31,7 +33,9 @@ export const API_CONFIG: ApiConfiguration = {
   // Cuando la API de Laravel esté lista, solo se cambia esta URL base:
   baseUrl:
     (typeof process !== 'undefined' && process.env?.NOVUS_API_URL) ||
-    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_BASE_URL) ||
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }).env
+        ?.VITE_API_BASE_URL) ||
     'http://127.0.0.1:8000/api/v1',
   timeoutMs: 6000,
   endpoints: {
@@ -42,7 +46,9 @@ export const API_CONFIG: ApiConfiguration = {
     forgotPassword: '/auth/forgot-password',
     verifyOtp: '/auth/verify-otp',
     resetPassword: '/auth/reset-password',
-    checkLicense: '/license/validate',
+    panelOverview: '/panel/overview',
+    backupsLatest: '/backups/latest',
+    backups: '/backups',
     issueReports: '/support/issue-reports'
   }
 }

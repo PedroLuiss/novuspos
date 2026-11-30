@@ -28,8 +28,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   onOpenForgotModal,
   onRfidClick
 }) => {
-  const [emailOrUsername, setEmailOrUsername] = useState('cajero.central@novuspos.pe')
-  const [password, setPassword] = useState('SecurityKey#2026')
+  const [emailOrUsername, setEmailOrUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberStation, setRememberStation] = useState(true)
 

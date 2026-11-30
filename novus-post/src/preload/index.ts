@@ -60,7 +60,9 @@ import type {
   CloseCashShiftInput,
   CreateCashMovementInput,
   ReportsQuery,
-  IssueReportInput
+  IssueReportInput,
+  BootstrapLoginInput,
+  BootstrapConfigureInput
 } from '@shared/contracts'
 
 // Custom APIs for renderer
@@ -265,6 +267,15 @@ const api: NovusApi = {
     minimize: () => ipcRenderer.invoke(IPC_CHANNELS.appWindow.minimize),
     toggleMaximize: () => ipcRenderer.invoke(IPC_CHANNELS.appWindow.toggleMaximize),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.appWindow.close)
+  },
+  bootstrap: {
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.bootstrap.getState),
+    login: (input: BootstrapLoginInput) => ipcRenderer.invoke(IPC_CHANNELS.bootstrap.login, input),
+    configure: (input: BootstrapConfigureInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.bootstrap.configure, input),
+    activate: (input: { activationKey: string }) =>
+      ipcRenderer.invoke(IPC_CHANNELS.bootstrap.activate, input),
+    closeAccount: () => ipcRenderer.invoke(IPC_CHANNELS.bootstrap.closeAccount)
   }
 }
 

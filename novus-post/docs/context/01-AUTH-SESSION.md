@@ -7,14 +7,20 @@
 
 ## 1. Responsabilidad y Modelo de Negocio
 
-El acceso a NovusPOS Desktop opera bajo un modelo de suscripción con **arranque remoto único** y operación local permanente:
+El acceso a NovusPOS Desktop opera con **dos sesiones diferenciadas**:
+
+1. **Sesión de arranque (configuración de la cuenta):** al iniciar la app se usa el **mismo correo/contraseña de la landing**. Requiere internet. Valida la suscripción, acepta la clave de activación y selecciona la SQLite exclusiva de esa cuenta. Si no existe base local, la cuenta arranca vacía (sin operadores demo) hasta su primer respaldo.
+2. **Sesión normal del POS:** una vez configurada, el operador ingresa con usuario/código o PIN contra la SQLite local de la cuenta, sin depender de la red.
+
+Flujo:
 
 1. **Registro en Landing Page Web:** El comercio se registra y adquiere su suscripción en la Landing Page (React Web + Laravel API).
-2. **Descarga del Instalador Desktop:** Con la cuenta creada, descarga el sistema POS de escritorio (SQLite vacío salvo semillas de catálogo).
-3. **Primer inicio de sesión (bootstrap remoto):** Si el identificador **no existe** en SQLite local, se consume `POST /api/v1/auth/login` de Laravel. Si el acceso es exitoso, la aplicación **crea de inmediato el usuario `ADMIN` en SQLite** con la contraseña y PIN usados/recibidos, y con el catálogo completo de permisos.
-4. **Sesiones posteriores (100% local):** Como el usuario ya existe en SQLite, el login se resuelve contra la base local **sin llamar a Laravel**, garantizando velocidad y operación Offline-First.
+2. **Primer arranque:** `BootstrapView` pide credenciales de la landing, datos de empresa/bodega (los mismos campos de Ajustes) y clave de activación. Se valida `GET /panel/overview` y se guarda la fecha de vencimiento (`dueAt`) localmente.
+3. **Aislamiento por cuenta:** cada cuenta usa `userData/accounts/<accountId>/novuspos.sqlite`. Si la clave no pertenece a la suscripción o está vencida, aparece `ActivationGateView` (pantalla bloqueante) que exige reactivación con internet.
+4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo, lo envía a Laravel y reinicia la app para vincular otra cuenta.
+5. **Operación diaria:** el login local/PIN sigue siendo offline-first y no consulta Laravel.
 
-> **Regla de oro:** La API de Laravel solo se consulta cuando el identificador (usuario/correo o PIN) **no existe localmente**. Nunca se consulta en cada inicio de sesión.
+> **Regla de oro:** La API de Laravel se consulta en el arranque (login remoto + licencia) y al activar/reactivan. El login diario del POS es 100% local contra la SQLite de la cuenta afiliada.
 
 ---
 
@@ -51,6 +57,25 @@ LoginInput (emailOrUsername + password)
 - `UserService` usa esa sesión para autorizar todas las operaciones de usuarios (`role === 'ADMIN'`).
 - `logout()` limpia la sesión local y revoca el token remoto si existe; **nunca lanza excepción** al renderer.
 
+### 2.4 Arranque por cuenta afiliada (`bootstrap:*`)
+
+```text
+BootstrapGate
+  ├─ bootstrap:getState → ¿hay cuenta activa?
+  │     ├─ No → BootstrapView (login landing)
+  │     │        ├─ ¿SQLite de la cuenta ya existe? → precarga empresa + solo key
+  │     │        └─ No existe → empresa/bodega + key (arranca vacío)
+  │     └─ Sí → verifica /panel/overview (si hay red)
+  │              ├─ key vigente + suscripción active + dueAt futuro → LoginView local
+  │              └─ vencida / inactiva / key cambiada / sin verificación → ActivationGateView
+  └─ bootstrap:closeAccount → respaldo SQLite + upload + relanzar sin cuenta activa
+```
+
+- `bootstrap:login` consume `POST /auth/login` (respuesta **plana**: `{ token, user }`) y `GET /panel/overview`; no crea nada hasta `bootstrap:configure`. Además detecta si este equipo ya tiene la SQLite de esa cuenta (`hasLocalDatabase`) y devuelve su configuración de empresa (`existingCompany`) y vigencia local (`existingExpiresAt`).
+- `bootstrap:configure` valida la key contra `activationKey` de Laravel. Si la cuenta ya tenía SQLite en el equipo, la reutiliza con toda su información, precarga la empresa en la UI y solo exige la clave; si no existe, crea la base vacía con un `ADMIN` local (hash scrypt + PIN elegido) y aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal). En ambos casos graba `novuspos-device.json` y reinicia Electron con `NOVUSPOS_DB_PATH`.
+- `bootstrap:activate` vuelve a consultar Laravel (internet obligatorio), compara la key y guarda el nuevo `expiresAt`. Sin internet solo se permite continuar si ya hubo una verificación previa y la fecha local no venció.
+- El token Bearer se persiste en `novuspos-device.json` por cuenta (deuda de seguridad: migrar a `safeStorage`).
+
 ---
 
 ## 3. Mapa de Archivos del Módulo
@@ -63,14 +88,24 @@ novus-post/src/
 │   │   └── user.entity.ts                   # Entidad User y roles
 │   ├── domain/users/
 │   │   └── user.service.ts                  # RBAC: solo sesión ADMIN gestiona usuarios
+│   ├── domain/bootstrap/
+│   │   └── bootstrap.service.ts             # Sesión de arranque: cuenta, licencia y SQLite
 │   ├── ports/
 │   │   ├── user.repository.ts               # Puerto UserRepository (SQLite local)
-│   │   └── remote-auth.port.ts              # Puerto RemoteAuthPort (API Laravel)
+│   │   ├── remote-auth.port.ts              # Puerto RemoteAuthPort (API Laravel)
+│   │   ├── device-account.repository.ts    # Configuración persistida de la cuenta afiliada
+│   │   ├── cloud-account.port.ts           # Login/licencia/respaldo remotos
+│   │   ├── account-database.port.ts        # Aislamiento de SQLite por cuenta
+│   │   └── bootstrap-environment.port.ts  # Reinicio Electron y respaldo local
 │   ├── adapters/
 │   │   ├── remote/
-│   │   │   └── laravel-auth.adapter.ts      # Cliente HTTP nativo contra endpoints de Laravel
+│   │   │   ├── laravel-auth.adapter.ts      # Cliente HTTP nativo contra endpoints de Laravel
+│   │   │   └── laravel-cloud-account.adapter.ts  # Arranque/login/licencia/backup (respuesta plana)
+│   │   ├── persistence/device-account.json.ts   # novuspos-device.json (cuenta + licencia)
+│   │   ├── system/bootstrap-environment.adapter.ts
 │   │   └── persistence/sqlite/
 │   │       ├── users.sqlite.ts              # Consultas preparadas, incluye findByUsername/Email
+│   │       ├── account-database.ts          # userData/accounts/<id>/novuspos.sqlite
 │   │       └── migrations/
 │   │           ├── 004_users.ts             # Tabla 'users' con cajero inicial sembrado
 │   │           └── 007_user_permissions.ts  # Columna JSON 'permissions' + presets
@@ -88,18 +123,24 @@ novus-post/src/
 │   └── contracts/
 │       ├── auth.contract.ts                 # User, LoginInput, PinLoginInput, AuthResponse
 │       ├── user.contract.ts                 # PermissionKey, presets por rol, UsersApi
-│       └── api.contract.ts                  # Canales IPC_CHANNELS.auth / .users
+│       ├── bootstrap.contract.ts            # Estados y entradas de bootstrap:*
+│       └── api.contract.ts                  # Canales IPC_CHANNELS.auth / .users / .bootstrap
 │
 └── renderer/src/
     ├── shared/lib/permissions.ts            # getUserPermissions / canAccessTab / canManageUsers
     ├── shared/hooks/useToast.ts             # Estado de alertas efímeras (toast global)
     ├── shared/ui/ToastAlert.tsx             # Alerta animada presentacional (sin IPC)
-    └── features/auth/
-        ├── api/auth.api.ts                  # Wrapper de window.api.auth con fallbacks
-        ├── hooks/useAuth.ts                 # Estado de sesión (<= 200 líneas)
-        ├── components/                      # AuthHeader, AuthFooter, LoginForm, QuickPinModal, OTP...
-        │   └── OperatorSwitchModal.tsx      # Candado LOCK del header: PIN real + cambio de operador
-        └── LoginView.tsx                    # Orquestador del flujo de pantallas Auth
+    ├── features/auth/
+    │   ├── api/auth.api.ts                  # Wrapper de window.api.auth con fallbacks
+    │   ├── hooks/useAuth.ts                 # Estado de sesión (<= 200 líneas)
+    │   ├── components/                      # AuthHeader, AuthFooter, LoginForm, QuickPinModal, OTP...
+    │   │   └── OperatorSwitchModal.tsx      # Candado LOCK del header: PIN real + cambio de operador
+    │   └── LoginView.tsx                    # Orquestador del flujo de pantallas Auth (+ cerrar cuenta)
+    └── features/bootstrap/
+        ├── BootstrapGate.tsx                # Bloquea la app hasta configurar/activar la cuenta
+        ├── BootstrapView.tsx                # Login landing + empresa/bodega + activation key
+        ├── ActivationGateView.tsx           # Pantalla bloqueante de reactivación
+        └── hooks/useBootstrapState.ts       # Estado de arranque y licencia local
 ```
 
 ---
@@ -115,29 +156,28 @@ novus-post/src/
 | `POST` | `/api/v1/auth/forgot-password` | Envía código OTP de 6 dígitos por email | `{ email }` |
 | `POST` | `/api/v1/auth/verify-otp` | Valida el código OTP ingresado | `{ email, code }` |
 | `POST` | `/api/v1/auth/reset-password` | Actualiza la contraseña en la base central | `{ email, code, password, password_confirmation }` |
-| `GET` | `/api/v1/license/validate` | Valida vigencia de suscripción comercial | Header `Authorization: Bearer <token>` |
+| `GET` | `/api/v1/panel/overview` | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus` | Header `Authorization: Bearer <token>` |
+| `GET` | `/api/v1/backups/latest` | Último respaldo de la cuenta | Header `Authorization: Bearer <token>` |
+| `POST` | `/api/v1/backups` | Sube SQLite al cerrar la cuenta | `multipart/form-data`: `database`, `created_at`, `sha256`, `source` |
 
-### Estructura de Respuesta Esperada de Laravel (Sanctum)
+> No existe `/license/validate` en Laravel. La clave se obtiene de `/panel/overview` y se valida localmente contra ese valor; no se modifica el backend.
+
+### Estructura real de respuesta de Laravel (JSON plano)
 
 ```json
 {
-  "status": "success",
-  "data": {
-    "token": "1|qX8yZ...sanctum_token",
-    "token_type": "Bearer",
-    "user": {
-      "id": 1,
-      "name": "Carlos Morales",
-      "email": "cajero.central@novuspos.pe",
-      "username": "cajero.central",
-      "role": "CASHIER",
-      "branch": "Sucursal Principal",
-      "station": "CAJA-01",
-      "active": true
-    }
+  "token": "1|qX8yZ...sanctum_token",
+  "user": {
+    "id": "1",
+    "name": "Carlos Morales",
+    "email": "cajero.central@novuspos.pe",
+    "organizationName": "Distribuidora Central",
+    "role": "client"
   }
 }
 ```
+
+`GET /panel/overview` responde `{ organizationName, planName, subscriptionStatus, dueAt, activationKey, lastBackupAt }`.
 
 > Cualquier usuario que se autentique por primera vez contra Laravel se materializa localmente como **`ADMIN`** (es el dueño de la instalación y quien administra usuarios desde Ajustes).
 
@@ -163,10 +203,10 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 ## 6. Modo Fallback / Desarrollo (Offline)
 
 - Si Laravel no está corriendo y el identificador **tampoco** existe localmente, el login devuelve un error de conexión claro (no hay bypass silencioso).
-- Credenciales de demostración sembradas en SQLite:
+- Credenciales de demostración **solo en la SQLite global histórica** (no se siembran en cuentas nuevas):
   - **Admin:** `admin@novuspos.pe` / `Admin#2026` / PIN `9999`
   - **Cajero:** `cajero.central@novuspos.pe` / `SecurityKey#2026` / PIN `1234`
-- Esto permite desarrollar y operar el escritorio sin la API levantada.
+- Las cuentas nuevas creadas por `bootstrap:configure` eliminan esos operadores demo y usan el correo/PIN elegidos durante la configuración.
 
 ---
 
@@ -177,6 +217,7 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 
 ## 8. Estado operativo actual
 
+- Al abrir la app, `BootstrapGate` exige primero una cuenta afiliada válida; el login local de `LoginView` solo aparece después de configurar/activar.
 - El login consulta primero SQLite local; las credenciales se comparan contra el registro local y la sesión queda en memoria en `AuthService`.
 - Si no se encuentra el identificador local, el adaptador Laravel puede realizar el bootstrap remoto. El PIN también resuelve primero contra los usuarios locales.
 - La gestión de usuarios y la autorización por rol/permisos se documentan junto con Ajustes en [`08-SETTINGS-HARDWARE.md`](./08-SETTINGS-HARDWARE.md).

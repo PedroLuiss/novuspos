@@ -56,6 +56,7 @@ import { CashService } from '../domain/cash/cash.service'
 import { ReportsService } from '../domain/reports/reports.service'
 import { DatabaseMaintenanceService } from '../domain/settings/database-maintenance.service'
 import { IssueReportService } from '../domain/issue-reports/issue-report.service'
+import { BootstrapService } from '../domain/bootstrap/bootstrap.service'
 import { registerProductIpc } from './products.ipc'
 import { registerTaxIpc } from './taxes.ipc'
 import { registerBrandIpc } from './brands.ipc'
@@ -79,15 +80,43 @@ import { registerReportsIpc } from './reports.ipc'
 import { registerDatabaseIpc } from './database.ipc'
 import { registerAppWindowIpc } from './window.ipc'
 import { registerIssueReportsIpc } from './issue-reports.ipc'
+import { registerBootstrapIpc } from './bootstrap.ipc'
+import { JsonDeviceAccountRepository } from '../adapters/persistence/device-account.json'
+import { LaravelCloudAccountAdapter } from '../adapters/remote/laravel-cloud-account.adapter'
+import { SqliteAccountDatabaseAdapter } from '../adapters/persistence/sqlite/account-database'
+import { BootstrapEnvironmentAdapter } from '../adapters/system/bootstrap-environment.adapter'
 import { LATEST_MIGRATION_VERSION } from '../adapters/persistence/sqlite/migrations'
-import { app } from 'electron'
+import { app, ipcMain } from 'electron'
+import { IPC_CHANNELS } from '@shared/contracts'
 import { join } from 'node:path'
+
+/** Recorre `IPC_CHANNELS` para obtener todos los nombres de canal registrados. */
+function collectChannelNames(value: unknown, output: string[]): void {
+  if (typeof value === 'string') {
+    output.push(value)
+    return
+  }
+  if (value && typeof value === 'object') {
+    for (const nested of Object.values(value)) collectChannelNames(nested, output)
+  }
+}
+
+/**
+ * Libera los handlers IPC existentes para poder reconstruir el árbol completo
+ * al cambiar de base de datos (cuenta afiliada) sin reiniciar la aplicación.
+ */
+export function releaseIpcHandlers(): void {
+  const channels: string[] = []
+  collectChannelNames(IPC_CHANNELS, channels)
+  for (const channel of channels) ipcMain.removeHandler(channel)
+}
 
 /**
  * Composition root: inicializa persistencia, migraciones, servicios y canales IPC.
- * Se invoca una sola vez cuando Electron está listo.
+ * Es idempotente: libera los handlers previos antes de registrarlos de nuevo.
  */
 export function registerIpcHandlers(): void {
+  releaseIpcHandlers()
   const db = getDatabase()
   runMigrations(db)
 
@@ -251,4 +280,12 @@ export function registerIpcHandlers(): void {
   registerDatabaseIpc(databaseMaintenanceService)
   registerAppWindowIpc()
   registerIssueReportsIpc(issueReportService)
+
+  const bootstrapService = new BootstrapService(
+    new JsonDeviceAccountRepository(),
+    new LaravelCloudAccountAdapter(),
+    new SqliteAccountDatabaseAdapter(),
+    new BootstrapEnvironmentAdapter(() => registerIpcHandlers())
+  )
+  registerBootstrapIpc(bootstrapService)
 }
