@@ -102,10 +102,8 @@ export function PricingPanel({ copy, patch }: PanelProps) {
   return (
     <div className="flex flex-col gap-space-sm">
       <HeadingFields heading={pricing} onChange={(next) => patch('pricing', next)} />
-      <FieldGroup title="Textos de los planes">
+      <FieldGroup title="Detalles de los planes">
         <LandingField label="Compatibilidad" value={pricing.compatibility} onChange={(compatibility) => patch('pricing', { compatibility })} />
-        <LandingField label="Botón de descarga" value={pricing.cta} onChange={(cta) => patch('pricing', { cta })} />
-        <LandingField label="Nota del botón" value={pricing.ctaNote} onChange={(ctaNote) => patch('pricing', { ctaNote })} />
         <LandingField label="Nota final" value={pricing.footnote} onChange={(footnote) => patch('pricing', { footnote })} />
       </FieldGroup>
       <FieldGroup title="Beneficios de los planes" description="La parte destacada aparece en negrita y el resto continúa la frase.">

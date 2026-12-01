@@ -24,7 +24,7 @@ function renderSection(id: LandingSectionId, config: LandingConfig): ReactNode {
     case 'comparison':
       return <ComparisonTable section={config.copy.comparison} />
     case 'pricing':
-      return <Pricing section={config.copy.pricing} download={config.download} />
+      return <Pricing section={config.copy.pricing} />
     case 'faq':
       return <HardwareFaq section={config.copy.faq} />
     case 'finalCta':

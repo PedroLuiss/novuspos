@@ -296,7 +296,7 @@ La fila de precio muestra las dos opciones comerciales ($4.99/mes o $59.99/año,
 
 ## 12. Pricing verificado (excepción 4 a Stitch)
 
-`Pricing.tsx` conserva los precios comerciales (`$4.99 USD / mes` y `$59.99 USD / año` con un solo pago al año). No promete un periodo de prueba fijo: el super admin lo configura en Ajustes y puede desactivarlo con 0 días. Las dos tarjetas comparten el mismo checklist y CTA; no se afirma ahorro porque 12 mensualidades cuestan menos que el plan anual. El número de versión y el tamaño del instalador se retiraron del copy (ver §14.2). El checklist y la línea de Windows sí se auditaron contra los contextos **00, 01, 02, 04, 05 y 08**:
+`Pricing.tsx` conserva los precios comerciales (`$4.99 USD / mes` y `$59.99 USD / año` con un solo pago al año). No promete un periodo de prueba fijo: el super admin lo configura en Ajustes y puede desactivarlo con 0 días. Las tarjetas muestran el plan y sus beneficios, sin botones de descarga repetidos; la descarga queda en el CTA final. No se afirma ahorro porque 12 mensualidades cuestan menos que el plan anual. El número de versión y el tamaño del instalador se retiraron del copy (ver §14.2). El checklist y la línea de Windows sí se auditaron contra los contextos **00, 01, 02, 04, 05 y 08**:
 
 | Antes (Stitch) | Ahora (sistema real) | Fuente |
 | :--- | :--- | :--- |
