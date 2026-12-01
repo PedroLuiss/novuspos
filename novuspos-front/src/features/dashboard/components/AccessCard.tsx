@@ -15,7 +15,7 @@ const STATUS_STYLE: Record<DashboardSubscriptionStatus, string> = {
   cancelled: 'bg-white text-slate-600 border border-slate-300',
 }
 
-/** Clave vigente, plan contratado y estado de activación en el punto de venta. */
+/** Clave vigente para activar NovusPOS Desktop y estado de la suscripción. */
 export function AccessCard({ summary }: Props) {
   const [copied, setCopied] = useState(false)
   const unpaid = summary.subscriptionStatus === 'inactive' && isOverdue(summary.dueAt)
@@ -40,9 +40,9 @@ export function AccessCard({ summary }: Props) {
             <MS name="vpn_key" className="text-[22px]" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-on-surface">Clave de Activación del Terminal</h2>
+            <h2 className="text-lg font-bold text-on-surface">Clave de activación de NovusPOS Desktop</h2>
             <p className="text-xs text-on-surface-variant">
-              Utiliza este código para vincular tus cajas y puntos de venta de NovusPOS en Windows.
+              Activa NovusPOS en Windows y habilita las funciones incluidas en tu suscripción.
             </p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function AccessCard({ summary }: Props) {
           <div className="p-4 sm:p-5 rounded-xl bg-surface-container-low border border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
-                Código de Licencia
+                Clave de licencia vigente
               </span>
               <div className="flex items-center gap-2">
                 <span className="text-lg sm:text-xl font-mono text-primary font-bold tracking-[0.08em] select-all break-all bg-white dark:bg-black/20 px-3 py-1.5 rounded-lg border border-outline-variant/40">
@@ -66,7 +66,7 @@ export function AccessCard({ summary }: Props) {
                 </span>
               </div>
               <span className="text-xs text-on-surface-variant mt-0.5">
-                Se renueva automáticamente con cada ciclo. Vigencia actual hasta:{' '}
+                Cada renovación aprobada genera una clave nueva. Vigente hasta:{' '}
                 <strong className="font-semibold text-on-surface font-mono">
                   {formatPanelDate(summary.activationKeyRenewsAt)}
                 </strong>
@@ -88,14 +88,13 @@ export function AccessCard({ summary }: Props) {
           <div className="rounded-xl bg-sky-50/80 dark:bg-sky-950/30 p-3.5 border border-sky-200/90 dark:border-sky-800/50 flex items-start gap-2.5 text-xs text-sky-900 dark:text-sky-200">
             <MS name="info" className="text-sky-600 dark:text-sky-400 text-[18px] shrink-0 mt-0.5" />
             <p>
-              <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar tu punto de venta?</strong> Abre NovusPOS en tu computadora, ingresa a{' '}
-              <em>Ajustes &gt; Licencia</em> (o durante el asistente inicial) y pega este código. Todas las funciones de facturación, caja e inventario quedarán habilitadas de inmediato.
+              <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar el sistema?</strong> Abre NovusPOS Desktop, inicia sesión con la cuenta afiliada y pega esta clave durante la configuración inicial o en la pantalla de reactivación.
             </p>
           </div>
         </>
       ) : (
         <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 p-4 border border-amber-200/90 dark:border-amber-800/50 text-sm text-amber-950 dark:text-amber-100">
-          La clave de activación se habilitará cuando tu suscripción esté activa.
+          La clave se habilita con una suscripción activa. Al vencer o no tener un plan vigente, renueva tu suscripción para obtener una nueva clave.
         </div>
       )}
 

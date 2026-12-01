@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'plan_slug', 'status', 'started_at', 'renews_at', 'amount', 'currency'])]
+#[Fillable(['user_id', 'plan_slug', 'status', 'started_at', 'renews_at', 'amount', 'currency', 'activation_key', 'activation_key_hash'])]
 class Subscription extends Model
 {
     use HasFactory;

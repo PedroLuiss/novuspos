@@ -111,7 +111,7 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
                   required
                   value={key}
                   onChange={(event) => setKey(event.target.value.toUpperCase())}
-                  placeholder="NVUS-XXXX-XXXX-DEMO-XXXX"
+                  placeholder="NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                   className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs font-mono outline-none focus:shadow-[0_0_0_2px_#0067C0]"
                 />
               </div>

@@ -7,11 +7,17 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\Billing\ActivationKeyService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AdminUserService
 {
+    public function __construct(
+        private readonly ActivationKeyService $activationKeys,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
@@ -225,11 +231,15 @@ class AdminUserService
             'currency' => $plan->currency,
         ];
 
-        if ($subscription) {
-            $subscription->update($payload);
-        } else {
-            Subscription::query()->create($payload);
-        }
+        DB::transaction(function () use ($subscription, $payload): void {
+            if ($subscription) {
+                $subscription->update($payload);
+            } else {
+                $subscription = Subscription::query()->create($payload);
+            }
+
+            $this->activationKeys->rotate($subscription);
+        });
 
         return $this->toArray($user->fresh(['latestSubscription']));
     }

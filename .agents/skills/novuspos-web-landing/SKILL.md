@@ -654,7 +654,7 @@ La portada `/panel` ya no es la maqueta estática ni muestra los KPIs ni los mó
 }
 ```
 
-- **Clave completa y copiable**: la API la envía y se renueva con cada pago; el front nunca la genera ni la enmascara. En demo se deriva del pago aprobado guardado en `novuspos:demo-billing`; si el plan es anual, el resumen muestra *NovusPOS Anual* y la vigencia de un año.
+- **Clave de escritorio completa y copiable**: Laravel genera una clave aleatoria criptográfica de 128 bits con prefijo `NVUS-`, cifra el valor persistido y aplica unicidad al hash. El cliente solo la recibe para activar NovusPOS Desktop; una renovación aprobada la reemplaza por una clave nueva. El front nunca genera ni enmascara la clave real. En demo se deriva del pago aprobado guardado en `novuspos:demo-billing`; si el plan es anual, el resumen muestra *NovusPOS Anual* y la vigencia de un año.
 - **Estado efectivo**: lo decide la API (`active`, `pending_review`, `inactive`, `cancelled`). Etiquetas: *Activa*, *Pago en revisión*, *Inactiva · pendiente de pago*, *Cancelada*. En demo, `active` con `dueAt` vencido pasa a `inactive`.
 - **Último respaldo**: solo la fecha legible; el detalle está en `/panel/respaldos`.
 

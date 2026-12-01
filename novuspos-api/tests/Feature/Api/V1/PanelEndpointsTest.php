@@ -9,6 +9,7 @@ use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -53,6 +54,42 @@ class PanelEndpointsTest extends TestCase
             ->assertJsonPath('organizationName', 'Mi Negocio')
             ->assertJsonPath('planName', 'Plan de prueba')
             ->assertJsonStructure(['subscriptionStatus', 'dueAt', 'activationKey', 'activationKeyRenewsAt', 'lastBackupAt']);
+    }
+
+    public function test_activation_key_is_secure_unique_stable_and_rotates_after_renewal(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $firstOverview = $this->getJson('/api/v1/panel/overview')->assertOk();
+        $firstKey = $firstOverview->json('activationKey');
+        $this->assertMatchesRegularExpression('/\ANVUS-(?:[A-F0-9]{4}-){7}[A-F0-9]{4}\z/', $firstKey);
+
+        $subscription = $user->subscriptions()->latest()->firstOrFail();
+        $this->assertNotSame($firstKey, $subscription->activation_key);
+        $this->assertSame($firstKey, Crypt::decryptString($subscription->activation_key));
+        $this->assertSame(hash('sha256', $firstKey), $subscription->activation_key_hash);
+        $this->assertSame($firstKey, $this->getJson('/api/v1/panel/overview')->assertOk()->json('activationKey'));
+
+        Sanctum::actingAs(User::factory()->create());
+        $otherKey = $this->getJson('/api/v1/panel/overview')->assertOk()->json('activationKey');
+        $this->assertNotSame($firstKey, $otherKey);
+
+        Sanctum::actingAs($user);
+        $payment = $this->postJson('/api/v1/billing/payments', [
+            'subscriptionId' => (string) $subscription->id,
+            'planId' => 'novus-mensual',
+            'method' => 'mobile',
+            'reference' => '12345678',
+            'paidAt' => now()->toDateString(),
+            'bank' => 'Banco de Venezuela',
+        ])->assertCreated();
+
+        app(AdminPaymentService::class)->review((string) $payment->json('id'), true);
+
+        $renewedKey = $this->getJson('/api/v1/panel/overview')->assertOk()->json('activationKey');
+        $this->assertMatchesRegularExpression('/\ANVUS-(?:[A-F0-9]{4}-){7}[A-F0-9]{4}\z/', $renewedKey);
+        $this->assertNotSame($firstKey, $renewedKey);
     }
 
     public function test_it_returns_subscription_overview_and_can_submit_payment(): void

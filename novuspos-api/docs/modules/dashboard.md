@@ -28,7 +28,7 @@ Resumen del panel de control del usuario: organización, plan, estado de suscrip
   "planName": "NovusPOS Mensual",
   "subscriptionStatus": "active",
   "dueAt": "2026-12-27",
-  "activationKey": "NVUS-XXXX-XXXX-DEMO-XXXX",
+  "activationKey": "NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
   "activationKeyRenewsAt": "2026-12-27",
   "lastBackupAt": "2026-11-27T10:00:00.000000Z"
 }
@@ -46,3 +46,4 @@ Resumen del panel de control del usuario: organización, plan, estado de suscrip
 
 - Si el usuario no tiene suscripción, se crea una por defecto (plan mensual activo).
 - `subscriptionStatus` se normaliza a `inactive` si la fecha de vencimiento ya pasó.
+- La clave `NVUS-` contiene 128 bits aleatorios, se cifra al persistir y su hash tiene índice único. Solo se entrega con una suscripción activa; cada renovación aprobada emite una clave nueva e invalida la anterior.

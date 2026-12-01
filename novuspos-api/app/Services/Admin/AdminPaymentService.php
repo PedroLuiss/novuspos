@@ -6,14 +6,17 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Billing\ActivationKeyService;
 use App\Services\Billing\PaymentReviewNotificationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AdminPaymentService
 {
     public function __construct(
         private readonly PaymentReviewNotificationService $reviewNotifications,
+        private readonly ActivationKeyService $activationKeys,
     ) {}
 
     /**
@@ -115,7 +118,6 @@ class AdminPaymentService
         $start = $paidAt->copy();
         $renewsAt = $start->copy()->addMonths($months);
 
-        $subscription = Subscription::query()->where('user_id', $user->id)->latest()->first();
         $subscriptionPayload = [
             'user_id' => $user->id,
             'plan_slug' => $plan->slug,
@@ -126,27 +128,35 @@ class AdminPaymentService
             'currency' => $data['currency'] ?? $plan->currency,
         ];
 
-        if ($subscription) {
-            $subscription->update($subscriptionPayload);
-        } else {
-            $subscription = Subscription::query()->create($subscriptionPayload);
-        }
+        $payment = DB::transaction(function () use ($data, $user, $plan, $approved, $subscriptionPayload, $paidAt): Payment {
+            $subscription = Subscription::query()->where('user_id', $user->id)->latest()->first();
 
-        $payment = Payment::query()->create([
-            'subscription_id' => $subscription->id,
-            'user_id' => $user->id,
-            'plan_slug' => $plan->slug,
-            'reference' => $data['reference'],
-            'method' => $data['method'],
-            'bank' => $data['bank'] ?? '',
-            'paid_at' => $paidAt->toDateString(),
-            'amount' => $data['amount'] ?? $plan->price,
-            'currency' => $data['currency'] ?? $plan->currency,
-            'status' => $approved ? 'approved' : 'pending_review',
-            'proof_name' => null,
-            'proof_data_url' => $data['proofDataUrl'] ?? null,
-            'review_note' => $data['note'] ?? null,
-        ]);
+            if ($subscription) {
+                $subscription->update($subscriptionPayload);
+            } else {
+                $subscription = Subscription::query()->create($subscriptionPayload);
+            }
+
+            if ($approved) {
+                $this->activationKeys->rotate($subscription);
+            }
+
+            return Payment::query()->create([
+                'subscription_id' => $subscription->id,
+                'user_id' => $user->id,
+                'plan_slug' => $plan->slug,
+                'reference' => $data['reference'],
+                'method' => $data['method'],
+                'bank' => $data['bank'] ?? '',
+                'paid_at' => $paidAt->toDateString(),
+                'amount' => $data['amount'] ?? $plan->price,
+                'currency' => $data['currency'] ?? $plan->currency,
+                'status' => $approved ? 'approved' : 'pending_review',
+                'proof_name' => null,
+                'proof_data_url' => $data['proofDataUrl'] ?? null,
+                'review_note' => $data['note'] ?? null,
+            ]);
+        });
 
         $payment = $payment->fresh(['user', 'subscription']);
 
@@ -176,29 +186,32 @@ class AdminPaymentService
             return $this->toArray($payment->fresh(['user', 'subscription', 'parts']));
         }
 
-        $payment->status = $targetStatus;
-        $payment->review_note = $note;
-        $payment->save();
+        DB::transaction(function () use ($payment, $approved, $targetStatus, $note): void {
+            $payment->status = $targetStatus;
+            $payment->review_note = $note;
+            $payment->save();
 
-        if ($approved && $payment->subscription) {
-            $plan = Plan::query()->where('slug', $payment->plan_slug ?? $payment->subscription->plan_slug)->first();
-            $months = $plan?->interval === 'year' ? 12 : 1;
-            $start = now();
-            $renewsAt = $start->copy()->addMonths($months);
+            if ($approved && $payment->subscription) {
+                $plan = Plan::query()->where('slug', $payment->plan_slug ?? $payment->subscription->plan_slug)->first();
+                $months = $plan?->interval === 'year' ? 12 : 1;
+                $start = now();
+                $renewsAt = $start->copy()->addMonths($months);
 
-            $payment->subscription->update([
-                'plan_slug' => $payment->plan_slug ?? $payment->subscription->plan_slug,
-                'status' => 'active',
-                'started_at' => $start->toDateString(),
-                'renews_at' => $renewsAt->toDateString(),
-                'amount' => $payment->amount,
-                'currency' => $payment->currency,
-            ]);
-        }
+                $payment->subscription->update([
+                    'plan_slug' => $payment->plan_slug ?? $payment->subscription->plan_slug,
+                    'status' => 'active',
+                    'started_at' => $start->toDateString(),
+                    'renews_at' => $renewsAt->toDateString(),
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                ]);
+                $this->activationKeys->rotate($payment->subscription->fresh());
+            }
 
-        if (! $approved && $payment->subscription) {
-            $payment->subscription->update(['status' => 'expired']);
-        }
+            if (! $approved && $payment->subscription) {
+                $payment->subscription->update(['status' => 'expired']);
+            }
+        });
 
         $payment = $payment->fresh(['user', 'subscription', 'parts']);
         $this->reviewNotifications->notify($payment, $approved);
