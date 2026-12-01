@@ -3,13 +3,17 @@ import { NotificationBell } from '@/features/notifications/components/Notificati
 import { useNotificationBell } from '@/features/notifications/hooks/useNotificationBell'
 import { panelNavItems } from '@/features/panel/data/panel-data'
 import { useAuth } from '@/shared/hooks/useAuth'
+import { useDesktopPresence } from '@/shared/hooks/useDesktopPresence'
+import { usePanelLogout } from '@/shared/hooks/usePanelLogout'
 import { navigate } from '@/shared/router/navigation'
 import { usePathname } from '@/shared/router/useRouter'
 import { MS } from '@/shared/ui/MS'
 
 /** Barra lateral y cabecera fija del panel de clientes. */
 export function PanelSidebar() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const { signOut, isLoggingOut } = usePanelLogout()
+  const { device: desktop } = useDesktopPresence()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -114,12 +118,19 @@ export function PanelSidebar() {
             <span className="text-xs text-on-surface font-bold truncate">
               {user?.organizationName ?? 'Tu Comercio'}
             </span>
-            <span className="text-[11px] text-emerald-600 font-mono flex items-center gap-1 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Sistema conectado
+            <span
+              className={`text-[11px] font-mono flex items-center gap-1 font-semibold ${
+                desktop.connected ? 'text-emerald-600' : 'text-rose-600'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  desktop.connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                }`}
+              />
+              {desktop.connected ? 'Aplicación conectada' : 'Aplicación desconectada'}
             </span>
           </div>
-          <MS name="verified" className="text-primary text-[20px] shrink-0" />
         </div>
         <a
           className="text-xs text-on-surface-variant hover:text-primary transition-colors text-center py-1 flex items-center justify-center gap-1"
@@ -251,11 +262,12 @@ export function PanelSidebar() {
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
                   onClick={() => {
                     setMenuOpen(false)
-                    logout()
+                    void signOut()
                   }}
+                  disabled={isLoggingOut}
                 >
                   <MS name="logout" className="text-[18px]" />
-                  <span>Cerrar sesión</span>
+                  <span>{isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</span>
                 </button>
               </div>
             )}

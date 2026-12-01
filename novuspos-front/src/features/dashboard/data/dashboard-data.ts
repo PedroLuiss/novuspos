@@ -1,4 +1,5 @@
 import { sessionStore } from '@/shared/lib/auth-storage'
+import { createDemoDesktopDevice } from '@/shared/lib/desktop-presence'
 import type { DashboardSummary } from '../types'
 
 export const subscriptionStatusLabels = {
@@ -62,5 +63,6 @@ export function createDemoSummary(): DashboardSummary {
     activationKey: demoActivationKey('demo-inicial'),
     activationKeyRenewsAt: dueAt,
     lastBackupAt: readDemoBackupDate(),
+    desktop: createDemoDesktopDevice(),
   }
 }

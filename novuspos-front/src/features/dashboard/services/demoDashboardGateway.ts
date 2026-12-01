@@ -1,5 +1,6 @@
 import { createDemoSummary, demoActivationKey, readDemoBackupDate } from '../data/dashboard-data'
 import { isOverdue } from '../lib/dashboardFormatters'
+import { createDemoDesktopDevice } from '@/shared/lib/desktop-presence'
 import type { DashboardSummary, DashboardSubscriptionStatus } from '../types'
 import type { DashboardGateway } from './dashboardGateway'
 
@@ -62,6 +63,7 @@ export const demoDashboardGateway: DashboardGateway = {
       activationKey: demoActivationKey(seed),
       activationKeyRenewsAt: dueAt,
       lastBackupAt: readDemoBackupDate(),
+      desktop: createDemoDesktopDevice(),
     }
   },
 }

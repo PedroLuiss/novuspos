@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Repositories\BackupRepositoryInterface;
+use App\Contracts\Repositories\DesktopDeviceRepositoryInterface;
 use App\Contracts\Repositories\LandingConfigRepositoryInterface;
 use App\Contracts\Repositories\PaymentMethodRepositoryInterface;
 use App\Contracts\Repositories\PaymentRepositoryInterface;
@@ -11,6 +12,7 @@ use App\Contracts\Repositories\SubscriptionRepositoryInterface;
 use App\Contracts\Repositories\SupportTicketRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Repositories\BackupRepository;
+use App\Repositories\DesktopDeviceRepository;
 use App\Repositories\LandingConfigRepository;
 use App\Repositories\PaymentMethodRepository;
 use App\Repositories\PaymentRepository;
@@ -32,6 +34,7 @@ class RepositoryServiceProvider extends ServiceProvider
         UserRepositoryInterface::class => UserRepository::class,
         SupportTicketRepositoryInterface::class => SupportTicketRepository::class,
         BackupRepositoryInterface::class => BackupRepository::class,
+        DesktopDeviceRepositoryInterface::class => DesktopDeviceRepository::class,
         SubscriptionRepositoryInterface::class => SubscriptionRepository::class,
         PaymentRepositoryInterface::class => PaymentRepository::class,
     ];

@@ -11,6 +11,7 @@ import type { AccountDatabasePort } from '../../ports/account-database.port'
 import type { BootstrapEnvironmentPort } from '../../ports/bootstrap-environment.port'
 import type { CloudAccountPort, CloudIdentity, CloudOverview } from '../../ports/cloud-account.port'
 import type { DeviceAccount, DeviceAccountRepository } from '../../ports/device-account.repository'
+import type { DesktopPresenceService } from '../presence/desktop-presence.service'
 
 interface PendingLogin {
   identity: CloudIdentity
@@ -25,7 +26,8 @@ export class BootstrapService {
     private readonly accounts: DeviceAccountRepository,
     private readonly cloud: CloudAccountPort,
     private readonly database: AccountDatabasePort,
-    private readonly environment: BootstrapEnvironmentPort
+    private readonly environment: BootstrapEnvironmentPort,
+    private readonly presence: DesktopPresenceService
   ) {}
 
   async getState(): Promise<BootstrapState> {
@@ -157,6 +159,7 @@ export class BootstrapService {
 
       // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
       await this.publishBackup(account)
+      await this.presence.sendNow()
 
       this.pending = null
       this.environment.switchAccountDatabase(setup.dbPath)
@@ -186,6 +189,7 @@ export class BootstrapService {
     account.activatedAt = now
     account.lastVerifiedAt = now
     this.accounts.save(config)
+    await this.presence.sendNow()
     return { success: true }
   }
 
@@ -203,6 +207,7 @@ export class BootstrapService {
       return { success: false, error: `No se pudo generar el respaldo: ${this.message(error)}` }
     }
 
+    await this.presence.disconnect(account)
     this.accounts.save({ ...config, activeAccountId: null })
     this.environment.switchAccountDatabase(null)
     return { success: true }

@@ -25,6 +25,8 @@ export interface ApiConfiguration {
     backupsLatest: string
     backups: string
     backupsDownload: string
+    devicesHeartbeat: string
+    devicesDisconnect: string
     issueReports: string
   }
 }
@@ -51,6 +53,8 @@ export const API_CONFIG: ApiConfiguration = {
     backupsLatest: '/backups/latest',
     backups: '/backups',
     backupsDownload: '/backups/download',
+    devicesHeartbeat: '/desktop-devices/heartbeat',
+    devicesDisconnect: '/desktop-devices/disconnect',
     issueReports: '/support/issue-reports'
   }
 }

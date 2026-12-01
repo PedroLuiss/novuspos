@@ -86,6 +86,7 @@ import { JsonDeviceAccountRepository } from '../adapters/persistence/device-acco
 import { LaravelCloudAccountAdapter } from '../adapters/remote/laravel-cloud-account.adapter'
 import { SqliteAccountDatabaseAdapter } from '../adapters/persistence/sqlite/account-database'
 import { BootstrapEnvironmentAdapter } from '../adapters/system/bootstrap-environment.adapter'
+import { getDesktopPresence } from '../presence'
 import { LATEST_MIGRATION_VERSION } from '../adapters/persistence/sqlite/migrations'
 import { app, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
@@ -305,7 +306,8 @@ export function registerIpcHandlers(): void {
     deviceAccounts,
     new LaravelCloudAccountAdapter(),
     new SqliteAccountDatabaseAdapter(),
-    bootstrapEnvironment
+    bootstrapEnvironment,
+    getDesktopPresence()
   )
   registerBootstrapIpc(bootstrapService)
 }

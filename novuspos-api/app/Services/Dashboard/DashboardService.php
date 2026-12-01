@@ -6,6 +6,7 @@ use App\Contracts\Repositories\BackupRepositoryInterface;
 use App\Contracts\Repositories\PlanRepositoryInterface;
 use App\Models\User;
 use App\Services\Billing\SubscriptionService;
+use App\Services\Desktop\DesktopDeviceService;
 
 class DashboardService
 {
@@ -13,6 +14,7 @@ class DashboardService
         private readonly SubscriptionService $subscriptionService,
         private readonly PlanRepositoryInterface $planRepository,
         private readonly BackupRepositoryInterface $backupRepository,
+        private readonly DesktopDeviceService $desktopDeviceService,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ class DashboardService
             'activationKey' => $activationKey,
             'activationKeyRenewsAt' => $subscription->renews_at?->toDateString(),
             'lastBackupAt' => $backup?->backup_created_at?->toISOString() ?? $backup?->created_at?->toISOString(),
+            'desktop' => $this->desktopDeviceService->summaryForUser($user),
         ];
     }
 }

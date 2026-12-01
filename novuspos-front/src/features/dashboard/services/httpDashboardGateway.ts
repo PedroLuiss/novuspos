@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/services/apiClient'
 import { PANEL_ENDPOINTS } from '@/shared/services/endpoints'
+import { normalizeDesktopDevice } from '@/shared/lib/desktop-presence'
 import type { DashboardSubscriptionStatus, DashboardSummary } from '../types'
 import type { DashboardGateway } from './dashboardGateway'
 
@@ -44,6 +45,7 @@ function normalize(payload: unknown): DashboardSummary {
     activationKeyRenewsAt: firstText(raw, ['activationKeyRenewsAt', 'keyRenewsAt'], dueAt),
     lastBackupAt:
       firstText(raw, ['lastBackupAt', 'lastBackupDate']) || firstText(lastBackup, ['createdAt']) || null,
+    desktop: normalizeDesktopDevice(raw.desktop),
   }
 }
 

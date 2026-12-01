@@ -51,4 +51,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Backup::class);
     }
+
+    public function desktopDevices(): HasMany
+    {
+        return $this->hasMany(DesktopDevice::class);
+    }
 }

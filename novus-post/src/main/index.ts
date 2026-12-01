@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
+import { getDesktopPresence } from './presence'
 import { closeDatabase } from './adapters/persistence/sqlite/database'
 
 /**
@@ -80,6 +81,9 @@ app.whenReady().then(() => {
 
   // Initialize persistence (SQLite), migrations and IPC handlers
   registerIpcHandlers()
+
+  // Reporta periódicamente que este equipo está en línea en el panel web.
+  getDesktopPresence().start()
 
   createWindow()
 

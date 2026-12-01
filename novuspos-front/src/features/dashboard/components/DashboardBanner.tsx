@@ -27,11 +27,6 @@ export function DashboardBanner({ summary }: { summary: DashboardSummary }) {
             <span className="text-xs font-mono text-on-surface-variant">
               Plan {summary.planName}
             </span>
-            <span className="text-outline-variant">•</span>
-            <span className="text-xs text-primary font-medium flex items-center gap-1">
-              <MS name="desktop_windows" className="text-[15px]" />
-              NovusPOS Desktop Windows
-            </span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight mt-1">

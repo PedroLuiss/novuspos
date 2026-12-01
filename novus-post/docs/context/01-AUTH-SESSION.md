@@ -17,8 +17,9 @@ Flujo:
 1. **Registro en Landing Page Web:** El comercio se registra y adquiere su suscripción en la Landing Page (React Web + Laravel API).
 2. **Primer arranque:** `BootstrapView` pide credenciales de la landing, datos de empresa/bodega (los mismos campos de Ajustes) y clave de activación. Se valida `GET /panel/overview` y se guarda la fecha de vencimiento (`dueAt`) localmente.
 3. **Aislamiento por cuenta:** cada cuenta usa `userData/accounts/<accountId>/novuspos.sqlite`. Si la clave no pertenece a la suscripción o está vencida, aparece `ActivationGateView` (pantalla bloqueante) que exige reactivación con internet.
-4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo, lo envía a Laravel y reinicia la app para vincular otra cuenta.
+4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo, lo envía a Laravel, marca el equipo como desconectado en el portal y reinicia la app para vincular otra cuenta.
 5. **Operación diaria:** el login local/PIN sigue siendo offline-first y no consulta Laravel.
+6. **Presencia del equipo:** mientras hay una cuenta activa, el escritorio envía un *heartbeat* cada 45 s a Laravel. El panel web considera el sistema «conectado» si el último latido tiene menos de 2 minutos y no se registró una desconexión; el indicador de la barra lateral muestra «Aplicación conectada» o «Aplicación desconectada». Al configurar/reactivar la cuenta se envía un latido inmediato.
 
 > **Regla de oro:** La API de Laravel se consulta en el arranque (login remoto + licencia) y al activar/reactivan. El login diario del POS es 100% local contra la SQLite de la cuenta afiliada.
 
@@ -68,13 +69,14 @@ BootstrapGate
   │     └─ Sí → verifica /panel/overview (si hay red)
   │              ├─ key vigente + suscripción active + dueAt futuro → LoginView local
   │              └─ vencida / inactiva / key cambiada / sin verificación → ActivationGateView
-  └─ bootstrap:closeAccount → respaldo SQLite + upload + cambio de base en el proceso
+  └─ bootstrap:closeAccount → respaldo SQLite + upload + heartbeat de desconexión + cambio de base en el proceso
 ```
 
 - `bootstrap:login` consume `POST /auth/login` (respuesta **plana**: `{ token, user }`) y `GET /panel/overview`; no crea nada hasta `bootstrap:configure`. Además detecta si este equipo ya tiene la SQLite de esa cuenta (`hasLocalDatabase`) y devuelve su configuración de empresa (`existingCompany`) y vigencia local (`existingExpiresAt`).
 - `bootstrap:configure` valida la key contra `activationKey` de Laravel. Si la cuenta ya tenía SQLite en el equipo, la reutiliza con toda su información, precarga la empresa en la UI y solo exige la clave; si no existe, consulta `GET /backups/latest`, descarga `GET /backups/download` y restaura la copia de esa cuenta antes de mostrar el login (si no hay copia o falla, arranca vacío). Luego aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal) y sincroniza el ADMIN local con el correo/PIN actuales. En ambos casos graba `novuspos-device.json`, publica una copia inicial en `POST /backups` y cambia la base activa sin relanzar Electron.
 - `bootstrap:activate` vuelve a consultar Laravel (internet obligatorio), compara la key y guarda el nuevo `expiresAt`. Sin internet solo se permite continuar si ya hubo una verificación previa y la fecha local no venció.
 - El token Bearer se persiste en `novuspos-device.json` por cuenta (deuda de seguridad: migrar a `safeStorage`).
+- **Presencia (`DesktopPresenceService`):** el intervalo vive fuera del composition root para no duplicarse cuando se reconstruyen los IPC al cambiar de cuenta; si no hay cuenta activa no envía nada. Cada latido incluye hostname, SO/versión, arquitectura, CPU y núcleos, RAM total, versión y canal de la app, idioma, zona horaria y sucursal/caja. La IP pública y la geolocalización (país/región/ciudad/ISP vía `ipwho.is`, caché 12 h) las resuelve Laravel; las IP privadas/loopback se muestran como «Red local» sin llamadas externas. Los fallos de red solo se registran en consola con enfriamiento de 5 minutos.
 
 ---
 
@@ -90,17 +92,21 @@ novus-post/src/
 │   │   └── user.service.ts                  # RBAC: solo sesión ADMIN gestiona usuarios
 │   ├── domain/bootstrap/
 │   │   └── bootstrap.service.ts             # Sesión de arranque: cuenta, licencia y SQLite
+│   ├── domain/presence/
+│   │   └── desktop-presence.service.ts      # Heartbeat, datos del equipo y desconexión
 │   ├── ports/
 │   │   ├── user.repository.ts               # Puerto UserRepository (SQLite local)
 │   │   ├── remote-auth.port.ts              # Puerto RemoteAuthPort (API Laravel)
 │   │   ├── device-account.repository.ts    # Configuración persistida de la cuenta afiliada
 │   │   ├── cloud-account.port.ts           # Login/licencia/respaldo remotos
+│   │   ├── desktop-presence.port.ts        # Contrato de presencia (heartbeat/disconnect)
 │   │   ├── account-database.port.ts        # Aislamiento de SQLite por cuenta
 │   │   └── bootstrap-environment.port.ts  # Reinicio Electron y respaldo local
 │   ├── adapters/
 │   │   ├── remote/
 │   │   │   ├── laravel-auth.adapter.ts      # Cliente HTTP nativo contra endpoints de Laravel
-│   │   │   └── laravel-cloud-account.adapter.ts  # Arranque/login/licencia/backup (respuesta plana)
+│   │   │   ├── laravel-cloud-account.adapter.ts  # Arranque/login/licencia/backup (respuesta plana)
+│   │   │   └── laravel-desktop-presence.adapter.ts  # Heartbeat/desconexión del equipo
 │   │   ├── persistence/device-account.json.ts   # novuspos-device.json (cuenta + licencia)
 │   │   ├── system/bootstrap-environment.adapter.ts
 │   │   └── persistence/sqlite/
@@ -159,6 +165,9 @@ novus-post/src/
 | `GET`  | `/api/v1/panel/overview`       | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus` | Header `Authorization: Bearer <token>`                              |
 | `GET`  | `/api/v1/backups/latest`       | Último respaldo de la cuenta                                  | Header `Authorization: Bearer <token>`                              |
 | `POST` | `/api/v1/backups`              | Sube SQLite al cerrar la cuenta                               | `multipart/form-data`: `database`, `created_at`, `sha256`, `source` |
+| `GET`  | `/api/v1/panel/desktop-device` | Presencia y datos del equipo vinculado                        | Header `Authorization: Bearer <token>`                              |
+| `POST` | `/api/v1/desktop-devices/heartbeat` | Latido periódico con datos del equipo                    | `{ device_id, hostname, platform, os_name, os_version, arch, cpu_model, cpu_cores, total_memory_bytes, app_version, packaged, locale, timezone, branch, station }` |
+| `POST` | `/api/v1/desktop-devices/disconnect` | Marca el equipo como desconectado (cierre o desvinculación) | `{ device_id }`                                                  |
 
 > No existe `/license/validate` en Laravel. La clave se obtiene de `/panel/overview` y se valida localmente contra ese valor; no se modifica el backend.
 
@@ -225,6 +234,7 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 - Las contraseñas nuevas se guardan como hashes `scrypt`; contraseñas históricas en texto plano se convierten al primer inicio de sesión válido. El cambio desde Ajustes y el bootstrap remoto también guardan hashes.
 - El inicio de sesión no requiere red para usuarios ya materializados localmente. La recuperación OTP requiere el servicio remoto; si no está disponible, se informa el fallo y no se acepta ningún código local o maestro.
 - Las limitaciones de almacenamiento de credenciales/token siguen pendientes; la presencia de controles UI no sustituye las guardias de autorización en main.
+- **Presencia operativa:** `DesktopPresenceService` arranca tras registrar los IPC y sobrevive a los rebuilds de cuenta; `bootstrap:configure`/`bootstrap:activate` disparan un latido inmediato y `bootstrap:closeAccount` llama a `disconnect` después de publicar el respaldo. Laravel guarda un registro por `user_id + device_id` en `desktop_devices`; la barra lateral del panel muestra «Aplicación conectada» solo con latido vigente y «Aplicación desconectada» en caso contrario. Los datos técnicos del equipo quedan disponibles en la API para futuras vistas, pero no se exponen en la portada.
 
 ### 8.1 Candado de estación (LOCK) y cierre de sesión desde el header
 

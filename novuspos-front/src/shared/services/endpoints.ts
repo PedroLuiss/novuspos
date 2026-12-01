@@ -23,6 +23,7 @@ export const BILLING_ENDPOINTS = {
 /** Contrato de rutas del panel general. */
 export const PANEL_ENDPOINTS = {
   overview: '/panel/overview',
+  desktopDevice: '/panel/desktop-device',
   notifications: (params: {
     page: number
     pageSize: number

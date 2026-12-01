@@ -1,5 +1,7 @@
 /** Tipos públicos del panel general. */
 
+import type { DesktopDeviceSummary } from '@/shared/lib/desktop-presence'
+
 export type DashboardSubscriptionStatus = 'active' | 'pending_review' | 'inactive' | 'cancelled'
 
 export interface DashboardSummary {
@@ -14,4 +16,6 @@ export interface DashboardSummary {
   /** Fecha en la que se renueva la clave con el siguiente pago. */
   activationKeyRenewsAt: string
   lastBackupAt: string | null
+  /** Estado del equipo donde está instalado y activado NovusPOS Desktop. */
+  desktop: DesktopDeviceSummary
 }
