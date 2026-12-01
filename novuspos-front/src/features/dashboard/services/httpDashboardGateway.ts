@@ -41,7 +41,7 @@ function normalize(payload: unknown): DashboardSummary {
     planName: firstText(raw, ['planName'], text(plan.name, 'NovusPOS Mensual')),
     subscriptionStatus: statusOf(raw.subscriptionStatus ?? raw.status),
     dueAt,
-    activationKey: firstText(raw, ['activationKey', 'licenseKey', 'key']),
+    activationKey: firstText(raw, ['activationKey', 'licenseKey', 'key']) || null,
     activationKeyRenewsAt: firstText(raw, ['activationKeyRenewsAt', 'keyRenewsAt'], dueAt),
     lastBackupAt:
       firstText(raw, ['lastBackupAt', 'lastBackupDate']) || firstText(lastBackup, ['createdAt']) || null,

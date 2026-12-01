@@ -72,18 +72,18 @@ export function AuthBrandPanel() {
         ))}
       </div>
 
-      {/* Tarjeta de garantía de prueba */}
+      {/* Condiciones de acceso */}
       <div className="relative z-10 mt-space-lg pt-space-md bg-on-primary/5 rounded-lg p-space-md backdrop-blur-sm">
         <div className="flex items-center gap-space-sm mb-space-xs">
           <MS name="workspace_premium" filled className="text-secondary-container text-[16px]" />
-          <span className="font-label-sm text-label-sm text-primary-fixed">Prueba sin riesgo</span>
+          <span className="font-label-sm text-label-sm text-primary-fixed">Condiciones de acceso</span>
         </div>
         <p className="font-body-sm text-body-sm text-on-primary italic">
-          “Empieza con 30 días de acceso total: ventas, inventario, caja y clientes. Sin tarjeta y sin compromiso.”
+          “El periodo de prueba, si está habilitado, depende de la configuración vigente. Puedes revisar los planes desde tu cuenta.”
         </p>
         <div className="flex items-center gap-space-xs mt-space-xs">
-          <span className="font-label-md text-label-md text-on-primary">Primer mes $0</span>
-          <span className="font-body-sm text-body-sm text-primary-fixed">· Luego $4.99 USD/mes</span>
+          <span className="font-label-md text-label-md text-on-primary">Planes mensuales y anuales</span>
+          <span className="font-body-sm text-body-sm text-primary-fixed">· Sin comisiones sobre tus ventas</span>
         </div>
       </div>
 

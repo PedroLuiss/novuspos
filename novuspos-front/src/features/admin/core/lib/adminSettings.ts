@@ -9,6 +9,7 @@ export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   phone: '+58 400-0000000',
   address: 'Caracas, Venezuela',
   loginPath: '/acceso-maestro',
+  trialDays: 30,
 }
 
 /** Normaliza una ruta de acceso a un path limpio y seguro. */

@@ -36,9 +36,9 @@
       "slogan": "NovusPOS — Diseñado para crecer contigo",
       "description": "Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.",
       "primaryCta": "Descargar para Windows",
-      "primaryCtaNote": "30 días gratis • sin tarjeta",
+      "primaryCtaNote": "Planes mensuales y anuales disponibles",
       "secondaryCta": "Ver capturas del sistema",
-      "trustBadges": ["Instalador para Windows", "Tu información siempre disponible", "Trabaja sin internet", "Primer mes  USD"]
+      "trustBadges": ["Instalador para Windows", "Tu información siempre disponible", "Trabaja sin internet", "Condiciones de acceso transparentes"]
     },
     "features": {
       "eyebrow": "PENSADO PARA TU DÍA A DÍA",
@@ -115,8 +115,8 @@
         { "strong": "Respaldos de tu información", "rest": " y restauración cuando lo necesites." }
       ],
       "cta": "Descargar para Windows",
-      "ctaNote": "30 días gratis • sin tarjeta",
-      "footnote": "No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows."
+      "ctaNote": "El periodo de prueba depende de la configuración vigente.",
+      "footnote": "Consulta las condiciones de activación disponibles para tu cuenta."
     },
     "faq": {
       "eyebrow": "PREGUNTAS FRECUENTES",
@@ -133,7 +133,7 @@
       "title": "Descarga NovusPOS Desktop y lleva el control total de tu negocio",
       "description": "Instala el programa, agrega tus productos desde Excel o empieza a vender de inmediato. Diseñado para crecer contigo.",
       "button": "Descargar instalador de Windows",
-      "note": "30 días gratis • sin tarjeta"
+      "note": "El periodo de prueba depende de la configuración vigente."
     },
     "footer": {
       "description": "Diseñado para crecer contigo. Software de punto de venta para comercios que quieren vender, controlar su inventario y cerrar el día con confianza.",

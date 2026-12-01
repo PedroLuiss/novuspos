@@ -121,8 +121,8 @@ export function Pricing({ section, download }: { section: LandingCopy['pricing']
                 name={plan.name}
                 price={priceLabel(plan)}
                 period={monthly ? 'mes' : 'año'}
-                note={monthly && plan.highlighted ? '¡30 días de prueba gratuita completa!' : monthly ? plan.description : 'Un solo pago al año, sin mensualidades'}
-                ribbon={monthly && plan.highlighted ? 'PRIMER MES $0' : undefined}
+                note={monthly ? plan.description : 'Un solo pago al año, sin mensualidades'}
+                ribbon={plan.highlighted ? 'RECOMENDADO' : undefined}
                 onSale={plan.highlighted === true}
                 compatibility={section.compatibility}
                 benefits={section.benefits}

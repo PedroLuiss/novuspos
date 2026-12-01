@@ -222,6 +222,7 @@ export interface AdminSettings {
   phone: string
   address: string
   loginPath: string
+  trialDays: number
 }
 
 export interface AdminOverview {

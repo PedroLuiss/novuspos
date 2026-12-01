@@ -563,7 +563,7 @@ export const demoAdminGateway: AdminGateway = {
 
   async getSettings(): Promise<AdminSettings> {
     await wait()
-    return read('settings', { ...demoSettings })
+    return { ...demoSettings, ...read('settings', { ...demoSettings }) }
   },
 
   async saveSettings(settings): Promise<AdminSettings> {

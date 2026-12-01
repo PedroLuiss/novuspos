@@ -6,6 +6,8 @@ use App\Models\AdminSetting;
 
 class AdminSettingsService
 {
+    private const DEFAULT_TRIAL_DAYS = 30;
+
     /**
      * @return array<string, mixed>
      */
@@ -20,6 +22,7 @@ class AdminSettingsService
                 'phone' => '',
                 'address' => '',
                 'loginPath' => '/acceso-maestro',
+                'trialDays' => self::DEFAULT_TRIAL_DAYS,
             ];
         }
 
@@ -40,6 +43,7 @@ class AdminSettingsService
             'phone' => $data['phone'] ?? '',
             'address' => $data['address'] ?? '',
             'login_path' => $data['loginPath'] ?? '/acceso-maestro',
+            'trial_days' => $data['trialDays'] ?? $setting?->trial_days ?? self::DEFAULT_TRIAL_DAYS,
         ];
 
         if ($setting) {
@@ -63,6 +67,7 @@ class AdminSettingsService
             'phone' => $setting->phone ?? '',
             'address' => $setting->address ?? '',
             'loginPath' => $setting->login_path ?: '/acceso-maestro',
+            'trialDays' => (int) $setting->trial_days,
         ];
     }
 }

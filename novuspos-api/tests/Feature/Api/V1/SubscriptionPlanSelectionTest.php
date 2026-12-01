@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\AdminSetting;
 use App\Models\Subscription;
 use App\Models\User;
 use Database\Seeders\PlanSeeder;
@@ -19,6 +20,79 @@ class SubscriptionPlanSelectionTest extends TestCase
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
         $this->seed(PlanSeeder::class);
+    }
+
+    public function test_registration_starts_the_configured_trial_for_new_users_only(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $setting = AdminSetting::query()->create([
+            'company_name' => 'NovusPOS',
+            'contact_email' => 'admin@example.com',
+            'login_path' => '/acceso-maestro',
+            'trial_days' => 12,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Comercio con prueba',
+            'organization_name' => 'Comercio Nuevo',
+            'email' => 'trial@example.com',
+            'password' => 'NovusPOS123*',
+        ])->assertCreated();
+
+        $subscription = Subscription::query()
+            ->where('user_id', $response->json('user.id'))
+            ->firstOrFail();
+
+        $this->assertSame('active', $subscription->status);
+        $this->assertSame(now()->addDays(12)->toDateString(), $subscription->renews_at->toDateString());
+
+        $setting->update(['trial_days' => 0]);
+        $this->assertSame(now()->addDays(12)->toDateString(), $subscription->fresh()->renews_at->toDateString());
+    }
+
+    public function test_zero_trial_requires_payment_before_the_activation_key_is_issued(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        AdminSetting::query()->create([
+            'company_name' => 'NovusPOS',
+            'contact_email' => 'admin@example.com',
+            'login_path' => '/acceso-maestro',
+            'trial_days' => 0,
+        ]);
+
+        $registration = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Comercio sin prueba',
+            'organization_name' => 'Comercio Nuevo',
+            'email' => 'no-trial@example.com',
+            'password' => 'NovusPOS123*',
+        ])->assertCreated();
+        $user = User::query()->findOrFail($registration->json('user.id'));
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $subscription = Subscription::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('expired', $subscription->status);
+        Sanctum::actingAs($user);
+        $this->getJson('/api/v1/panel/overview')->assertOk()->assertJsonPath('activationKey', null);
+
+        $payment = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscription->id, 'novus-anual', '100008'))
+            ->assertCreated()
+            ->json('id');
+
+        $admin = User::factory()->create();
+        $admin->assignRole('super-admin');
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/admin/payments/{$payment}/review", ['approved' => true])
+            ->assertOk()
+            ->assertJsonPath('status', 'approved');
+
+        $renewedSubscription = $subscription->fresh();
+        $this->assertSame('active', $renewedSubscription->status);
+        $this->assertSame(now()->addYear()->toDateString(), $renewedSubscription->renews_at->toDateString());
+
+        Sanctum::actingAs($user);
+        $dashboard = $this->getJson('/api/v1/panel/overview')->assertOk();
+        $this->assertSame('active', $dashboard->json('subscriptionStatus'));
+        $this->assertNotEmpty($dashboard->json('activationKey'));
     }
 
     public function test_trial_user_can_choose_and_pay_any_plan(): void

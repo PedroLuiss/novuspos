@@ -53,7 +53,7 @@ Autenticación, perfil y verificación de correo para usuarios del ecosistema No
 
 ## Verificación de correo
 
-- El registro no exige correo verificado: el usuario tiene 30 días de prueba.
+- El super admin configura en Ajustes el periodo de prueba aplicado a los nuevos registros (30 días por defecto; 0 desactiva la prueba). Una cuenta con prueba activa no exige correo verificado para reportar pago; sin prueba, debe verificar el correo antes de pagar.
 - El usuario puede solicitar verificación desde el panel (`POST /auth/email/verification-notification`).
 - El enlace de verificación usa ruta firmada `verification.verify` y redirige a `${FRONTEND_URL}/auth/verificar-correo?status=verified|already_verified|invalid`.
 - `User` implementa `MustVerifyEmail`.

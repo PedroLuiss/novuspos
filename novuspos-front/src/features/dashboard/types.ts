@@ -12,7 +12,7 @@ export interface DashboardSummary {
   /** Fecha en la que corresponde el próximo pago. */
   dueAt: string
   /** Clave completa que activa el sistema de escritorio; cambia con cada pago. */
-  activationKey: string
+  activationKey: string | null
   /** Fecha en la que se renueva la clave con el siguiente pago. */
   activationKeyRenewsAt: string
   lastBackupAt: string | null

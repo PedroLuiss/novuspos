@@ -43,6 +43,33 @@ class LandingConfigTest extends TestCase
             ]);
     }
 
+    public function test_it_replaces_legacy_fixed_trial_copy_without_changing_custom_copy(): void
+    {
+        LandingConfig::query()->create([
+            'config' => [
+                'copy' => [
+                    'hero' => [
+                        'primaryCtaNote' => '30 días gratis • sin tarjeta',
+                        'headline' => 'Prueba especial para tu negocio',
+                    ],
+                    'pricing' => [
+                        'footnote' => 'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.',
+                    ],
+                    'finalCta' => [
+                        'note' => 'Primer mes $0 USD',
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->getJson('/api/v1/landing/config')
+            ->assertOk()
+            ->assertJsonPath('config.copy.hero.primaryCtaNote', 'El periodo de prueba depende de la configuración vigente.')
+            ->assertJsonPath('config.copy.hero.headline', 'Prueba especial para tu negocio')
+            ->assertJsonPath('config.copy.pricing.footnote', 'Consulta las condiciones de activación disponibles para tu cuenta.')
+            ->assertJsonPath('config.copy.finalCta.note', 'Condiciones de acceso transparentes');
+    }
+
     public function test_landing_download_requires_authentication(): void
     {
         $response = $this->getJson('/api/v1/landing/download');

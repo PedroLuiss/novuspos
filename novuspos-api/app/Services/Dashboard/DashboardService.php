@@ -33,7 +33,9 @@ class DashboardService
 
         $seed = "{$subscription->id}-{$subscription->started_at?->toDateString()}";
         $hash = strtoupper(substr(hash('crc32b', $seed), 0, 8));
-        $activationKey = sprintf('NVUS-%s-%s-%s-%s', substr($hash, 0, 4), substr($hash, 4, 4), 'DEMO', substr($hash, 0, 4));
+        $activationKey = $status === 'active'
+            ? sprintf('NVUS-%s-%s-%s-%s', substr($hash, 0, 4), substr($hash, 4, 4), 'DEMO', substr($hash, 0, 4))
+            : null;
 
         return [
             'organizationName' => $user->organization_name ?? $user->name,

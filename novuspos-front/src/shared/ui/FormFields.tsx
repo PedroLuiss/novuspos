@@ -100,7 +100,9 @@ interface TextFieldProps {
   tall?: boolean
   mono?: boolean
   inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'search' | 'url' | 'none'
+  min?: string
   max?: string
+  step?: string
   list?: string
   autoComplete?: string
   value?: string
@@ -123,7 +125,9 @@ export function TextField({
   tall,
   mono,
   inputMode,
+  min,
   max,
+  step,
   list,
   autoComplete,
   value,
@@ -142,7 +146,9 @@ export function TextField({
           required={required}
           disabled={disabled}
           inputMode={inputMode}
+          min={min}
           max={max}
+          step={step}
           list={list}
           autoComplete={autoComplete}
           value={value}

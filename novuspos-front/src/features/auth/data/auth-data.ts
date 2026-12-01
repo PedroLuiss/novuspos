@@ -9,8 +9,8 @@ export interface AuthBenefit {
 export const authBenefits: AuthBenefit[] = [
   {
     icon: 'verified',
-    title: 'Primer mes totalmente gratis ($0.00)',
-    description: 'Sin tarjeta para empezar y sin comisiones sobre tus ventas.',
+    title: 'Planes para cada etapa',
+    description: 'Elige la suscripción que mejor se adapte a tu negocio.',
   },
   {
     icon: 'download_for_offline',

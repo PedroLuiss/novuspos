@@ -30,7 +30,7 @@ export function PlanCatalog({
   const notice = isPendingReview
     ? 'Tu pago está en revisión por el equipo administrativo. En cuanto se confirme la transferencia, tu plan quedará totalmente activado.'
     : isTrial
-      ? 'Te encuentras en tu periodo de prueba gratuita de 30 días. Puedes asegurar la continuidad de tu negocio contratando tu plan preferido en cualquier momento.'
+      ? `Tu periodo de prueba está activo hasta el ${formatDate(renewsAt)}. Puedes contratar tu plan preferido antes de esa fecha.`
       : canSwitch
         ? 'Tu suscripción se encuentra vencida. Selecciona un plan para reportar tu pago y reactivar de inmediato la licencia de tus terminales.'
         : `Tu suscripción actual se encuentra al día. Podrás cambiar de plan o renovar a partir de su vencimiento el ${formatDate(renewsAt)}.`

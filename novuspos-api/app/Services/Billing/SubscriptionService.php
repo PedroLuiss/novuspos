@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Admin\AdminActivityNotificationService;
+use App\Services\Admin\AdminSettingsService;
 use App\Support\AdminNotificationActions;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +21,7 @@ class SubscriptionService
         private readonly PaymentRepositoryInterface $paymentRepository,
         private readonly PlanService $planService,
         private readonly AdminActivityNotificationService $activityNotifications,
+        private readonly AdminSettingsService $adminSettings,
     ) {}
 
     /**
@@ -136,12 +138,13 @@ class SubscriptionService
 
         $plan = $this->planRepository->findBySlug('novus-mensual') ?? $this->planRepository->allActive()->first();
         $start = now();
-        $renews = $start->copy()->addMonth();
+        $trialDays = (int) $this->adminSettings->get()['trialDays'];
+        $renews = $start->copy()->addDays($trialDays);
 
         return $this->subscriptionRepository->create([
             'user_id' => $user->id,
             'plan_slug' => $plan?->slug ?? 'novus-mensual',
-            'status' => 'active',
+            'status' => $trialDays > 0 ? 'active' : 'expired',
             'started_at' => $start->toDateString(),
             'renews_at' => $renews->toDateString(),
             'amount' => $plan ? (float) $plan->price : 4.99,
@@ -182,8 +185,9 @@ class SubscriptionService
             'renewsAt' => $subscription->renews_at?->toDateString(),
             'amount' => (float) $subscription->amount,
             'currency' => $subscription->currency,
-            'isTrial' => ! $this->paymentRepository->listForUser((int) $subscription->user_id)
-                ->contains(fn (Payment $payment): bool => $payment->status === 'approved'),
+            'isTrial' => ! $this->isExpired($subscription)
+                && ! $this->paymentRepository->listForUser((int) $subscription->user_id)
+                    ->contains(fn (Payment $payment): bool => $payment->status === 'approved'),
         ];
     }
 

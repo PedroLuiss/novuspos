@@ -22,6 +22,7 @@ class AdminSaveSettingsRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:500'],
             'loginPath' => ['required', 'string', 'max:255'],
+            'trialDays' => ['sometimes', 'required', 'integer', 'min:0', 'max:3650'],
         ];
     }
 }

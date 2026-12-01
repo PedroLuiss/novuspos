@@ -7,6 +7,7 @@ use App\Http\Resources\Api\V1\UserResource;
 use App\Mail\DesktopPasswordResetCode;
 use App\Models\User;
 use App\Services\Admin\AdminActivityNotificationService;
+use App\Services\Billing\SubscriptionService;
 use App\Support\AdminNotificationActions;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
@@ -22,6 +23,7 @@ class AuthService
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly AdminActivityNotificationService $activityNotifications,
+        private readonly SubscriptionService $subscriptionService,
     ) {}
 
     /**
@@ -56,6 +58,8 @@ class AuthService
             'email' => $data['email'],
             'password' => $data['password'],
         ]);
+
+        $this->subscriptionService->ensureSubscription($user);
 
         $this->activityNotifications->notify(AdminNotificationActions::USER_REGISTERED, [
             'name' => $user->name,

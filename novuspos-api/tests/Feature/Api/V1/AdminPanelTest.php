@@ -73,7 +73,8 @@ class AdminPanelTest extends TestCase
             ->assertJsonStructure(['items', 'total', 'page', 'pageSize']);
 
         $this->getJson('/api/v1/admin/settings')->assertOk()
-            ->assertJsonStructure(['companyName', 'contactEmail', 'phone', 'address', 'loginPath']);
+            ->assertJsonStructure(['companyName', 'contactEmail', 'phone', 'address', 'loginPath', 'trialDays'])
+            ->assertJsonPath('trialDays', 30);
 
         $this->getJson('/api/v1/admin/landing')->assertOk();
 
@@ -119,7 +120,21 @@ class AdminPanelTest extends TestCase
             'phone' => '123',
             'address' => 'Dir',
             'loginPath' => '/acceso-maestro',
-        ])->assertOk()->assertJsonPath('companyName', 'NovusPOS');
+            'trialDays' => 0,
+        ])->assertOk()
+            ->assertJsonPath('companyName', 'NovusPOS')
+            ->assertJsonPath('trialDays', 0);
+
+        $this->getJson('/api/v1/admin/settings')->assertOk()
+            ->assertJsonPath('trialDays', 0);
+
+        $this->putJson('/api/v1/admin/settings', [
+            'companyName' => 'NovusPOS',
+            'contactEmail' => 'a@b.com',
+            'phone' => '123',
+            'address' => 'Dir',
+            'loginPath' => '/acceso-maestro',
+        ])->assertOk()->assertJsonPath('trialDays', 0);
 
         $this->putJson('/api/v1/admin/landing', [
             'config' => ['theme' => ['primary' => '#000000']],
@@ -153,6 +168,21 @@ class AdminPanelTest extends TestCase
                 ],
             ],
         ])->assertOk()->assertJsonCount(1);
+    }
+
+    #[Test]
+    public function super_admin_trial_days_must_be_between_zero_and_3650(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->putJson('/api/v1/admin/settings', [
+            'companyName' => 'NovusPOS',
+            'contactEmail' => 'a@b.com',
+            'phone' => '123',
+            'address' => 'Dir',
+            'loginPath' => '/acceso-maestro',
+            'trialDays' => -1,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['trialDays']);
     }
 
     #[Test]

@@ -15,10 +15,13 @@ import { LOGIN_PATH_ERROR } from '../constants'
 /** Datos de la empresa y ruta secreta del login maestro. */
 export function SettingsPage() {
   const { settings, isLoading, isSaving, saved, error, save } = useAdminSettings()
-  const [form, setForm] = useState<AdminSettings>(settings)
+  const [draft, setDraft] = useState<Partial<AdminSettings>>({})
   const [pathError, setPathError] = useState<string | null>(null)
 
-  const patch = (key: keyof AdminSettings, value: string) => setForm((current) => ({ ...current, [key]: value }))
+  const form: AdminSettings = { ...settings, ...draft }
+
+  const patch = <K extends keyof AdminSettings,>(key: K, value: AdminSettings[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }))
   const normalizedPath = normalizeLoginPath(form.loginPath) ?? settings.loginPath
 
   if (isLoading) return <SettingsSkeleton />
@@ -28,11 +31,11 @@ export function SettingsPage() {
       <AdminPageHeader
         eyebrow="Configuración"
         title="Ajustes del dueño"
-        description="Datos de la empresa, enlace privado de acceso y cuentas para cobrar la suscripción."
+        description="Datos de la empresa, acceso, cobros y duración de la prueba para nuevas cuentas."
       />
 
       {error && <AdminAlert>{error}</AdminAlert>}
-      {saved && <AdminAlert tone="success">Ajustes guardados. El nuevo enlace ya está activo.</AdminAlert>}
+      {saved && <AdminAlert tone="success">Los ajustes se guardaron correctamente.</AdminAlert>}
 
       <form
         className="grid grid-cols-1 items-start gap-space-md lg:grid-cols-2"
@@ -44,7 +47,8 @@ export function SettingsPage() {
             return
           }
           setPathError(null)
-          await save({ ...form, loginPath: path })
+          const didSave = await save({ ...form, loginPath: path })
+          if (didSave) setDraft({})
         }}
       >
         <AdminCard icon="business" title="Datos de la empresa" description="Información que identifica a NovusPOS">
@@ -80,11 +84,44 @@ export function SettingsPage() {
                 Al guardar, el acceso anterior deja de responder y el panel te llevará al nuevo enlace.
               </p>
             </div>
-            <button type="submit" disabled={isSaving} className={`${adminPrimaryButton} self-start`}>
-              <MS name="save" className="text-[18px]" /> {isSaving ? 'Guardando…' : 'Guardar ajustes'}
-            </button>
           </div>
         </AdminCard>
+
+        <AdminCard
+          icon="schedule"
+          title="Periodo de prueba"
+          description="Esta duración se aplica solo a las cuentas nuevas."
+        >
+          <div className="flex flex-col gap-space-sm">
+            <TextField
+              id="admin-trial-days"
+              label="Días de prueba gratuita"
+              icon="hourglass_top"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="3650"
+              step="1"
+              value={String(form.trialDays)}
+              onChange={(value) => {
+                const days = Number(value)
+                if (Number.isInteger(days) && days >= 0 && days <= 3650) {
+                  patch('trialDays', days)
+                }
+              }}
+              required
+              helper="Entre 0 y 3650 días. Con 0, el cliente debe pagar y obtener una suscripción activa antes de recibir su clave de escritorio."
+            />
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
+              Los usuarios que ya iniciaron una prueba conservan su fecha de vencimiento actual.
+            </p>
+          </div>
+        </AdminCard>
+        <div className="lg:col-span-2">
+          <button type="submit" disabled={isSaving} className={adminPrimaryButton}>
+            <MS name="save" className="text-[18px]" /> {isSaving ? 'Guardando…' : 'Guardar ajustes'}
+          </button>
+        </div>
       </form>
 
       <PaymentMethodsSection />

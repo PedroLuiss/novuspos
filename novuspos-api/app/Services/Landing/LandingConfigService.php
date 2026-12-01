@@ -32,6 +32,7 @@ class LandingConfigService
         }
 
         $config = is_array($landingConfig->config) ? $landingConfig->config : LandingDefaults::config();
+        $config = $this->replaceLegacyTrialCopy($config);
 
         return [
             'config' => $config,
@@ -48,6 +49,7 @@ class LandingConfigService
         $config = $landingConfig && is_array($landingConfig->config)
             ? $landingConfig->config
             : LandingDefaults::config();
+        $config = $this->replaceLegacyTrialCopy($config);
 
         if ($landingConfig?->updated_at) {
             $config['updatedAt'] = $landingConfig->updated_at->toISOString();
@@ -62,11 +64,35 @@ class LandingConfigService
      */
     public function save(array $config): array
     {
+        $config = $this->replaceLegacyTrialCopy($config);
         $landingConfig = $this->landingConfigRepository->save($config);
         $saved = is_array($landingConfig->config) ? $landingConfig->config : $config;
+        $saved = $this->replaceLegacyTrialCopy($saved);
         $saved['updatedAt'] = $landingConfig->updated_at?->toISOString();
 
         return $saved;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function replaceLegacyTrialCopy(array $config): array
+    {
+        $legacyCopy = [
+            '30 días gratis • sin tarjeta' => 'El periodo de prueba depende de la configuración vigente.',
+            'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.' => 'Consulta las condiciones de activación disponibles para tu cuenta.',
+            'Primer mes $0 USD' => 'Condiciones de acceso transparentes',
+            'Primer mes  USD' => 'Condiciones de acceso transparentes',
+        ];
+
+        array_walk_recursive($config, static function (&$value) use ($legacyCopy): void {
+            if (is_string($value) && array_key_exists($value, $legacyCopy)) {
+                $value = $legacyCopy[$value];
+            }
+        });
+
+        return $config;
     }
 
     /**

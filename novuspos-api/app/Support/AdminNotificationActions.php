@@ -32,7 +32,7 @@ final class AdminNotificationActions
                 'link' => '/administracion/usuarios',
                 'linkLabel' => 'Ver usuarios',
                 'titleTemplate' => 'Nuevo usuario: {name}',
-                'descriptionTemplate' => '{name} ({email}) creó una cuenta y comenzó su prueba de 30 días.',
+                'descriptionTemplate' => '{name} ({email}) creó una cuenta en NovusPOS.',
                 'defaultEnabled' => true,
             ],
             self::SUBSCRIPTION_PAID => [

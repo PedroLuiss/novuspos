@@ -1,7 +1,7 @@
 import type { PaymentRecord, Subscription } from '../types'
 
 /**
- * El periodo de prueba (30 días) permite elegir y pagar cualquier plan.
+ * El periodo de prueba vigente permite elegir y pagar cualquier plan.
  * Después del primer pago aprobado, solo se puede renovar el plan vigente
  * hasta que venza; al vencerse vuelven a estar disponibles todos los planes.
  */

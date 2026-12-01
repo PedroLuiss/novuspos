@@ -17,7 +17,7 @@ export interface Subscription {
   renewsAt: string
   amount: number
   currency: string
-  /** Prueba gratuita de 30 días: aún no hay ningún pago aprobado. Lo envía la API. */
+  /** No hay pagos aprobados y la fecha de prueba aún no venció. */
   isTrial?: boolean
 }
 

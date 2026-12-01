@@ -21,6 +21,7 @@ export function AccessCard({ summary }: Props) {
   const unpaid = summary.subscriptionStatus === 'inactive' && isOverdue(summary.dueAt)
 
   const copyKey = async () => {
+    if (!summary.activationKey) return
     try {
       await navigator.clipboard.writeText(summary.activationKey)
       setCopied(true)
@@ -51,47 +52,51 @@ export function AccessCard({ summary }: Props) {
         </span>
       </div>
 
-      {/* Activation Key Monospace Box */}
-      <div className="p-4 sm:p-5 rounded-xl bg-surface-container-low border border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
-            Código de Licencia
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-lg sm:text-xl font-mono text-primary font-bold tracking-[0.08em] select-all break-all bg-white dark:bg-black/20 px-3 py-1.5 rounded-lg border border-outline-variant/40">
-              {summary.activationKey}
-            </span>
+      {summary.activationKey ? (
+        <>
+          <div className="p-4 sm:p-5 rounded-xl bg-surface-container-low border border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
+                Código de Licencia
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-lg sm:text-xl font-mono text-primary font-bold tracking-[0.08em] select-all break-all bg-white dark:bg-black/20 px-3 py-1.5 rounded-lg border border-outline-variant/40">
+                  {summary.activationKey}
+                </span>
+              </div>
+              <span className="text-xs text-on-surface-variant mt-0.5">
+                Se renueva automáticamente con cada ciclo. Vigencia actual hasta:{' '}
+                <strong className="font-semibold text-on-surface font-mono">
+                  {formatPanelDate(summary.activationKeyRenewsAt)}
+                </strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void copyKey()}
+              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer ${
+                copied
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-primary text-white hover:bg-primary/90 shadow-xs'
+              }`}
+            >
+              <MS name={copied ? 'done_all' : 'content_copy'} className="text-[18px]" />
+              <span>{copied ? '¡Copiada con éxito!' : 'Copiar clave'}</span>
+            </button>
           </div>
-          <span className="text-xs text-on-surface-variant mt-0.5">
-            Se renueva automáticamente con cada ciclo. Vigencia actual hasta:{' '}
-            <strong className="font-semibold text-on-surface font-mono">
-              {formatPanelDate(summary.activationKeyRenewsAt)}
-            </strong>
-          </span>
+          <div className="rounded-xl bg-sky-50/80 dark:bg-sky-950/30 p-3.5 border border-sky-200/90 dark:border-sky-800/50 flex items-start gap-2.5 text-xs text-sky-900 dark:text-sky-200">
+            <MS name="info" className="text-sky-600 dark:text-sky-400 text-[18px] shrink-0 mt-0.5" />
+            <p>
+              <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar tu punto de venta?</strong> Abre NovusPOS en tu computadora, ingresa a{' '}
+              <em>Ajustes &gt; Licencia</em> (o durante el asistente inicial) y pega este código. Todas las funciones de facturación, caja e inventario quedarán habilitadas de inmediato.
+            </p>
+          </div>
+        </>
+      ) : (
+        <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 p-4 border border-amber-200/90 dark:border-amber-800/50 text-sm text-amber-950 dark:text-amber-100">
+          La clave de activación se habilitará cuando tu suscripción esté activa.
         </div>
-
-        <button
-          type="button"
-          onClick={() => void copyKey()}
-          className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer ${
-            copied
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'bg-primary text-white hover:bg-primary/90 shadow-xs'
-          }`}
-        >
-          <MS name={copied ? 'done_all' : 'content_copy'} className="text-[18px]" />
-          <span>{copied ? '¡Copiada con éxito!' : 'Copiar clave'}</span>
-        </button>
-      </div>
-
-      {/* Helpful instructions */}
-      <div className="rounded-xl bg-sky-50/80 dark:bg-sky-950/30 p-3.5 border border-sky-200/90 dark:border-sky-800/50 flex items-start gap-2.5 text-xs text-sky-900 dark:text-sky-200">
-        <MS name="info" className="text-sky-600 dark:text-sky-400 text-[18px] shrink-0 mt-0.5" />
-        <p>
-          <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar tu punto de venta?</strong> Abre NovusPOS en tu computadora, ingresa a{' '}
-          <em>Ajustes &gt; Licencia</em> (o durante el asistente inicial) y pega este código. Todas las funciones de facturación, caja e inventario quedarán habilitadas de inmediato.
-        </p>
-      </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-outline-variant/40">
         <p className="text-xs text-on-surface-variant">

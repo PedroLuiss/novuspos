@@ -296,7 +296,7 @@ La fila de precio muestra las dos opciones comerciales ($4.99/mes o $59.99/año,
 
 ## 12. Pricing verificado (excepción 4 a Stitch)
 
-`Pricing.tsx` conserva los precios comerciales (`$4.99 USD / mes` con `PRIMER MES $0` y `30 días gratis`, y `$59.99 USD / año` con un solo pago al año), sin tarjeta. Las dos tarjetas comparten el mismo checklist y CTA; no se afirma ahorro porque 12 mensualidades cuestan menos que el plan anual. El número de versión y el tamaño del instalador se retiraron del copy (ver §14.2). El checklist y la línea de Windows sí se auditaron contra los contextos **00, 01, 02, 04, 05 y 08**:
+`Pricing.tsx` conserva los precios comerciales (`$4.99 USD / mes` y `$59.99 USD / año` con un solo pago al año). No promete un periodo de prueba fijo: el super admin lo configura en Ajustes y puede desactivarlo con 0 días. Las dos tarjetas comparten el mismo checklist y CTA; no se afirma ahorro porque 12 mensualidades cuestan menos que el plan anual. El número de versión y el tamaño del instalador se retiraron del copy (ver §14.2). El checklist y la línea de Windows sí se auditaron contra los contextos **00, 01, 02, 04, 05 y 08**:
 
 | Antes (Stitch) | Ahora (sistema real) | Fuente |
 | :--- | :--- | :--- |
@@ -327,7 +327,7 @@ La fila de precio muestra las dos opciones comerciales ($4.99/mes o $59.99/año,
 | CTA "Ver Demostración" | "Ver capturas del sistema" (el ancla es un carrusel de capturas, no una demo) | §9 |
 | Footer: "offline-first de ultra-alto rendimiento" | "offline-first con SQLite local" | 00 §1 |
 
-El precio y los beneficios de la prueba (`30 días gratis`, sin tarjeta) se conservan por ser decisiones comerciales; la versión y el tamaño del instalador ya no se muestran (§14.2).
+La disponibilidad y duración de la prueba dependen de Ajustes del super admin; la landing no promete días ni acceso gratis fijo. La versión y el tamaño del instalador ya no se muestran (§14.2).
 
 ---
 
@@ -360,7 +360,7 @@ Por eso el texto dice que no hace falta la versión más reciente, pero **no men
 
 ### 14.2 Sin número de versión en la landing (pedido explícito)
 
-Se retiró `2.4.0` de **todo** el copy visible porque se veía mal. `ReleasePill` pasó a llamarse `HighlightPill` y ahora dice `⚡ TRABAJA SIN DEPENDER DE INTERNET`. Los subtítulos de los botones de descarga (hero y `Pricing`) y la línea del CTA final pasaron a `30 días gratis • sin tarjeta`. La columna de la comparativa dice solo `NovusPOS Desktop` y el enlace del footer dice `Novedades`. No reintroducir `v2.4.0`, `Versión 2.4.0`, `~85 MB` ni `(.exe)` en la landing: la versión real sigue viviendo en `novus-post/package.json` y en el nombre del artefacto de `electron-builder.yml`, no en el sitio web.
+Se retiró `2.4.0` de **todo** el copy visible porque se veía mal. `ReleasePill` pasó a llamarse `HighlightPill` y ahora dice `⚡ TRABAJA SIN DEPENDER DE INTERNET`. Las notas de descarga ya no prometen un periodo gratis fijo; este se controla desde Ajustes del super admin. La columna de la comparativa dice solo `NovusPOS Desktop` y el enlace del footer dice `Novedades`. No reintroducir `v2.4.0`, `Versión 2.4.0`, `~85 MB` ni `(.exe)` en la landing: la versión real sigue viviendo en `novus-post/package.json` y en el nombre del artefacto de `electron-builder.yml`, no en el sitio web.
 
 ---
 
@@ -557,9 +557,9 @@ No hay diseño de Stitch para este módulo: usa los tokens MD3 del panel y el pa
 
 ### Planes
 
-El catálogo ya no está escrito en el front: lo configura el dueño en **Panel maestro → Suscripciones** (`/administracion/suscripciones`) y se comparte con el portal y la landing mediante `shared/services/plans/`. En `api`, Laravel lo entrega en `GET /billing/subscription` (o `GET /billing/plans`) para el cliente y en `GET /admin/plans` para el dueño; en demo ambas partes leen/escriben `novuspos:plans`. Los dos planes iniciales siguen siendo `novus-mensual` (**NovusPOS Mensual**, $4.99 USD / mes, primer mes gratis) y `novus-anual` (**NovusPOS Anual**, $59.99 USD / año, un solo pago al año sin mensualidades), pero ahora se pueden editar, ocultar, eliminar y crear otros con otros nombres y precios (ver §27).
+El catálogo ya no está escrito en el front: lo configura el dueño en **Panel maestro → Suscripciones** (`/administracion/suscripciones`) y se comparte con el portal y la landing mediante `shared/services/plans/`. En `api`, Laravel lo entrega en `GET /billing/subscription` (o `GET /billing/plans`) para el cliente y en `GET /admin/plans` para el dueño; en demo ambas partes leen/escriben `novuspos:plans`. Los dos planes iniciales siguen siendo `novus-mensual` (**NovusPOS Mensual**, $4.99 USD / mes) y `novus-anual` (**NovusPOS Anual**, $59.99 USD / año, un solo pago al año sin mensualidades), pero ahora se pueden editar, ocultar, eliminar y crear otros con otros nombres y precios (ver §27).
 
-No se afirma ahorro: doce mensualidades cuestan menos que el plan anual. **Selección de plan:** durante la prueba de 30 días (`subscription.isTrial = true`, sin pagos aprobados) el usuario puede elegir y pagar cualquier plan antes del vencimiento; el catálogo habilita todos los botones y explica la prueba. Con un pago aprobado activo, el plan contratado aparece seleccionado y los demás se bloquean con *Disponible al vencer* hasta `renewsAt`; al vencer (`expired`, `cancelled` o `active` con fecha pasada) vuelven a habilitarse todos. Con pago en revisión, el plan en revisión queda seleccionado y no se aceptan nuevos reportes. Con la suscripción **pagada y activa**, el botón *Reportar pago* se bloquea (ni el plan vigente se puede volver a pagar) hasta `renewsAt`; solo se habilita durante la prueba o al vencerse. La regla vive en `lib/subscriptionStatus.ts`, la aplica el adaptador demo y **Laravel la enforza en `SubscriptionService`** (`tests/Feature/Api/V1/SubscriptionPlanSelectionTest.php`). El modal usa el precio del plan elegido (no el de la suscripción vigente) y envía `planId` en `POST /billing/payments`. Al aprobar, cambian el plan, el monto y `renewsAt` según `interval` (un mes o un año); la clave del panel se renueva con ese pago.
+No se afirma ahorro: doce mensualidades cuestan menos que el plan anual. **Selección de plan:** durante el periodo de prueba configurado en Ajustes (`trialDays`, 30 por defecto; 0 lo desactiva; `subscription.isTrial = true` si está vigente y no hay pagos aprobados) el usuario puede elegir y pagar cualquier plan antes del vencimiento; el catálogo habilita todos los botones y explica la prueba. Con 0 días la cuenta empieza vencida y debe pagar para recibir clave de activación. Con un pago aprobado activo, el plan contratado aparece seleccionado y los demás se bloquean con *Disponible al vencer* hasta `renewsAt`; al vencer (`expired`, `cancelled` o `active` con fecha pasada) vuelven a habilitarse todos. Con pago en revisión, el plan en revisión queda seleccionado y no se aceptan nuevos reportes. Con la suscripción **pagada y activa**, el botón *Reportar pago* se bloquea (ni el plan vigente se puede volver a pagar) hasta `renewsAt`; solo se habilita durante la prueba o al vencerse. La regla vive en `lib/subscriptionStatus.ts`, la aplica el adaptador demo y **Laravel la enforza en `SubscriptionService`** (`tests/Feature/Api/V1/SubscriptionPlanSelectionTest.php`). El modal usa el precio del plan elegido (no el de la suscripción vigente) y envía `planId` en `POST /billing/payments`. Al aprobar, cambian el plan, el monto y `renewsAt` según `interval` (un mes o un año); la clave del panel se renueva con ese pago.
 
 Al elegir pago móvil o transferencia se consulta la **tasa BCV real del día** y se muestra el total en bolívares junto al monto en dólares: `monto USD × tasa`. El servicio vive en `shared/services/exchange-rate/` con puerto, adaptadores (API pública del BCV, Laravel opcional y respaldo), factory, fachada con caché de 24 h y hook `useExchangeRate`. Por defecto se llama a `https://ve.dolarapi.com/v1/dolares/oficial` (fuente BCV, sin autenticación, CORS `*`, mismo adaptador que usa el escritorio): se toma `promedio` y la fecha de `fechaActualizacion`. Si falla, se usa la tasa guardada en `novuspos:exchange-rate` y, como último recurso, una tasa de referencia marcada con `fallback: true`; la UI lo avisa con *Tasa de referencia* en lugar de *Tasa BCV del día*. Definir `VITE_EXCHANGE_RATE_API_URL=/billing/exchange-rate` (ruta relativa a `VITE_API_URL`) cambia la fuente al endpoint de Laravel cuando ya esté publicado.
 
@@ -704,6 +704,8 @@ features/support/
 ## 26. Panel maestro del dueño de NovusPOS
 
 Panel separado del portal de clientes, con acceso propio y ruta configurable. Es la consola operativa del dueño: pagos, usuarios, reportes, notificaciones, correos y ajustes de seguridad.
+
+En **Ajustes → Periodo de prueba**, el super admin define `trialDays` entre 0 y 3650. `GET/PUT /admin/settings` persiste el valor en Laravel; el default es 30. Se aplica al momento del registro y no modifica las fechas de quienes ya iniciaron su prueba. Con 0 días, la cuenta empieza vencida y no recibe clave hasta que se apruebe su suscripción. La suscripción pagada empieza al aprobar el comprobante y toma la duración de su plan mensual/anual.
 
 ### Acceso y rutas
 
