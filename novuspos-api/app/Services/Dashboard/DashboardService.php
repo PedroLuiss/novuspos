@@ -27,9 +27,11 @@ class DashboardService
         $backup = $this->backupRepository->latestForUser($user->id);
 
         $status = $subscription->status;
-        if ($status === 'active' && $subscription->renews_at?->isPast()) {
+        if ($status === 'active' && $this->subscriptionService->isExpired($subscription)) {
             $status = 'inactive';
         }
+        $isTrial = $this->subscriptionService->isTrial($user, $subscription);
+        $hasApprovedPayment = $this->subscriptionService->hasApprovedPayment($user);
 
         $seed = "{$subscription->id}-{$subscription->started_at?->toDateString()}";
         $hash = strtoupper(substr(hash('crc32b', $seed), 0, 8));
@@ -39,7 +41,9 @@ class DashboardService
 
         return [
             'organizationName' => $user->organization_name ?? $user->name,
-            'planName' => $plan?->name ?? 'NovusPOS Mensual',
+            'planName' => $isTrial
+                ? 'Plan de prueba'
+                : ($hasApprovedPayment ? ($plan?->name ?? 'NovusPOS Mensual') : 'Sin plan'),
             'subscriptionStatus' => $status === 'expired' ? 'inactive' : $status,
             'dueAt' => $subscription->renews_at?->toDateString(),
             'activationKey' => $activationKey,

@@ -45,29 +45,35 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
           <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">Plan Actual</span>
-          <span className="text-base font-bold text-on-surface mt-1">{plan.name}</span>
-          <span className="text-xs text-on-surface-variant mt-0.5">{plan.description}</span>
+          <span className="text-base font-bold text-on-surface mt-1">{isTrial ? 'Plan de prueba' : plan.name}</span>
+          <span className="text-xs text-on-surface-variant mt-0.5">
+            {isTrial ? 'Acceso temporal gratuito para conocer NovusPOS.' : plan.description}
+          </span>
         </div>
         <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
           <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
-            {plan.interval === 'year' ? 'Tarifa Anual' : 'Tarifa Mensual'}
+            {isTrial ? 'Costo durante la prueba' : plan.interval === 'year' ? 'Tarifa Anual' : 'Tarifa Mensual'}
           </span>
           <div className="flex items-baseline gap-1 mt-1">
             <span className="text-xl font-bold text-on-surface font-mono">
-              {formatMoney(
-                subscription.status === 'active' && subscription.amount ? subscription.amount : plan.price,
-                subscription.status === 'active' && subscription.currency ? subscription.currency : plan.currency,
-              )}
+              {isTrial
+                ? 'Gratis'
+                : formatMoney(
+                    subscription.status === 'active' && subscription.amount ? subscription.amount : plan.price,
+                    subscription.status === 'active' && subscription.currency ? subscription.currency : plan.currency,
+                  )}
             </span>
             <span className="text-xs text-on-surface-variant">
-              / {plan.interval === 'year' ? 'año' : 'mes'}
+              {isTrial ? 'por tiempo limitado' : `/ ${plan.interval === 'year' ? 'año' : 'mes'}`}
             </span>
           </div>
-          <span className="text-xs text-on-surface-variant mt-0.5">Acceso completo para tu comercio</span>
+          <span className="text-xs text-on-surface-variant mt-0.5">
+            {isTrial ? 'Elige una suscripción antes de que finalice.' : 'Acceso completo para tu comercio'}
+          </span>
         </div>
         <div className="flex flex-col p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
           <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
-            {pending ? 'Fecha de Pago Reportado' : 'Próxima Renovación'}
+            {pending ? 'Fecha de Pago Reportado' : isTrial ? 'Fin de la prueba' : 'Próxima Renovación'}
           </span>
           <span className="text-base font-bold text-on-surface font-mono mt-1">
             {formatDate(pending ? subscription.startedAt : subscription.renewsAt)}
@@ -123,11 +129,11 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
               : 'bg-surface-container text-outline cursor-not-allowed border border-outline-variant/40'
           }`}
         >
-          <MS name={canPay ? 'payments' : 'lock'} className="text-[18px]" />
+        <MS name={canPay ? (isTrial ? 'arrow_downward' : 'payments') : 'lock'} className="text-[18px]" />
           <span>
             {canPay
               ? isTrial
-                ? 'Elegir y pagar plan'
+              ? 'Ver planes disponibles'
                 : 'Reportar pago'
               : pending
                 ? 'Pago en revisión'

@@ -72,6 +72,10 @@ class SubscriptionPlanSelectionTest extends TestCase
 
         $this->assertSame('expired', $subscription->status);
         Sanctum::actingAs($user);
+        $this->getJson('/api/v1/billing/subscription')
+            ->assertOk()
+            ->assertJsonPath('subscription.status', 'expired')
+            ->assertJsonPath('subscription.isTrial', false);
         $this->getJson('/api/v1/panel/overview')->assertOk()->assertJsonPath('activationKey', null);
 
         $payment = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscription->id, 'novus-anual', '100008'))
@@ -99,11 +103,14 @@ class SubscriptionPlanSelectionTest extends TestCase
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
-
         $overview = $this->getJson('/api/v1/billing/subscription')->assertOk();
 
-        $overview->assertJsonPath('subscription.isTrial', true)
+        $overview->assertJsonPath('subscription.status', 'active')
+            ->assertJsonPath('subscription.isTrial', true)
             ->assertJsonPath('subscription.planId', 'novus-mensual');
+        $this->getJson('/api/v1/panel/overview')
+            ->assertOk()
+            ->assertJsonPath('planName', 'Plan de prueba');
 
         $response = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($overview->json('subscription.id'), 'novus-anual', '100001'));
 
@@ -126,9 +133,40 @@ class SubscriptionPlanSelectionTest extends TestCase
         $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscriptionId, 'novus-anual', '100002'))
             ->assertCreated();
 
+        $this->getJson('/api/v1/billing/subscription')
+            ->assertOk()
+            ->assertJsonPath('subscription.status', 'pending_review')
+            ->assertJsonPath('subscription.isTrial', false);
+
         $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscriptionId, 'novus-mensual', '100003'))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['planId']);
+    }
+
+    public function test_active_subscription_with_past_due_date_is_reported_as_expired_and_unpaid(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $user = User::factory()->create();
+        Subscription::query()->create([
+            'user_id' => $user->id,
+            'plan_slug' => 'novus-mensual',
+            'status' => 'active',
+            'started_at' => now()->subMonth()->toDateString(),
+            'renews_at' => now()->subDay()->toDateString(),
+            'amount' => 4.99,
+            'currency' => 'USD',
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/billing/subscription')
+            ->assertOk()
+            ->assertJsonPath('subscription.status', 'expired')
+            ->assertJsonPath('subscription.isTrial', false);
+        $this->getJson('/api/v1/panel/overview')
+            ->assertOk()
+            ->assertJsonPath('subscriptionStatus', 'inactive')
+            ->assertJsonPath('planName', 'Sin plan')
+            ->assertJsonPath('activationKey', null);
     }
 
     public function test_user_cannot_review_their_own_payment(): void

@@ -19,6 +19,7 @@ const STATUS_STYLE: Record<DashboardSubscriptionStatus, string> = {
 export function AccessCard({ summary }: Props) {
   const [copied, setCopied] = useState(false)
   const unpaid = summary.subscriptionStatus === 'inactive' && isOverdue(summary.dueAt)
+  const needsSubscription = summary.planName === 'Sin plan' && summary.subscriptionStatus !== 'pending_review'
 
   const copyKey = async () => {
     if (!summary.activationKey) return
@@ -100,7 +101,9 @@ export function AccessCard({ summary }: Props) {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-outline-variant/40">
         <p className="text-xs text-on-surface-variant">
-          {unpaid
+          {needsSubscription
+            ? 'Aún no tienes un plan activo. Elige una suscripción para habilitar la licencia de tu comercio.'
+            : unpaid
             ? 'Tu suscripción se encuentra pausada por falta de pago. Registra tu pago para reactivar de inmediato tu clave.'
             : summary.subscriptionStatus === 'pending_review'
               ? 'Estamos revisando el comprobante de tu último pago. Tu clave se reactivará en cuanto sea aprobado.'
@@ -112,7 +115,7 @@ export function AccessCard({ summary }: Props) {
             className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
           >
             <MS name="payments" className="text-[18px]" />
-            <span>Pagar Suscripción</span>
+            <span>{needsSubscription ? 'Elegir un plan' : 'Pagar Suscripción'}</span>
           </a>
         )}
       </div>

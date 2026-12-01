@@ -10,6 +10,7 @@ interface Props {
   isTrial: boolean
   isExpired: boolean
   isPendingReview: boolean
+  needsSubscription: boolean
   renewsAt: string
   isLoading?: boolean
   onSelect: (plan: Plan) => void
@@ -23,12 +24,15 @@ export function PlanCatalog({
   isTrial,
   isExpired,
   isPendingReview,
+  needsSubscription,
   renewsAt,
   isLoading = false,
   onSelect,
 }: Props) {
   const notice = isPendingReview
     ? 'Tu pago está en revisión por el equipo administrativo. En cuanto se confirme la transferencia, tu plan quedará totalmente activado.'
+    : needsSubscription
+      ? 'Elige un plan para habilitar tu licencia. Podrás completar el pago de forma segura desde este portal.'
     : isTrial
       ? `Tu periodo de prueba está activo hasta el ${formatDate(renewsAt)}. Puedes contratar tu plan preferido antes de esa fecha.`
       : canSwitch
@@ -37,6 +41,8 @@ export function PlanCatalog({
 
   const noticeTone = isPendingReview
     ? 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200/90 dark:border-amber-800/60 text-amber-900 dark:text-amber-100'
+    : needsSubscription
+      ? 'bg-sky-50/90 dark:bg-sky-950/30 border-sky-200/90 dark:border-sky-800/60 text-sky-900 dark:text-sky-100'
     : isExpired
       ? 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-200/90 dark:border-rose-800/60 text-rose-900 dark:text-rose-100'
       : isTrial
@@ -45,6 +51,8 @@ export function PlanCatalog({
 
   const noticeIcon = isPendingReview
     ? 'pending_actions'
+    : needsSubscription
+      ? 'payments'
     : isExpired
       ? 'warning'
       : isTrial
@@ -53,6 +61,8 @@ export function PlanCatalog({
 
   const noticeIconColor = isPendingReview
     ? 'text-amber-600 dark:text-amber-400'
+    : needsSubscription
+      ? 'text-sky-600 dark:text-sky-400'
     : isExpired
       ? 'text-rose-600 dark:text-rose-400'
       : isTrial
@@ -60,7 +70,7 @@ export function PlanCatalog({
         : 'text-sky-600 dark:text-sky-400'
 
   return (
-    <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/50 p-6 sm:p-7 shadow-sm flex flex-col gap-5">
+    <div id="subscription-plan-catalog" className="scroll-mt-24 rounded-2xl bg-surface-container-lowest border border-outline-variant/50 p-6 sm:p-7 shadow-sm flex flex-col gap-5">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <MS name="tune" className="text-[22px]" />

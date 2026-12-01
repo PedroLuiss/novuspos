@@ -251,6 +251,8 @@ src/
 
 En **Panel maestro → Usuarios**, la columna **Plan Contratado** muestra `Plan de prueba` para una suscripción activa con vencimiento vigente y sin pagos aprobados. Si la prueba no está activa y no hay pagos aprobados, muestra `Sin plan`; las suscripciones con pagos aprobados mantienen el nombre del plan contratado.
 
+En **Panel del cliente → Suscripción y pagos**, Laravel envía el estado efectivo vencido aunque el registro aún conserve `active`, y solo marca `isTrial` para una prueba vigente sin pago aprobado. La tarjeta de estado identifica `Plan de prueba` sin mostrar una tarifa como si se estuviera cobrando; cuando no existe prueba activa, pago aprobado ni pago en revisión, se oculta la tarjeta y se invita a elegir un plan. La portada también identifica `Plan de prueba` o `Sin plan` en lugar del plan mensual de referencia.
+
 ---
 
 ## 7. Verificación obligatoria

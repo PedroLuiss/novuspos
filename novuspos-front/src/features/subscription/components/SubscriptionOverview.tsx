@@ -19,11 +19,17 @@ export function SubscriptionOverview() {
   const [isPayOpen, setIsPayOpen] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null)
 
-  const currentPlanId = overview ? selectedPlanId(overview.subscription, overview.payments) : ''
   const canSwitch = overview ? canSwitchPlan(overview.subscription) : false
   const isTrial = overview ? isTrialSubscription(overview.subscription) : false
   const isExpired = overview ? isSubscriptionExpired(overview.subscription) : false
   const isPendingReview = overview?.subscription.status === 'pending_review'
+  const hasApprovedPayment = overview?.payments.some((payment) => payment.status === 'approved') ?? false
+  const needsSubscription = Boolean(overview && !isTrial && !isPendingReview && !hasApprovedPayment)
+  const currentPlanId = overview
+    ? needsSubscription
+      ? ''
+      : selectedPlanId(overview.subscription, overview.payments)
+    : ''
 
   const openPayment = (plan: Plan) => {
     if (!overview || !canSwitch) return
@@ -33,6 +39,13 @@ export function SubscriptionOverview() {
   const closePayment = () => {
     setIsPayOpen(false)
     setSelectedPlan(null)
+  }
+  const handleSubscriptionAction = () => {
+    if (isTrial) {
+      document.getElementById('subscription-plan-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    if (plan) openPayment(plan)
   }
 
   if (isLoading && !overview) {
@@ -96,13 +109,36 @@ export function SubscriptionOverview() {
         </div>
       )}
 
-      {plan && (
+      {needsSubscription && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5 sm:p-6 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MS name="workspace_premium" className="text-[22px]" />
+            </div>
+            <div>
+              <h2 className="font-bold text-on-surface">Activa NovusPOS para tu negocio</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-on-surface-variant">
+                Aún no tienes una suscripción activa. Elige el plan que mejor se adapte a tu comercio para habilitar tu licencia y operar sin interrupciones.
+              </p>
+            </div>
+          </div>
+          <a
+            href="#subscription-plan-catalog"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-primary/90"
+          >
+            <MS name="payments" className="text-[18px]" />
+            <span>Ver planes disponibles</span>
+          </a>
+        </div>
+      )}
+
+      {plan && !needsSubscription && (
         <SubscriptionCard
           subscription={overview.subscription}
           plan={plan}
           isTrial={isTrial}
           canPay={canSwitch}
-          onPay={() => openPayment(plan)}
+          onPay={handleSubscriptionAction}
         />
       )}
 
@@ -113,6 +149,7 @@ export function SubscriptionOverview() {
         isTrial={isTrial}
         isExpired={isExpired}
         isPendingReview={isPendingReview}
+        needsSubscription={needsSubscription}
         renewsAt={overview.subscription.renewsAt}
         isLoading={isLoading && overview.plans.length === 0}
         onSelect={openPayment}

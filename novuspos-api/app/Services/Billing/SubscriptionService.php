@@ -33,7 +33,7 @@ class SubscriptionService
 
         return [
             'plans' => $this->planService->listActive(),
-            'subscription' => $this->subscriptionToArray($subscription),
+            'subscription' => $this->subscriptionToArray($user, $subscription),
             'payments' => $this->paymentRepository->listForUser($user->id)
                 ->map(fn (Payment $payment): array => $this->paymentToArray($payment))
                 ->values()
@@ -152,42 +152,51 @@ class SubscriptionService
         ]);
     }
 
-    private function isExpired(Subscription $subscription): bool
+    public function isExpired(Subscription $subscription): bool
     {
         if (in_array($subscription->status, ['expired', 'cancelled'], true)) {
             return true;
         }
 
-        return $subscription->renews_at !== null && $subscription->renews_at->isPast();
+        return $subscription->renews_at !== null
+            && $subscription->renews_at->toDateString() < now()->toDateString();
     }
 
     /** Prueba gratuita: aún no hay ningún pago aprobado para este usuario. */
-    private function isTrial(User $user, Subscription $subscription): bool
+    public function isTrial(User $user, Subscription $subscription): bool
     {
-        if ($this->isExpired($subscription)) {
+        if ($subscription->status !== 'active' || $this->isExpired($subscription)) {
             return false;
         }
 
-        return ! $this->paymentRepository->listForUser($user->id)
+        return ! $this->hasApprovedPayment($user);
+    }
+
+    public function hasApprovedPayment(User $user): bool
+    {
+        return $this->paymentRepository->listForUser($user->id)
             ->contains(fn (Payment $payment): bool => $payment->status === 'approved');
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function subscriptionToArray(Subscription $subscription): array
+    private function subscriptionToArray(User $user, Subscription $subscription): array
     {
+        $status = $subscription->status;
+        if ($status === 'active' && $this->isExpired($subscription)) {
+            $status = 'expired';
+        }
+
         return [
             'id' => (string) $subscription->id,
             'planId' => $subscription->plan_slug,
-            'status' => $subscription->status,
+            'status' => $status,
             'startedAt' => $subscription->started_at?->toDateString(),
             'renewsAt' => $subscription->renews_at?->toDateString(),
             'amount' => (float) $subscription->amount,
             'currency' => $subscription->currency,
-            'isTrial' => ! $this->isExpired($subscription)
-                && ! $this->paymentRepository->listForUser((int) $subscription->user_id)
-                    ->contains(fn (Payment $payment): bool => $payment->status === 'approved'),
+            'isTrial' => $this->isTrial($user, $subscription),
         ];
     }
 
