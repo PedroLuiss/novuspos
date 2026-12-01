@@ -20,8 +20,6 @@ import type {
   BusinessConfigInput,
   TestSmtpInput,
   SendInvoiceEmailInput,
-  ScaleConfigInput,
-  BaudRate,
   CustomerInput,
   CustomerUpdateInput,
   CustomerFilter,
@@ -233,17 +231,6 @@ const api: NovusApi = {
     testSmtp: (input: TestSmtpInput) => ipcRenderer.invoke(IPC_CHANNELS.settings.testSmtp, input),
     sendInvoiceEmail: (input: SendInvoiceEmailInput) =>
       ipcRenderer.invoke(IPC_CHANNELS.settings.sendInvoiceEmail, input)
-  },
-  hardware: {
-    listPorts: () => ipcRenderer.invoke(IPC_CHANNELS.hardware.listPorts),
-    openPort: (comPort: string, baudRate: BaudRate) =>
-      ipcRenderer.invoke(IPC_CHANNELS.hardware.openPort, comPort, baudRate),
-    closePort: () => ipcRenderer.invoke(IPC_CHANNELS.hardware.closePort),
-    readWeight: () => ipcRenderer.invoke(IPC_CHANNELS.hardware.readWeight),
-    isConnected: () => ipcRenderer.invoke(IPC_CHANNELS.hardware.isConnected),
-    saveScaleConfig: (input: ScaleConfigInput) =>
-      ipcRenderer.invoke(IPC_CHANNELS.hardware.saveScaleConfig, input),
-    getScaleConfig: () => ipcRenderer.invoke(IPC_CHANNELS.hardware.getScaleConfig)
   },
   customers: {
     list: (filter?: CustomerFilter) => ipcRenderer.invoke(IPC_CHANNELS.customers.list, filter),

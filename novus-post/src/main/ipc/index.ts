@@ -24,10 +24,8 @@ import { SqliteCurrencyConversionRepository } from '../adapters/persistence/sqli
 import { SqliteCashRepository } from '../adapters/persistence/sqlite/cash.sqlite'
 import { SqliteReportsRepository } from '../adapters/persistence/sqlite/reports.sqlite'
 import { SqliteDatabaseMaintenanceRepository } from '../adapters/persistence/sqlite/database-maintenance.sqlite'
-import { SqliteScaleRepository } from '../adapters/hardware/scale.sqlite'
 import { ScryptPasswordHasher } from '../adapters/security/scrypt-password-hasher'
 import { SqliteTransactionRunner } from '../adapters/persistence/sqlite/transaction.sqlite'
-import { SerialScaleAdapter } from '../adapters/hardware/scale.serial'
 import { BarcodeLabelPrinter } from '../adapters/hardware/barcode-label-printer'
 import { LaravelAuthAdapter } from '../adapters/remote/laravel-auth.adapter'
 import { BcvExchangeRateAdapter } from '../adapters/remote/bcv-exchange-rate.adapter'
@@ -49,7 +47,6 @@ import { CategoryService } from '../domain/categories/category.service'
 import { AuthService } from '../domain/auth/auth.service'
 import { UserService } from '../domain/users/user.service'
 import { SettingsService } from '../domain/settings/settings.service'
-import { ScaleService } from '../domain/hardware/scale.service'
 import { CustomerService } from '../domain/customers/customer.service'
 import { SalesService } from '../domain/sales/sales.service'
 import { ExchangeRateService } from '../domain/exchange-rate/exchange-rate.service'
@@ -72,7 +69,6 @@ import { registerCategoryIpc } from './categories.ipc'
 import { registerAuthIpc } from './auth.ipc'
 import { registerUsersIpc } from './users.ipc'
 import { registerSettingsIpc } from './settings.ipc'
-import { registerHardwareIpc } from './hardware.ipc'
 import { registerCustomerIpc } from './customers.ipc'
 import { registerSalesIpc } from './sales.ipc'
 import { registerExchangeRateIpc } from './exchange-rate.ipc'
@@ -135,7 +131,6 @@ export function registerIpcHandlers(): void {
   const categoryRepository = new SqliteCategoryRepository(db)
   const userRepository = new SqliteUserRepository(db)
   const settingsRepository = new SqliteSettingsRepository(db)
-  const scaleRepository = new SqliteScaleRepository(db)
   const cashRepository = new SqliteCashRepository(db)
   const reportsRepository = new SqliteReportsRepository(db)
   const transactionRunner = new SqliteTransactionRunner(db)
@@ -203,7 +198,6 @@ export function registerIpcHandlers(): void {
     transactionRunner,
     mailerAdapter
   )
-  const scaleService = new ScaleService(scaleRepository, authService)
   const customerRepository = new SqliteCustomerRepository(db)
   const customerService = new CustomerService(
     customerRepository,
@@ -275,9 +269,6 @@ export function registerIpcHandlers(): void {
     databaseMaintenanceService.setDownloadToken(activeAccount.token)
   }
 
-  // Conectar el adaptador serial al servicio de dominio
-  const serialAdapter = new SerialScaleAdapter()
-  scaleService.setHardwarePort(serialAdapter)
   const barcodeLabelPrinter = new BarcodeLabelPrinter()
 
   registerProductIpc(productService)
@@ -294,7 +285,6 @@ export function registerIpcHandlers(): void {
   registerAuthIpc(authService)
   registerUsersIpc(userService)
   registerSettingsIpc(settingsService)
-  registerHardwareIpc(scaleService)
   registerCustomerIpc(customerService)
   registerSalesIpc(salesService)
   registerExchangeRateIpc(exchangeRateService)

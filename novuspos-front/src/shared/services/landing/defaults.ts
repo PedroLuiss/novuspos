@@ -90,11 +90,11 @@ const defaultFeatures: LandingFeature[] = [
     badge: '💰 Cuadratura clara en cada turno',
   },
   {
-    id: 'basculas',
-    title: 'Básculas conectadas',
+    id: 'venta-por-peso',
+    title: 'Venta por peso',
     description:
-      'Toma el peso directamente en la venta, sin digitar los gramos. Compatible con básculas Torrey, Rhino y Dibal; la conexión se configura una sola vez y queda lista para cada venta por kilo.',
-    badge: '⚖ Peso automático para ventas por kilo',
+      'Ingresa manualmente la cantidad al vender por kilo o litro. El sistema admite fracciones para que cobres cada producto con precisión.',
+    badge: '✍ Cantidades fraccionarias en la venta',
   },
   {
     id: 'creditos',
@@ -117,9 +117,9 @@ const defaultComparisonRows: LandingComparisonRow[] = [
     web: '× Depende de la velocidad de la red',
   },
   {
-    capacity: 'Básculas conectadas',
-    novuspos: '✓ Toma el peso de tu báscula sin digitarlo',
-    web: '× Requiere equipos adicionales o no es compatible',
+    capacity: 'Venta por peso',
+    novuspos: '✓ Ingresa manualmente cantidades fraccionarias',
+    web: 'Depende de las funciones de cada sistema',
   },
   {
     capacity: 'Tickets y documentos de venta',
@@ -206,10 +206,10 @@ const defaultFaqs: LandingFaq[] = [
       'Sí. Ventas, cobros y ajustes quedan registrados al momento y siguen disponibles cuando vuelves a abrir el programa. Puedes cobrar, consultar tu inventario y hacer tu corte sin depender de la conexión. Solo el acceso inicial, la recuperación de clave y las tasas de cambio necesitan internet.',
   },
   {
-    id: 'bascula-tickets',
-    question: '¿Puedo conectar mi báscula y tener mis tickets listos?',
+    id: 'venta-por-peso',
+    question: '¿Puedo vender productos por peso?',
     answer:
-      'Sí. Puedes tomar el peso de básculas Torrey, Rhino y Dibal directamente en la venta, y descargar tus tickets en 80 mm, 58 mm o tamaño carta. Todo se configura desde la propia aplicación.',
+      'Sí. Al agregar el producto, escribe la cantidad en el carrito. Se admiten fracciones para artículos vendidos por kilo o litro, y puedes descargar el ticket en 80 mm, 58 mm o tamaño carta.',
   },
   {
     id: 'requisitos',
@@ -222,7 +222,7 @@ const defaultFaqs: LandingFaq[] = [
 const defaultScreenshots: LandingScreenshot[] = [
   {
     src: '/imagen/novusposventa.png',
-    alt: 'Terminal de ventas NovusPOS Desktop: catálogo, carrito, báscula conectada y cobro rápido',
+    alt: 'Terminal de ventas NovusPOS Desktop: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
     fit: 'contain',
   },
   {
@@ -280,7 +280,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       sloganLabel: 'Lema oficial:',
       slogan: 'NovusPOS — Diseñado para crecer contigo',
       description:
-        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.',
+        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.',
       primaryCta: 'Descargar para Windows',
       primaryCtaNote: 'Planes mensuales y anuales disponibles',
       secondaryCta: 'Ver capturas del sistema',
@@ -331,7 +331,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       benefits: [
         { strong: 'Instalación completa', rest: ' en tu computadora, lista para trabajar desde el primer día.' },
         { strong: 'Catálogo y ventas', rest: ' sin costos por volumen ni comisiones sobre tus ventas.' },
-        { strong: 'Básculas conectadas', rest: ' y tickets en 80/58 mm listos para imprimir o descargar.' },
+        { strong: 'Venta por peso', rest: ' con cantidades fraccionarias ingresadas manualmente.' },
         { strong: 'Cierre de caja, control de efectivo', rest: ' e historial completo de movimientos.' },
         { strong: 'Soporte desde la propia aplicación', rest: ', sin salir del programa.' },
         { strong: 'Respaldos de tu información', rest: ' y restauración cuando lo necesites.' },
@@ -361,7 +361,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       status: 'Tu negocio, siempre disponible',
       currency: 'Moneda: USD ($4.99/mes)',
       columns: [
-        { title: 'Producto', links: ['Punto de Venta', 'Básculas y periféricos', 'Cobro rápido', 'Planes y precios'] },
+        { title: 'Producto', links: ['Punto de Venta', 'Venta por peso', 'Cobro rápido', 'Planes y precios'] },
         { title: 'Ayuda', links: ['Guía de uso', 'Centro de ayuda', 'Novedades', 'Preguntas frecuentes'] },
         { title: 'Legal', links: ['Política de Privacidad', 'Términos del Servicio', 'Licencia de uso', 'Protección de datos'] },
       ],

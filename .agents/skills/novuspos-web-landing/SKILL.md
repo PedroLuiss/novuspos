@@ -19,7 +19,7 @@ Complementa a `novuspos-guide`. Aplica al repositorio **`novuspos-front/`** (sit
 >
 > ⚠️ **Excepción 5 (hero y footer):** `HeroHeader` y `Footer` también se auditaron; se eliminaron "100% sin internet", ESC/POS, la latencia en milisegundos y "ultra-alto rendimiento". Ver §13.
 >
-> ⚠️ **Excepción 6 (tono comercial positivo):** todo el copy se reescribió para que hable de beneficios comprensibles para quien va a usar el sistema. No reintroducir detalles internos (SQLite, WAL, transacciones, `append-only`, `soft delete`, `SHA-256`, RS-232, COM/baudios) ni frases restrictivas ("pendiente de validación", "aún no integrados", "no hay cifras oficiales"). Ver §14.
+> ⚠️ **Excepción 6 (tono comercial positivo):** todo el copy se reescribió para que hable de beneficios comprensibles para quien va a usar el sistema. No reintroducir detalles internos (SQLite, WAL, transacciones, `append-only`, `soft delete`, `SHA-256`, puertos ni controladores) ni frases restrictivas ("pendiente de validación", "aún no integrados", "no hay cifras oficiales"). Ver §14.
 >
 > ⚠️ **Excepción 7 (sección de productos):** se añadió `ProductCatalog` (`#productos`) entre `KeyFeatures` y la comparativa. No está en el HTML de Stitch; sale del módulo real `inventory` de `novus-post`. Ver §15.
 >
@@ -263,7 +263,7 @@ El ancla `#interfaz-en-vivo` se conserva en el contenedor del carrusel, ahora ub
 | EAN-13/Code128, etiquetas DPI | 7 simbologías (EAN-13/8, UPC-A, ITF-14, Code128, Code39, OTRO) y mm | 03 §1, §4.8 |
 | "Segundo a segundo", exportación Excel | Fecha/hora exacta, append-only, XLSX y PDF de todos los filtrados | 04 §1, §5 |
 | `Fondo + Ventas + Abonos - Gastos`, "cierre ciego" | `Fondo + Ventas + Abonos + Ingresos manuales - Gastos - Devoluciones en efectivo`; sobrante/faltante en vivo; tarjeta y crédito excluidos | 05 § "Reglas operativas" |
-| "Probada con CAS", "COM1-COM8", "COM/USB" | Torrey, Rhino y Dibal; puerto COM + baudios persistidos; validación física pendiente | 08 §1 |
+| Cantidad de productos por peso | Se ingresa manualmente en el carrito y admite fracciones para kg/litro | 02 §1 |
 | "compras fadas", recibo de abono impreso | "compras fiadas"; abono a deudas más antiguas con impacto en gaveta (ESC/POS no conectado) | 06 §1/§6, 08 §1 |
 | "hasta 500,000 transacciones mensuales" | "alto volumen transaccional" | — |
 
@@ -283,7 +283,7 @@ El ancla `#interfaz-en-vivo` se conserva en el contenedor del carrusel, ahora ub
 | "~0.5 a 1.2 ms" / "300–2500 ms" | "✓ Búsqueda local paginada en SQLite (50 por página), sin viaje de red" | 02 §1, §5.14 |
 | "Conexión directa a puertos COM nativos" | "✓ Lectura serial con puerto COM y baudios configurables (Torrey, Rhino, Dibal)" | 08 §1 |
 | "✓ ESC/POS directo al puerto RAW sin diálogo de Windows" | "✓ PDF vectorial nativo 80mm/58mm/Carta con descarga directa" | 02 §1, 08 §1/§6 |
-| FAQ: "cualquier impresora ESC/POS vía USB/Serial/Red", CAS, BAR-9 | PDF vectorial + diálogo nativo para etiquetas (no ESC/POS/ZPL); Torrey/Rhino/Dibal por RS-232, validación física pendiente | 08 §1/§6 |
+| FAQ: "cualquier impresora ESC/POS vía USB/Serial/Red", CAS, BAR-9 | PDF vectorial + diálogo nativo para etiquetas; captura manual de cantidades fraccionarias para productos por peso | 08 §1/§6, 02 §1 |
 | FAQ: Windows 10/11, i3, 4 GB RAM, 250 MB, VFD | Electron, Fluent/WinUI 3, SQLite local y ventana mínima 960×600; sin cifras oficiales de CPU/RAM/disco | 00 §1/§3.7 |
 | FAQ: "escribe de manera atómica e **instantánea** ... si se corta la energía ningún registro queda a medias" | "se confirma en una transacción atómica y queda persistido en el disco local"; sin garantía de durabilidad ante corte de luz | 00 §1, 02 §113 |
 | FAQ: "**sin dependencia de un servidor** en la fase monopuesto" | "cobro, inventario y caja operan sin servidor; primer ingreso, OTP, reportes y tasas BCV sí requieren conexión" | 01 §1/§4, 00 §3.7, 02 §4 |
@@ -303,7 +303,7 @@ La fila de precio muestra las dos opciones comerciales ($4.99/mes o $59.99/año,
 | "Para Windows 11 / 10 x64" | "Para Windows 10 o Windows 11" (Windows 10 reincorporado en §14.1: Electron 39 lo admite) | `novus-post/package.json`, `electron-builder.yml` |
 | "SQLite integrada de ultra-alto rendimiento" | "SQLite integrada y operación offline-first" | 00 §1 |
 | "Productos y transacciones ilimitadas sin ralentización" | "Catálogo y transacciones sin costos por volumen ni comisiones" | — (claims de precio, no de rendimiento) |
-| "Impresoras térmicas ESC/POS de 58/80mm y cajón de dinero" | "Básculas RS-232 (Torrey, Rhino, Dibal) y tickets PDF 80/58mm; ESC/POS y gaveta aún no integrados" | 08 §1/§6, 02 §4 |
+| "Impresoras térmicas ESC/POS de 58/80mm y cajón de dinero" | "Cantidades fraccionarias ingresadas manualmente y tickets PDF 80/58mm" | 08 §1/§6, 02 §1 |
 | "Corte Z, control de caja y Kardex inmutable" | Sin cambios | 04, 05 |
 | "Actualizaciones continuas v2.x y soporte prioritario por WhatsApp y Ticket" | "Soporte por ticket desde la app (requiere internet)" | 00 §3.7, 08 §1 |
 | "Copias de seguridad automáticas a memorias USB o carpetas compartidas" | "Respaldo verificado con SHA-256 en la carpeta de datos de la app, con restauración y copia preventiva" | 08 §1/§6 |
@@ -323,7 +323,7 @@ La fila de precio muestra las dos opciones comerciales ($4.99/mes o $59.99/año,
 | H1 "más rápido ... sin ataduras a la nube" | "rápido, confiable y con núcleo offline-first" (sin superlativo ni absoluto) | — |
 | "Procesa transacciones en milisegundos ... Opera 100% sin conexión" | "Cobro, inventario y caja sobre SQLite local con transacciones atómicas. El núcleo opera sin internet; el primer ingreso, la recuperación OTP, los reportes y las tasas BCV sí lo requieren" | 00 §1, 01 §1/§4, 02 §4 |
 | "Imprime tickets térmicos ESC/POS de 80mm" | "Tickets PDF 80/58mm" (ESC/POS no integrado) | 08 §1/§6, 02 §4 |
-| "Básculas RS-232" (sin matiz) | "Torrey, Rhino y Dibal, pendiente de validación física" | 08 §1/§6 |
+| Venta de productos por peso | "Ingresa manualmente cantidades fraccionarias para productos por kilo o litro" | 02 §1 |
 | CTA "Ver Demostración" | "Ver capturas del sistema" (el ancla es un carrusel de capturas, no una demo) | §9 |
 | Footer: "offline-first de ultra-alto rendimiento" | "offline-first con SQLite local" | 00 §1 |
 
@@ -338,11 +338,11 @@ El criterio actual de **toda la landing** es explicar *qué puede hacer el negoc
 | Concepto | Texto que NO se debe usar | Texto vigente |
 | :--- | :--- | :--- |
 | Datos sin internet | "SQLite nativo en modo WAL", "transacción atómica persistida", "se guarda en el ordenado" | "Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión" |
-| Básculas | "pendiente de validación física", "puerto COM y baudios persistidos" | "Toma el peso directamente en la venta, sin digitar los gramos. Compatible con Torrey, Rhino y Dibal" |
+| Venta por peso | No anunciar captura automática | "Ingresa manualmente la cantidad al vender por kilo o litro; se admiten fracciones" |
 | Impresión | "aún no están integrados", "no ESC/POS ni ZPL" | "Tickets en 80 mm, 58 mm o carta, listos para descargar" |
 | Requisitos | "No hay cifras oficiales de CPU, RAM o espacio en disco" | "NovusPOS funciona en Windows 10 y Windows 11 (en computadoras de 64 bits), así que no necesitas la versión más reciente para empezar" |
 | Seguridad | "Respaldo verificado con SHA-256 en la carpeta de datos" | "Respaldos de tu información y restauración cuando lo necesites" |
-| Footer | "Servidores Cloud Sincronizados", "Certificación Fiscal", "Drivers OPOS", "arquitectura Windows x64", "Mesa de Ayuda 24/7" | "Tu negocio, siempre disponible", "Protección de datos", "Centro de ayuda", "Básculas y periféricos" |
+| Footer | "Servidores Cloud Sincronizados", "Certificación Fiscal", "Drivers OPOS", "arquitectura Windows x64", "Mesa de Ayuda 24/7" | "Tu negocio, siempre disponible", "Protección de datos", "Centro de ayuda" |
 
 Titulares vigentes: hero `rápido, confiable y siempre disponible`; características `PENSADO PARA TU DÍA A DÍA` / `Todo para vender, controlar tu inventario y cerrar el día con confianza`; comparativa `NOVUSPOS FRENTE A UN POS EN NUBE` / `¿Por qué elegir NovusPOS para tu negocio?`. Los atajos `'Modal de pago'` y `'1-Click ticket directo'` pasaron a `'Ventana de cobro'` y `'Cobro en un clic'`.
 
@@ -400,7 +400,7 @@ Pantalla de Stitch: `projects/14269822984035378146/screens/b7520097c4d14ab9913cf
 | `VERSIÓN 2025.2 READY · DESKTOP + NUBE` | `LISTO PARA WINDOWS · TRABAJA SIN INTERNET` |
 | `+40% Velocidad`, `1.8 seg`, `100% Uptime` | `Sin depender de internet`, `Al instante`, `Siempre listo` |
 | Testimonial inventado (40% menos filas, 5 min, nunca se traba) | Tarjeta "Prueba sin riesgo" con datos reales de la prueba |
-| "Compatibilidad nativa con impresoras térmicas", "Cancela en un clic", "migración sin cargo" | Básculas y tickets listos; sin tarjeta y sin comisiones; soporte desde la app |
+| "Compatibilidad nativa con impresoras térmicas", "Cancela en un clic", "migración sin cargo" | Cantidades por peso ingresadas manualmente y tickets disponibles; sin tarjeta y sin comisiones; soporte desde la app |
 | `Seguridad Bancaria TLS 1.3`, `Cifrado SSL 256-bit` | `Tu información se queda en tu equipo`, `Tus datos protegidos` |
 | `Compatible con Tickets ESC/POS`, `Sincronización en la Nube` | `Tickets listos para imprimir`, `Respaldos de tu información` |
 | Botones Google Workspace / Microsoft 365 | `Descargar para Windows` y `Ver capturas del sistema` |
@@ -546,7 +546,7 @@ En `AUTH_ENDPOINTS` (`shared/services/endpoints.ts`):
 
 Se conservan clases y composición de Stitch, pero se sustituyen los textos falsos/técnicos: `TERMINAL AUTORIZADA • CLOUD GATEWAY` → `ACCESO SEGURO A TU CUENTA`; `Cifrado TLS 1.3 • Certificación PCI-DSS Compliant` → `Tus datos están protegidos`; `cifrado AES-256 de extremo a extremo` → `Tus credenciales se guardan de forma segura`; `Validando terminal…` → `Enviando enlace…`; `credencial de terminal` se elimina. Los enlaces de asistencia y legales llevan a `/` porque no hay páginas dedicadas.
 
-**Tipo de Comercio (pedido explícito):** `businessSectors` en `auth-data.ts` enumera 14 perfiles de pymes venezolanas que el escritorio atiende realmente: Abarrotes y Minisúper, Bodega / Tienda de Barrio, Supermercado / Almacén, Ferretería y Materiales, Farmacia, Panadería y Pastelería, Frutería y Verdulería, Carnicería y Pescadería, Boutique y Moda, Calzado y Accesorios, Perfumería y Cosméticos, Librería y Papelería, Cafetería y Repostería y Comercio General. Se respaldan en kg/litro con báscula (02 §1), lotes con caducidad FEFO (03 §12), variantes de talla/color, combos y servicios (03 §9/§13) y cuentas corrientes (06). El `SelectField` inicia en *Selecciona el tipo de comercio* y es obligatorio; se añadió la prop `required` al componente compartido.
+**Tipo de Comercio (pedido explícito):** `businessSectors` en `auth-data.ts` enumera 14 perfiles de pymes venezolanas que el escritorio atiende realmente: Abarrotes y Minisúper, Bodega / Tienda de Barrio, Supermercado / Almacén, Ferretería y Materiales, Farmacia, Panadería y Pastelería, Frutería y Verdulería, Carnicería y Pescadería, Boutique y Moda, Calzado y Accesorios, Perfumería y Cosméticos, Librería y Papelería, Cafetería y Repostería y Comercio General. Se respaldan en kg/litro con cantidades ingresadas manualmente (02 §1), lotes con caducidad FEFO (03 §12), variantes de talla/color, combos y servicios (03 §9/§13) y cuentas corrientes (06). El `SelectField` inicia en *Selecciona el tipo de comercio* y es obligatorio; se añadió la prop `required` al componente compartido.
 
 > Verificado: ambas pantallas renderizan sin los textos sensibles; flujo demo completa llega a `/panel`; sin `token` aparece el aviso; modo `api` con mock 422 muestra error general y por campo en ambos endpoints; el registro lista los 14 tipos con placeholder y campo obligatorio; build/lint limpios.
 

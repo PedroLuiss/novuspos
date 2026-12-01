@@ -50,7 +50,7 @@ export const demoPayments: AdminPayment[] = [
 export const demoReports: AdminReport[] = [
   { id: 'r-1', userId: 'u-2', userName: 'María González', subject: 'No aparece el cobro mixto', description: 'Al cobrar con efectivo y tarjeta, el ticket no muestra el desglose.', source: 'desktop', status: 'open', createdAt: daysAgo(1) },
   { id: 'r-2', userId: 'u-4', userName: 'Ana Rodríguez', subject: 'No puedo entrar a mi cuenta', description: 'El correo de recuperación no llega a mi bandeja.', source: 'web', status: 'open', createdAt: daysAgo(2) },
-  { id: 'r-3', userId: 'u-7', userName: 'José Herrera', subject: 'La báscula no toma el peso', description: 'Al pesar frutas el campo queda en cero.', source: 'desktop', status: 'open', createdAt: daysAgo(3) },
+  { id: 'r-3', userId: 'u-7', userName: 'José Herrera', subject: 'No puedo ingresar el peso', description: 'En la venta de frutas no encuentro dónde ingresar manualmente la cantidad.', source: 'desktop', status: 'open', createdAt: daysAgo(3) },
   { id: 'r-4', userId: 'u-5', userName: 'Luis Ramírez', subject: 'Duda con los lotes', description: 'Quisiera saber cómo registrar el vencimiento de una harina.', source: 'web', status: 'resolved', createdAt: daysAgo(12) },
 ]
 

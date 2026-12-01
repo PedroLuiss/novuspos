@@ -35,7 +35,6 @@ import type { Category, CategoryInput, CategoryFilter } from './category.contrac
 import type { AuthApi } from './auth.contract'
 import type { UsersApi } from './user.contract'
 import type { SettingsApi } from './settings.contract'
-import type { HardwareApi } from './hardware.contract'
 import type { CustomersApi } from './customer.contract'
 import type { SalesApi } from './sales.contract'
 import type { ExchangeRateApi } from './exchange-rate.contract'
@@ -189,15 +188,6 @@ export const IPC_CHANNELS = {
     testSmtp: 'settings:testSmtp',
     sendInvoiceEmail: 'settings:sendInvoiceEmail'
   },
-  hardware: {
-    listPorts: 'hardware:listPorts',
-    openPort: 'hardware:openPort',
-    closePort: 'hardware:closePort',
-    readWeight: 'hardware:readWeight',
-    isConnected: 'hardware:isConnected',
-    saveScaleConfig: 'hardware:saveScaleConfig',
-    getScaleConfig: 'hardware:getScaleConfig'
-  },
   customers: {
     list: 'customers:list',
     getById: 'customers:getById',
@@ -334,7 +324,6 @@ export interface NovusApi {
   auth: AuthApi
   users: UsersApi
   settings: SettingsApi
-  hardware: HardwareApi
   customers: CustomersApi
   sales: SalesApi
   exchangeRate: ExchangeRateApi

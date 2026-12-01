@@ -79,10 +79,10 @@ export const mockProducts: MockProduct[] = [
   { sku: '#SKU-0019', stock: 'Stock: 48', name: 'Coca Cola 600ml Pet', desc: 'Refresco embotellado', price: '$18.50' },
   { sku: '#SKU-0044', stock: 'Stock: 120', name: 'Pan Blanco Bimbo Gde', desc: 'Panificación de caja', price: '$46.00' },
   {
-    sku: 'COM3 ACTIVO',
-    stock: 'Báscula',
+    sku: '#SKU-0058',
+    stock: 'Peso manual',
     name: 'Aguacate Hass Selección',
-    desc: 'Pesaje en vivo (1.450 kg)',
+    desc: 'Cantidad ingresada (1.450 kg)',
     price: '$58.00',
     priceSuffix: '/kg',
     active: true,
@@ -100,7 +100,7 @@ export interface MockCartRow {
 export const mockCartRows: MockCartRow[] = [
   { name: 'Coca Cola 600ml Pet', qty: '2 unids', unit: '$18.50', total: '$37.00', variant: 'bg-surface-container-low' },
   {
-    name: 'Aguacate Hass (báscula conectada)',
+    name: 'Aguacate Hass (venta por peso)',
     qty: '1.450 kg',
     unit: '$58.00',
     total: '$84.10',

@@ -43,7 +43,7 @@ class LandingConfigTest extends TestCase
             ]);
     }
 
-    public function test_it_replaces_legacy_fixed_trial_copy_without_changing_custom_copy(): void
+    public function test_it_replaces_legacy_public_copy_without_changing_custom_copy(): void
     {
         LandingConfig::query()->create([
             'config' => [
@@ -51,6 +51,8 @@ class LandingConfigTest extends TestCase
                     'hero' => [
                         'primaryCtaNote' => '30 días gratis • sin tarjeta',
                         'headline' => 'Prueba especial para tu negocio',
+                        'description' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.',
+                        'customNote' => 'Compatible con báscula Torrey y puerto COM3.',
                     ],
                     'pricing' => [
                         'footnote' => 'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.',
@@ -59,6 +61,9 @@ class LandingConfigTest extends TestCase
                         'note' => 'Primer mes $0 USD',
                     ],
                 ],
+                'features' => [
+                    ['id' => 'basculas', 'title' => 'Básculas conectadas'],
+                ],
             ],
         ]);
 
@@ -66,6 +71,10 @@ class LandingConfigTest extends TestCase
             ->assertOk()
             ->assertJsonPath('config.copy.hero.primaryCtaNote', 'El periodo de prueba depende de la configuración vigente.')
             ->assertJsonPath('config.copy.hero.headline', 'Prueba especial para tu negocio')
+            ->assertJsonPath('config.copy.hero.description', 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.')
+            ->assertJsonPath('config.copy.hero.customNote', 'Cantidad por peso ingresada manualmente.')
+            ->assertJsonPath('config.features.0.id', 'venta-por-peso')
+            ->assertJsonPath('config.features.0.title', 'Venta por peso')
             ->assertJsonPath('config.copy.pricing.footnote', 'Consulta las condiciones de activación disponibles para tu cuenta.')
             ->assertJsonPath('config.copy.finalCta.note', 'Condiciones de acceso transparentes');
     }

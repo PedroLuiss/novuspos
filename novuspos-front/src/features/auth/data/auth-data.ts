@@ -15,7 +15,7 @@ export const authBenefits: AuthBenefit[] = [
   {
     icon: 'download_for_offline',
     title: 'Instalador Windows listo para descargar',
-    description: 'Lectores de código de barras y básculas conectadas; tickets listos para imprimir o descargar.',
+    description: 'Lectores de código de barras; tickets listos para imprimir o descargar.',
   },
   {
     icon: 'support_agent',
@@ -27,7 +27,7 @@ export const authBenefits: AuthBenefit[] = [
 /**
  * Tipos de comercio de pequeñas y medianas tiendas venezolanas.
  * Cada opción corresponde a una forma real en que novus-post maneja productos:
- * kg/litro con báscula, lotes con caducidad, variantes de talla/color,
+ * kg/litro con cantidades ingresadas manualmente, lotes con caducidad, variantes de talla/color,
  * combos, servicios y cuentas corrientes.
  */
 export const businessSectors = [

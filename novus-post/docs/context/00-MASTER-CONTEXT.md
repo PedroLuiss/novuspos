@@ -90,7 +90,7 @@ novus-post/src/
 │       ├── persistence/sqlite/              # SQLite database, queries y migraciones
 │       │   ├── migrations/                  # 001_initial.ts, 002_..., etc.
 │       │   └── users.sqlite.ts, products.sqlite.ts, etc.
-│       └── hardware/                        # Conectores de básculas e impresoras
+│       └── hardware/                        # Integraciones de impresión de etiquetas
 │
 ├── preload/
 │   └── index.ts                             # Exposición segura contextBridge (window.api.*)
@@ -111,7 +111,7 @@ novus-post/src/
     │   ├── cash-shift/                      # Corte Z, control de caja y turnos
     │   ├── customers/                       # Créditos, cuentas por cobrar, abonos
     │   ├── reports/                         # KPIs, analítica, gráficos SVG
-    │   └── settings/                        # Configuración de hardware, RBAC, DB
+    │   └── settings/                        # Ajustes, RBAC y respaldos
     └── shared/                              # UI Reutilizable, Hooks, Utilidades
         ├── ui/                              # Button, Modal, DataTable, Input
         ├── hooks/                           # Hooks compartidos
@@ -134,7 +134,7 @@ Para trabajar de manera eficiente sin saturar la ventana de contexto de la IA, c
 | **05** | [`05-CASH-SHIFT.md`](./05-CASH-SHIFT.md)                 | Arqueo Z, fondo inicial, balance físico vs esperado, gastos y abonos                      |       `[ALT+4]` / `[ALT+G]`       |
 | **06** | [`06-CUSTOMERS-CREDIT.md`](./06-CUSTOMERS-CREDIT.md)     | Cuentas por cobrar, estados de deuda, abonos automáticos a gaveta                         |       `[ALT+5]` / `[ALT+C]`       |
 | **07** | [`07-REPORTS-ANALYTICS.md`](./07-REPORTS-ANALYTICS.md)   | Métricas gerenciales, KPIs de rentabilidad, ranking top ventas, gráficos SVG              |             `[ALT+6]`             |
-| **08** | [`08-SETTINGS-HARDWARE.md`](./08-SETTINGS-HARDWARE.md)   | Básculas RS-232, hardware ESC/POS, impresión de etiquetas, backup SQLite y permisos       |       `[ALT+7]` / `[ALT+U]`       |
+| **08** | [`08-SETTINGS-HARDWARE.md`](./08-SETTINGS-HARDWARE.md)   | Ajustes, impresión de etiquetas, backup SQLite y permisos                                |       `[ALT+7]` / `[ALT+U]`       |
 | **09** | [`09-LANDING-WEB.md`](./09-LANDING-WEB.md)               | Landing page oficial en `novuspos-front`: React 19, Tailwind v4, componentes desde Stitch |             sitio web             |
 
 En el dashboard autenticado, `ALT+1` a `ALT+7` navegan a las pestañas en el orden de la tabla y solo funcionan para módulos autorizados. Se ignoran al escribir en campos o mientras haya un modal abierto. Los atajos propios de cada módulo se describen en su contexto.

@@ -32,7 +32,7 @@ class LandingConfigService
         }
 
         $config = is_array($landingConfig->config) ? $landingConfig->config : LandingDefaults::config();
-        $config = $this->replaceLegacyTrialCopy($config);
+        $config = $this->replaceLegacyCopy($config);
 
         return [
             'config' => $config,
@@ -49,7 +49,7 @@ class LandingConfigService
         $config = $landingConfig && is_array($landingConfig->config)
             ? $landingConfig->config
             : LandingDefaults::config();
-        $config = $this->replaceLegacyTrialCopy($config);
+        $config = $this->replaceLegacyCopy($config);
 
         if ($landingConfig?->updated_at) {
             $config['updatedAt'] = $landingConfig->updated_at->toISOString();
@@ -64,10 +64,10 @@ class LandingConfigService
      */
     public function save(array $config): array
     {
-        $config = $this->replaceLegacyTrialCopy($config);
+        $config = $this->replaceLegacyCopy($config);
         $landingConfig = $this->landingConfigRepository->save($config);
         $saved = is_array($landingConfig->config) ? $landingConfig->config : $config;
-        $saved = $this->replaceLegacyTrialCopy($saved);
+        $saved = $this->replaceLegacyCopy($saved);
         $saved['updatedAt'] = $landingConfig->updated_at?->toISOString();
 
         return $saved;
@@ -77,18 +77,38 @@ class LandingConfigService
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>
      */
-    private function replaceLegacyTrialCopy(array $config): array
+    private function replaceLegacyCopy(array $config): array
     {
         $legacyCopy = [
             '30 días gratis • sin tarjeta' => 'El periodo de prueba depende de la configuración vigente.',
             'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.' => 'Consulta las condiciones de activación disponibles para tu cuenta.',
             'Primer mes $0 USD' => 'Condiciones de acceso transparentes',
             'Primer mes  USD' => 'Condiciones de acceso transparentes',
+            'Terminal de ventas NovusPOS Desktop: catálogo, carrito, báscula conectada y cobro rápido' => 'Terminal de ventas NovusPOS Desktop: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
+            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.',
+            'basculas' => 'venta-por-peso',
+            'Básculas conectadas' => 'Venta por peso',
+            'Toma el peso directamente en la venta, sin digitar los gramos. Compatible con básculas Torrey, Rhino y Dibal; la conexión se configura una sola vez y queda lista para cada venta por kilo.' => 'Ingresa manualmente la cantidad al vender por kilo o litro. El sistema admite fracciones para que cobres cada producto con precisión.',
+            '⚖ Peso automático para ventas por kilo' => 'Cantidades fraccionarias en la venta',
+            'Hay artículos que se cuentan y otros que se pesan. Trabajas con piezas, cajas y paquetes, o con kilogramos y litros cuando vendes a granel. En esos casos la cantidad admite fracciones: 1,450 kg se cobra por 1,450 kg, no por dos.' => 'Hay artículos que se cuentan y otros que se venden por peso. Trabajas con piezas, cajas y paquetes, o con kilogramos y litros cuando vendes a granel. En esos casos ingresas manualmente la cantidad y se admiten fracciones: 1,450 kg se cobra por 1,450 kg, no por dos.',
+            'Toma el peso de tu báscula sin digitarlo' => 'Ingresa manualmente cantidades fraccionarias',
+            '✗ Requiere equipos adicionales o no es compatible' => 'Depende de las funciones de cada sistema',
+            'y tickets en 80/58 mm listos para imprimir o descargar.' => 'con cantidades fraccionarias ingresadas manualmente.',
+            'bascula-tickets' => 'venta-por-peso',
+            '¿Puedo conectar mi báscula y tener mis tickets listos?' => '¿Puedo vender productos por peso?',
+            'Sí. Puedes tomar el peso de básculas Torrey, Rhino y Dibal directamente en la venta, y descargar tus tickets en 80 mm, 58 mm o tamaño carta. Todo se configura desde la propia aplicación.' => 'Sí. Al agregar el producto, escribe la cantidad en el carrito. Se admiten fracciones para artículos vendidos por kilo o litro, y puedes descargar el ticket en 80 mm, 58 mm o tamaño carta.',
+            'Básculas y periféricos' => 'Venta por peso',
         ];
 
         array_walk_recursive($config, static function (&$value) use ($legacyCopy): void {
-            if (is_string($value) && array_key_exists($value, $legacyCopy)) {
+            if (! is_string($value)) {
+                return;
+            }
+
+            if (array_key_exists($value, $legacyCopy)) {
                 $value = $legacyCopy[$value];
+            } elseif (preg_match('/\b(?:b[aá]scula(?:s)?|balanza(?:s)?|RS[\s-]?232|COM[1-9])\b/iu', $value)) {
+                $value = 'Cantidad por peso ingresada manualmente.';
             }
         });
 

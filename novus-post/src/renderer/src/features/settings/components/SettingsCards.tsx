@@ -2,11 +2,8 @@ import type { BusinessConfig } from '@shared/contracts'
 import { Building2, Database, Percent, Users, Package } from '../../../shared/icons/Icons'
 import { getCurrencySymbol } from '../../../shared/lib/businessConfig'
 import SettingsCard from './SettingsCard'
-import { ScaleSettingsCard, type ScaleConfigView } from './ScaleSettingsCard'
 
-export type { ScaleConfigView } from './ScaleSettingsCard'
-
-export type SettingsModalAction = 'users' | 'business' | 'tax' | 'catalogs' | 'database' | 'scale'
+export type SettingsModalAction = 'users' | 'business' | 'tax' | 'catalogs' | 'database'
 
 interface SettingsCardsProps {
   isAdmin: boolean
@@ -16,8 +13,6 @@ interface SettingsCardsProps {
   business: BusinessConfig
   isConfigLoading: boolean
   businessConfigError: string | null
-  scaleConfig: ScaleConfigView
-  scaleError: string | null
   onOpenModal: (modal: SettingsModalAction) => void
 }
 
@@ -29,8 +24,6 @@ export function SettingsCards({
   business,
   isConfigLoading,
   businessConfigError,
-  scaleConfig,
-  scaleError,
   onOpenModal
 }: SettingsCardsProps): React.JSX.Element {
   const currencySymbol = getCurrencySymbol(business.currency)
@@ -234,13 +227,6 @@ export function SettingsCards({
         onAction={() => onOpenModal('database')}
         disabled={!isAdmin}
         disabledHint={restrictedHint}
-      />
-
-      <ScaleSettingsCard
-        isAdmin={isAdmin}
-        config={scaleConfig}
-        error={scaleError}
-        onOpen={() => onOpenModal('scale')}
       />
     </div>
   )

@@ -6,7 +6,7 @@ export const supportTopics: { value: SupportTopic; label: string }[] = [
   { value: 'instalacion', label: 'Instalación o actualización' },
   { value: 'ventas', label: 'Ventas o cobros' },
   { value: 'inventario', label: 'Productos e inventario' },
-  { value: 'tickets', label: 'Tickets o báscula' },
+  { value: 'tickets', label: 'Tickets o ventas' },
   { value: 'otro', label: 'Otro problema' },
 ]
 

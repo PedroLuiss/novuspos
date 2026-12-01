@@ -9,13 +9,8 @@ import BusinessInfoModal from './components/BusinessInfoModal'
 import TaxSettingsModal from './components/TaxSettingsModal'
 import ProductCatalogsSettingsModal from './components/ProductCatalogsSettingsModal'
 import DatabaseBackupModal from './components/DatabaseBackupModal'
-import ScaleSettingsModal from './components/ScaleSettingsModal'
 import { SettingsDataErrors } from './components/SettingsDataErrors'
-import {
-  SettingsCards,
-  type ScaleConfigView,
-  type SettingsModalAction
-} from './components/SettingsCards'
+import { SettingsCards, type SettingsModalAction } from './components/SettingsCards'
 
 interface SettingsGridProps {
   currentUser?: User | null
@@ -30,13 +25,6 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
   const isAdmin = canManageUsers(currentUser ?? null)
   const [activeModal, setActiveModal] = useState<SettingsModalAction | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const [scaleConfig, setScaleConfig] = useState<ScaleConfigView>({
-    comPort: 'COM3',
-    baudRate: 9600,
-    isEnabled: false,
-    isConnected: false
-  })
-  const [scaleError, setScaleError] = useState<string | null>(null)
 
   const {
     users,
@@ -61,24 +49,6 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
   const showFeedback = useCallback((message: string, type: Feedback['type'] = 'success'): void => {
     setFeedback({ message, type })
     setTimeout(() => setFeedback(null), 3500)
-  }, [])
-
-  const refreshScaleConfig = useCallback(async (): Promise<void> => {
-    try {
-      const [config, status] = await Promise.all([
-        window.api.hardware.getScaleConfig(),
-        window.api.hardware.isConnected()
-      ])
-      setScaleConfig({
-        comPort: config?.comPort ?? 'COM3',
-        baudRate: config?.baudRate ?? 9600,
-        isEnabled: config?.isEnabled ?? false,
-        isConnected: status.isConnected
-      })
-      setScaleError(null)
-    } catch (error) {
-      setScaleError(error instanceof Error ? error.message : 'No se pudo consultar la báscula.')
-    }
   }, [])
 
   const openModal = useCallback(
@@ -111,10 +81,6 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
         )
         return
       }
-      if (modal === 'scale' && !isAdmin) {
-        showFeedback('Acceso denegado: solo el Administrador configura la báscula serial.', 'error')
-        return
-      }
       if ((modal === 'business' || modal === 'tax') && (isConfigLoading || businessConfigError)) {
         showFeedback(
           businessConfigError
@@ -130,11 +96,6 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
     },
     [businessConfigError, clearError, isAdmin, isConfigLoading, reloadBusiness, showFeedback]
   )
-
-  useEffect(() => {
-    const timerId = window.setTimeout(() => void refreshScaleConfig(), 0)
-    return () => window.clearTimeout(timerId)
-  }, [refreshScaleConfig])
 
   // Atajos del módulo: [ALT+U] usuarios, [ALT+A] datos de negocio, [ALT+T] IVA, [ALT+O] catálogos
   useEffect(() => {
@@ -180,8 +141,8 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
             Ajustes Generales del Sistema NovusPOS
           </h2>
           <p className="text-xs text-[#5C5C5C] mt-0.5">
-            Datos del negocio y ticket, impuestos (IVA), usuarios y permisos (RBAC), respaldos y
-            puertos de hardware
+            Datos del negocio y ticket, impuestos (IVA), usuarios y permisos (RBAC), catálogos y
+            respaldos
           </p>
         </div>
 
@@ -207,13 +168,10 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
         business={business}
         isConfigLoading={isConfigLoading}
         businessConfigError={businessConfigError}
-        scaleConfig={scaleConfig}
-        scaleError={scaleError}
         onOpenModal={openModal}
       />
       <SettingsDataErrors
         businessError={businessConfigError}
-        scaleError={scaleError}
         onRetryBusiness={() => void reloadBusiness()}
       />
 
@@ -274,13 +232,6 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
         isOpen={activeModal === 'database'}
         onClose={() => setActiveModal(null)}
         onFeedback={(msg, type) => showFeedback(msg, type)}
-      />
-
-      <ScaleSettingsModal
-        isOpen={activeModal === 'scale'}
-        onClose={() => setActiveModal(null)}
-        onFeedback={(msg) => showFeedback(msg)}
-        onStateChange={() => void refreshScaleConfig()}
       />
 
       {!isAdmin && (

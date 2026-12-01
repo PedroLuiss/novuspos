@@ -1,13 +1,13 @@
 # ⚙️ MÓDULO 08 — AJUSTES, HARDWARE Y ADMINISTRACIÓN DE BASE DE DATOS
 
-> **Contexto Modular:** Este documento contiene la arquitectura de periféricos (RS-232, ESC/POS), seguridad granular RBAC y respaldos SQLite de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene los ajustes operativos, seguridad granular RBAC, impresión de etiquetas y respaldos SQLite de NovusPOS Desktop.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---
 
 ## 1. Responsabilidad del Módulo
 
-El módulo de Ajustes centraliza los parámetros críticos del sistema y la comunicación con periféricos de tienda:
+El módulo de Ajustes centraliza los parámetros críticos del sistema:
 
 - **Usuarios, Roles y Permisos (RBAC persistido en SQLite):**
   - Submódulo real (no demostrativo) para alta, edición, activación/desactivación y baja lógica de operadores.
@@ -60,11 +60,7 @@ El módulo de Ajustes centraliza los parámetros críticos del sistema y la comu
   - Las clasificaciones adicionales no definen comportamiento: `ProductTypeService` fuerza `kind: 'simple'` y `trackStock: true` al crearlas o editarlas. La migración 028 normaliza también los tipos personalizados anteriores.
   - Los tipos personalizados muestran el conteo real de productos referenciados. No se permite su baja lógica mientras haya referencias, incluidas las de productos inactivos o dados de baja; primero se debe reasignar el tipo de esos productos.
   - Las reglas se validan en `ProductTypeService` y la UI bloquea las acciones de los cuatro tipos base; la capa de dominio también rechaza los intentos directos por IPC.
-- **Conexión de Báscula por Puerto Serial (RS-232 / COM):**
-  - Comunicación con balanzas de peso comercial (Torrey, Rhino, Dibal) mediante lectura de buffer serial.
-  - Parámetros persistidos en SQLite: puerto COM y velocidad en baudios; el guardado registra al administrador que hizo el cambio.
-  - La UI muestra errores de lectura/configuración y programa cada lectura después de terminar la anterior para evitar operaciones solapadas.
-  - La enumeración de puertos y la lectura en vivo están conectadas; la validación con básculas físicas sigue pendiente.
+- **Venta por peso o volumen:** la cantidad de productos por kilogramo o litro se ingresa manualmente en el POS y admite hasta tres decimales. Este módulo no ofrece lectura de peso desde periféricos.
 - **Impresoras Térmicas y Periféricos:**
   - La impresión de etiquetas de productos usa el adaptador `main/adapters/hardware/barcode-label-printer.ts`: genera códigos SVG reales y abre el diálogo de impresión nativo de Electron/Windows, con impresora seleccionada por el usuario; permite además guardar PDF con tamaño de página configurable. El driver de Windows debe estar instalado. Este flujo está conectado por los canales `productBarcodes:previewLabel`, `productBarcodes:printLabels` y `productBarcodes:downloadLabelsPdf`, pero la impresión física aún no se ha podido probar.
   - La configuración/impresión ESC/POS, ancho de papel de tickets, corte automático y pulso de gaveta todavía no están conectados a un adaptador de hardware.
@@ -226,9 +222,7 @@ novus-post/src/
 │   │       ├── 022_sale_item_traceability.ts  # sale_items.is_combo / combo_id / batches_json
 │   │       └── 030_business_logo.ts         # Columna `logo_data` en business_settings
 │   ├── adapters/hardware/
-│   │   ├── scale.serial.ts                  # Puerto serial para báscula (SerialPort)
-│   │   └── scale.sqlite.ts                  # Persistencia de configuración
-│   ├── ports/hardware.port.ts               # Puertos de báscula/configuración
+│   │   └── barcode-label-printer.ts         # Diálogo nativo de impresión de etiquetas
 │   └── ipc/
 │       ├── users.ipc.ts                     # Handlers 'users:*' delegando en UserService
 │       ├── settings.ipc.ts                  # Handlers 'settings:getBusiness' / 'settings:updateBusiness'
@@ -278,9 +272,6 @@ novus-post/src/
             ├── CatalogEditor.tsx            # Editor genérico de catálogos (marcas, proveedores, tipos)
             ├── ProductCatalogsSettingsModal.tsx  # Modal de gestión de catálogos de producto
             ├── DatabaseBackupModal.tsx      # Integridad, historial, respaldo, optimización y restauración
-            ├── ScaleSettingsModal.tsx       # Conexión, persistencia y lectura serial de báscula
-            ├── ScalePortSettingsFields.tsx  # Puerto COM y baud rate
-            └── ScaleReadoutPanels.tsx       # Estado de conexión y peso en vivo
 ```
 
 ---
@@ -302,7 +293,6 @@ novus-post/src/
 - ⚠️ **Impresora y gaveta:** no existe integración física ESC/POS ni pulso de gaveta; la previsualización del ticket no imprime.
 - ⚠️ **Respaldo remoto desde Ajustes:** el endpoint Laravel ya existe (`POST /api/v1/backups`), pero el panel de Ajustes sigue requiriendo `NOVUS_BACKUP_API_URL`/`NOVUS_BACKUP_API_TOKEN`. El cierre de cuenta ya lo usa con el token de la cuenta afiliada. No existe endpoint de descarga de respaldos; el portal solo consulta metadatos.
 - ⚠️ **Recuperación ante falla eléctrica durante restauración:** hacer prueba manual en Windows con copias reales antes de certificar el flujo como recuperación de contingencia.
-- ⚠️ **Validación con hardware físico:** el adaptador serial y el flujo IPC existen, pero la integración debe probarse con los modelos y protocolos reales de báscula soportados antes de certificarla para producción.
 - ⚠️ **Recuperación de acceso:** OTP y cambio de contraseña requieren el servicio de autenticación remoto; no hay recuperación local offline ni código maestro.
 - ✅ **Impuesto multi-alícuota por producto:** implementado con el catálogo `taxes` + `products.tax_id` + desglose `sale_taxes` (migración 015). Pendiente: reportes fiscales que agrupen por tasa y libro de ventas exportable.
 - ✅ **Catálogos de producto (marcas, proveedores, tipos):** implementado con migración 016 (`brands`, `suppliers`, `product_types` + columnas en `products`), servicios de dominio, IPC, renderer y formularios de producto.
@@ -316,12 +306,12 @@ novus-post/src/
 
 ## 7. Estado de integración
 
-- Usuarios, roles/permisos, identidad comercial, plantilla de ticket e impuestos se leen/guardan mediante servicios e IPC conectados a SQLite; los cambios de catálogos y hardware validan ADMIN en `main`.
+- Usuarios, roles/permisos, identidad comercial, plantilla de ticket e impuestos se leen/guardan mediante servicios e IPC conectados a SQLite; los cambios de catálogos validan ADMIN en `main`.
 - La moneda operativa VES/USD/EUR gobierna los montos y símbolos de POS, inventario, caja, clientes, Kardex y reportes. USD/EUR muestran referencia informativa en VES; en VES no se convierte el total. La conversión al cambiar la moneda es transaccional y exige tasas BCV vigentes y caja cerrada.
 - Una falla al leer la configuración fiscal muestra error/reintento y bloquea la edición hasta leer SQLite. Un rechazo al guardar (por ejemplo, intentar cambiar la moneda con una caja abierta) se muestra en el modal, pero no marca como fallida la lectura ni deshabilita los submódulos de negocio y ticket o impuestos.
-- La configuración de báscula se persiste y se refresca tras conectar, desconectar o guardar. `ScaleService` valida ADMIN en escritura/operación y `SerialScaleAdapter` implementa enumeración y lectura serial con limpieza de listeners.
-- El estado de enlace se consulta al adaptador en cada actualización de la tarjeta; no sustituye pruebas con hardware físico.
+- La cantidad de productos vendidos por peso o volumen se captura manualmente en el POS; kilogramo y litro admiten hasta tres decimales. No hay integración de lectura de peso desde periféricos.
 - El mantenimiento de DB usa los canales `database:getStatus`, `database:listBackups`, `database:createBackup`, `database:verifyIntegrity`, `database:optimize` y `database:restoreBackup`; las mutaciones y consultas administrativas requieren `ADMIN` en backend.
 - Los respaldos locales quedan en `app.getPath('userData')/backups`; los de una cuenta afiliada, en `userData/accounts/<accountId>/backups`. La restauración guarda primero un respaldo preventivo y requiere reiniciar la aplicación para reabrir la conexión en la base recuperada.
 - El endpoint Laravel es configurable, no hardcodeado. Si `NOVUS_BACKUP_API_URL` está vacía, ninguna solicitud remota se intenta; la copia local se completa y su respuesta indica `not-configured`. Un error HTTP conserva el respaldo local e informa `failed`.
 - El cajero recibe `CAN_MANUAL_CASH_MOVEMENTS` por el preset de rol y la migración de Caja, mientras que la administración de usuarios y permisos permanece exclusiva de ADMIN.
+- La migración histórica `010_scale_config.ts` se conserva registrada para mantener el orden y la compatibilidad con bases existentes; no hay servicio, IPC ni interfaz activa asociados.

@@ -12,6 +12,7 @@ El módulo POS es el núcleo transaccional de atención rápida:
 - Búsqueda reactiva SQLite por nombre, código o código de barras; el buscador trae páginas de 50 productos y permite cargar más. Un campo vacío oculta resultados; el botón Lista abre el primer lote.
 - Carrito conectado al catálogo SQLite; descuentos requieren `CAN_APPLY_DISCOUNT` y `CAN_OVERRIDE_NO_STOCK` permite sobreventa solo si hay stock positivo.
 - La cantidad depende de la unidad del producto: kilogramo y litro admiten decimales (hasta 3 posiciones); pieza, unidad, caja y paquete requieren enteros. Esta regla se valida en el POS y nuevamente al registrar la venta.
+- La cantidad por kilogramo o litro se ingresa manualmente en el carrito; no hay lectura de peso desde periféricos.
 - Los importes nuevos del ticket usan la moneda operativa configurada (`VES`, `USD` o `EUR`). El encabezado global muestra la tasa BCV de esa moneda; en modo VES muestra USD/VES. Los totales del POS solo incluyen conversión informativa a VES cuando la moneda es USD o EUR.
 - Modal de Cobro Estándar (`[F12]`): Métodos de pago en Efectivo, Tarjeta, Mixto y Crédito.
 - Cobro Rápido en Efectivo (`[ALT + Q]`): Liquidación inmediata con un solo toque.
