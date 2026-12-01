@@ -11,7 +11,7 @@ export function BootstrapBrandPanel(): React.JSX.Element {
         <p className="mt-7 text-[10px] uppercase tracking-[0.2em] text-[#9BB4CA]">
           Plataforma comercial
         </p>
-        <h1 className="mt-2 text-2xl font-semibold leading-tight">NovusPOS Desktop</h1>
+        <h1 className="mt-2 text-2xl font-semibold leading-tight">NovusPOS</h1>
         <p className="mt-3 text-xs leading-relaxed text-[#D0DCE7]">
           Un espacio de trabajo seguro para administrar ventas, inventario y operaciones de su
           negocio.

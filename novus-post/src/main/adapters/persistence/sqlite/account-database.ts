@@ -108,11 +108,24 @@ export class SqliteAccountDatabaseAdapter implements AccountDatabasePort {
       runMigrations(db)
 
       if (created) {
-        const cleanup = db.prepare(`DELETE FROM users WHERE LOWER(email) IN (?, ?)`)
-        cleanup.run(DEMO_EMAILS[0], DEMO_EMAILS[1])
-        db.exec(`DELETE FROM products WHERE id LIKE 'prod-seed-%'`)
-        db.exec(`DELETE FROM categories WHERE id LIKE 'cat-seed-%'`)
-        db.exec(`DELETE FROM stock_movements`)
+        db.transaction(() => {
+          db.exec(`
+            DELETE FROM stock_movements WHERE product_id LIKE 'prod-seed-%';
+            DELETE FROM product_barcodes WHERE product_id LIKE 'prod-seed-%';
+            DELETE FROM product_price_tiers WHERE product_id LIKE 'prod-seed-%';
+            DELETE FROM sale_items WHERE product_id LIKE 'prod-seed-%';
+            DELETE FROM product_batches WHERE product_id LIKE 'prod-seed-%';
+            DELETE FROM combo_items
+            WHERE combo_id LIKE 'prod-seed-%' OR component_id LIKE 'prod-seed-%';
+            DELETE FROM products WHERE parent_id LIKE 'prod-seed-%';
+            DELETE FROM products WHERE id LIKE 'prod-seed-%';
+            DELETE FROM categories WHERE id LIKE 'cat-seed-%';
+          `)
+          db.prepare(`DELETE FROM users WHERE LOWER(email) IN (?, ?)`).run(
+            DEMO_EMAILS[0],
+            DEMO_EMAILS[1]
+          )
+        })()
       }
 
       const users = new SqliteUserRepository(db)

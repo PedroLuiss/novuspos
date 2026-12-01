@@ -1,5 +1,6 @@
 import type {
   BootstrapCompanyInput,
+  BootstrapCompanyFieldErrors,
   BootstrapConfigureInput,
   BootstrapLoginInput,
   BootstrapLoginResult,
@@ -7,6 +8,7 @@ import type {
   BootstrapState,
   DeviceAccountSummary
 } from '@shared/contracts'
+import { CURRENCY_OPTIONS, TAX_ID_TYPE_OPTIONS } from '@shared/contracts'
 import type { AccountDatabasePort } from '../../ports/account-database.port'
 import type { BootstrapEnvironmentPort } from '../../ports/bootstrap-environment.port'
 import type { CloudAccountPort, CloudIdentity, CloudOverview } from '../../ports/cloud-account.port'
@@ -127,8 +129,14 @@ export class BootstrapService {
   }
 
   async configure(input: BootstrapConfigureInput): Promise<BootstrapResult> {
-    const companyError = this.validateCompany(input.company)
-    if (companyError) return { success: false, error: companyError }
+    const companyErrors = this.validateCompany(input.company)
+    if (companyErrors) {
+      return {
+        success: false,
+        error: 'Revise los campos marcados antes de continuar.',
+        fieldErrors: companyErrors
+      }
+    }
 
     const pending =
       this.pending && this.pending.identity.email === input.email.trim().toLowerCase()
@@ -295,20 +303,28 @@ export class BootstrapService {
     return overview.ok ? { identity: identity.data, overview: overview.data } : null
   }
 
-  private validateCompany(company: BootstrapCompanyInput): string | null {
+  private validateCompany(company: BootstrapCompanyInput): BootstrapCompanyFieldErrors | null {
+    const errors: BootstrapCompanyFieldErrors = {}
+
     if (!company.legalName.trim() && !company.tradeName.trim()) {
-      return 'Ingrese la razón social o el nombre comercial.'
+      errors.legalName = 'Ingrese la razón social o el nombre comercial.'
+      errors.tradeName = 'Ingrese la razón social o el nombre comercial.'
     }
-    if (company.taxIdType !== 'NONE' && !company.taxId.trim()) {
-      return 'Ingrese el RIF o la identificación fiscal de la empresa.'
+    if (!TAX_ID_TYPE_OPTIONS.some((option) => option.value === company.taxIdType)) {
+      errors.taxIdType = 'Seleccione un tipo de identificación válido.'
+    } else if (company.taxIdType !== 'NONE' && !company.taxId.trim()) {
+      errors.taxId = 'El RIF es obligatorio para este tipo de identificación.'
+    }
+    if (!CURRENCY_OPTIONS.some((option) => option.code === company.currency)) {
+      errors.currency = 'Seleccione una moneda soportada.'
     }
     if (!/^\d{4}$/.test(company.pin.trim())) {
-      return 'El PIN del administrador debe tener 4 dígitos.'
+      errors.pin = 'El PIN debe contener exactamente 4 dígitos.'
     }
     if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(company.email.trim())) {
-      return 'Ingrese un correo de contacto válido para la empresa.'
+      errors.email = 'Ingrese un correo de contacto válido.'
     }
-    return null
+    return Object.keys(errors).length ? errors : null
   }
 
   private validateLicense(overview: CloudOverview, enteredKey: string): string | null {

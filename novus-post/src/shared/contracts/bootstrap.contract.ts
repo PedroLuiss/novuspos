@@ -5,7 +5,11 @@
  */
 import type { CurrencyCode, TaxIdType } from './settings.contract'
 
-/** Datos de empresa/bodega solicitados al configurar una cuenta nueva. */
+/**
+ * Datos de empresa/bodega solicitados al configurar una cuenta nueva.
+ * Reglas: razón social o nombre comercial, correo válido y PIN de 4 dígitos;
+ * el RIF se exige salvo que el tipo sea NONE. El resto de datos es opcional.
+ */
 export interface BootstrapCompanyInput {
   legalName: string
   tradeName: string
@@ -32,6 +36,8 @@ export interface BootstrapCompanyInput {
   /** PIN de 4 dígitos para el ADMIN local creado en la SQLite de la cuenta. */
   pin: string
 }
+
+export type BootstrapCompanyFieldErrors = Partial<Record<keyof BootstrapCompanyInput, string>>
 
 export interface BootstrapLoginInput {
   email: string
@@ -88,6 +94,7 @@ export interface BootstrapState {
 export interface BootstrapResult {
   success: boolean
   error?: string
+  fieldErrors?: BootstrapCompanyFieldErrors
 }
 
 export interface BootstrapApi {

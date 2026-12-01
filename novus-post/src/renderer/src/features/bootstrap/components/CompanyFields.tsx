@@ -3,6 +3,7 @@ import {
   CURRENCY_OPTIONS,
   TAX_ID_TYPE_OPTIONS,
   type BootstrapCompanyInput,
+  type BootstrapCompanyFieldErrors,
   type CurrencyCode,
   type TaxIdType
 } from '@shared/contracts'
@@ -10,6 +11,7 @@ import {
 interface CompanyFieldsProps {
   value: BootstrapCompanyInput
   onChange: (patch: Partial<BootstrapCompanyInput>) => void
+  errors?: BootstrapCompanyFieldErrors
   /** En revinculación el PIN ya existe en la SQLite local y no se reemplaza. */
   showPin?: boolean
 }
@@ -24,8 +26,25 @@ const sectionTitleClass =
 export const CompanyFields: React.FC<CompanyFieldsProps> = ({
   value,
   onChange,
+  errors = {},
   showPin = true
 }) => {
+  const controlClass = (hasError: boolean): string =>
+    `${inputClass}${hasError ? ' border-[#C42B1C] bg-[#FEF2F2]' : ''}`
+
+  const fieldError = (key: keyof BootstrapCompanyInput): React.ReactElement | null => {
+    const message = errors[key]
+    return message ? (
+      <span
+        id={`company-${key}-error`}
+        role="alert"
+        className="text-[10px] font-medium text-[#C42B1C]"
+      >
+        {message}
+      </span>
+    ) : null
+  }
+
   const field = (
     key: keyof BootstrapCompanyInput,
     label: string,
@@ -34,11 +53,14 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
     <label className={labelClass}>
       {label}
       <input
-        className={inputClass}
+        className={controlClass(Boolean(errors[key]))}
+        aria-invalid={Boolean(errors[key])}
+        aria-describedby={errors[key] ? `company-${key}-error` : undefined}
         value={value[key] as string}
         placeholder={placeholder}
         onChange={(event) => onChange({ [key]: event.target.value })}
       />
+      {fieldError(key)}
     </label>
   )
 
@@ -51,18 +73,24 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
 
   return (
     <div className="flex flex-col gap-3 max-h-[46vh] overflow-y-auto pr-1">
+      <p className="text-[10px] text-[#5C5C5C]">
+        * Obligatorio. Los campos sin asterisco son opcionales, excepto que debe completar la razón
+        social o el nombre comercial.
+      </p>
       {section(
         'Identidad legal',
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {field('legalName', 'Razón social *', 'Comercial Los Andes C.A.')}
+            {field('legalName', 'Razón social', 'Comercial Los Andes C.A.')}
             {field('tradeName', 'Nombre comercial', 'Novus Market')}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className={labelClass}>
-              Tipo de documento
+              Tipo de documento *
               <select
-                className={inputClass}
+                className={controlClass(Boolean(errors.taxIdType))}
+                aria-invalid={Boolean(errors.taxIdType)}
+                aria-describedby={errors.taxIdType ? 'company-taxIdType-error' : undefined}
                 value={value.taxIdType}
                 onChange={(event) => onChange({ taxIdType: event.target.value as TaxIdType })}
               >
@@ -72,8 +100,13 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
                   </option>
                 ))}
               </select>
+              {fieldError('taxIdType')}
             </label>
-            {field('taxId', 'N.º de RIF', 'J-00000000-0')}
+            {field(
+              'taxId',
+              value.taxIdType === 'NONE' ? 'N.º de RIF (opcional)' : 'N.º de RIF *',
+              'J-00000000-0'
+            )}
             {field('taxRegime', 'Régimen tributario', 'Régimen General')}
           </div>
         </>
@@ -91,16 +124,18 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
         'Contacto',
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {field('email', 'Correo electrónico', 'contacto@negocio.com.ve')}
+            {field('email', 'Correo electrónico *', 'contacto@negocio.com.ve')}
             {field('website', 'Sitio web', 'https://www.negocio.com.ve')}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {field('phone', 'Teléfono fijo', '+58 212-5550199')}
             {field('mobile', 'Celular / WhatsApp', '+58 412-5550199')}
             <label className={labelClass}>
-              Moneda de operación
+              Moneda de operación *
               <select
-                className={inputClass}
+                className={controlClass(Boolean(errors.currency))}
+                aria-invalid={Boolean(errors.currency)}
+                aria-describedby={errors.currency ? 'company-currency-error' : undefined}
                 value={value.currency}
                 onChange={(event) => onChange({ currency: event.target.value as CurrencyCode })}
               >
@@ -110,6 +145,7 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
                   </option>
                 ))}
               </select>
+              {fieldError('currency')}
             </label>
           </div>
         </>
@@ -140,7 +176,7 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {field('branch', 'Bodega / sucursal', 'Sucursal Central')}
           {field('station', 'Estación de caja', 'CAJA-01')}
-          {showPin ? field('pin', 'PIN del administrador (4 dígitos)', '1234') : null}
+          {showPin ? field('pin', 'PIN del administrador (4 dígitos) *', '1234') : null}
         </div>
       )}
     </div>

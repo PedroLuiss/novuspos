@@ -3,6 +3,7 @@ import type {
   BootstrapCompanyInput,
   BootstrapLoginInput,
   BootstrapLoginResult,
+  BootstrapResult,
   CloudAccountPreview
 } from '@shared/contracts'
 import {
@@ -56,6 +57,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
   const [preview, setPreview] = useState<CloudAccountPreview | null>(null)
   const [activationKey, setActivationKey] = useState('')
   const [company, setCompany] = useState<BootstrapCompanyInput>(initialCompany)
+  const [fieldErrors, setFieldErrors] = useState<NonNullable<BootstrapResult['fieldErrors']>>({})
   const [showCompany, setShowCompany] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -99,6 +101,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
     event.preventDefault()
     setLoading(true)
     setError(null)
+    setFieldErrors({})
     let configured = false
     try {
       const result = await bootstrapApi.configure({
@@ -108,7 +111,9 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
         company
       })
       if (!result.success) {
-        setError(result.error ?? 'No se pudo configurar la cuenta.')
+        setFieldErrors(result.fieldErrors ?? {})
+        if (result.fieldErrors) setShowCompany(true)
+        setError(result.fieldErrors ? null : (result.error ?? 'No se pudo configurar la cuenta.'))
         return
       }
       configured = true
@@ -167,7 +172,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
             {step === 'LOGIN' ? (
               <form onSubmit={(event) => void handleLogin(event)} className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Correo de la landing
+                  Correo de la landing *
                   <div className="relative flex items-center">
                     <Mail size={16} className="absolute left-3 text-[#717783]" />
                     <input
@@ -181,7 +186,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
                   </div>
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Contraseña
+                  Contraseña *
                   <div className="relative flex items-center">
                     <Lock size={16} className="absolute left-3 text-[#717783]" />
                     <input
@@ -227,7 +232,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
                 )}
 
                 <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Clave de activación (obtenida en la landing)
+                  Clave de activación (obtenida en la landing) *
                   <div className="relative flex items-center">
                     <KeyRound size={16} className="absolute left-3 text-[#717783]" />
                     <input
@@ -253,6 +258,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
                 {showCompany && (
                   <CompanyFields
                     value={company}
+                    errors={fieldErrors}
                     showPin={!isReconnect || !/^\d{4}$/.test(company.pin)}
                     onChange={(patch) => setCompany((current) => ({ ...current, ...patch }))}
                   />
