@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Product, CartItem, PaymentDetails, SuspendedSale } from './shared/types/domain'
 import { HotkeysProvider } from './app/providers/HotkeysProvider'
 import { useRouter } from './app/providers/router-context'
@@ -39,11 +39,11 @@ import { cashApi, cashErrorMessage } from './features/cash-shift/api/cash.api'
 import { isValidProductQuantity } from '@shared/lib/product-quantity'
 import { formatCurrency } from './shared/lib/currency'
 
-function AppContent(): React.JSX.Element {
+function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.Element {
   const { activeTab } = useRouter()
   const { config: businessConfig } = useBusinessConfig()
   const { tiersByProduct: appTiersByProduct } = useAllPriceTiers()
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [currentUser, setCurrentUser] = useState<User | null>(initialUser)
   const {
     rate: usdVesRate,
     isLoading: isExchangeRateLoading,
@@ -112,6 +112,13 @@ function AppContent(): React.JSX.Element {
     },
     [showToast]
   )
+
+  const initialCashLoaded = useRef(false)
+  useEffect(() => {
+    if (!initialUser || initialCashLoaded.current) return
+    initialCashLoaded.current = true
+    void reloadCashRegister()
+  }, [initialUser, reloadCashRegister])
 
   useEffect(() => {
     if (!currentUser || !cashRegister.activeShiftId) return
@@ -629,9 +636,11 @@ export function App(): React.JSX.Element {
   return (
     <HotkeysProvider>
       <BootstrapGate>
-        <BusinessConfigProvider>
-          <AppContent />
-        </BusinessConfigProvider>
+        {(initialUser) => (
+          <BusinessConfigProvider>
+            <AppContent initialUser={initialUser} />
+          </BusinessConfigProvider>
+        )}
       </BootstrapGate>
     </HotkeysProvider>
   )

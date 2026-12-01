@@ -1,17 +1,18 @@
 import React from 'react'
-import type { BootstrapLoginInput } from '@shared/contracts'
+import type { BootstrapLoginInput, User } from '@shared/contracts'
 import { loginApi } from '../auth/api/auth.api'
 import { ActivationGateView } from './ActivationGateView'
 import { BootstrapView } from './BootstrapView'
 import { useBootstrapState } from './hooks/useBootstrapState'
 
 interface BootstrapGateProps {
-  children: React.ReactNode
+  children: (initialUser: User | null) => React.ReactNode
 }
 
 /** Impide mostrar el login local hasta que la cuenta afiliada esté configurada y activa. */
 export const BootstrapGate: React.FC<BootstrapGateProps> = ({ children }) => {
   const { state, loading, error, reload } = useBootstrapState()
+  const [authenticatedUser, setAuthenticatedUser] = React.useState<User | null>(null)
 
   const handleConfigured = async (credentials: BootstrapLoginInput): Promise<void> => {
     const result = await loginApi({
@@ -21,6 +22,7 @@ export const BootstrapGate: React.FC<BootstrapGateProps> = ({ children }) => {
     if (!result.success || !result.user) {
       throw new Error(result.error ?? 'No se pudo iniciar la sesión del administrador.')
     }
+    setAuthenticatedUser(result.user)
     await reload()
   }
 
@@ -62,5 +64,5 @@ export const BootstrapGate: React.FC<BootstrapGateProps> = ({ children }) => {
     return <ActivationGateView account={state.account} onActivated={() => void reload()} />
   }
 
-  return <>{children}</>
+  return <>{children(authenticatedUser)}</>
 }
