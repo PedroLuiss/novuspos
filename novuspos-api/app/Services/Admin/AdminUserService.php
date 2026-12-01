@@ -243,6 +243,10 @@ class AdminUserService
         $plan = $subscription?->plan_slug ? Plan::query()->where('slug', $subscription->plan_slug)->first() : null;
         $lastPayment = Payment::query()->where('user_id', $user->id)->where('status', 'approved')->latest('paid_at')->latest()->first();
         $openReports = SupportTicket::query()->where('user_id', $user->id)->where('status', 'open')->count();
+        $isTrial = $subscription?->status === 'active'
+            && $subscription->renews_at !== null
+            && $subscription->renews_at->toDateString() >= now()->toDateString()
+            && $lastPayment === null;
 
         return [
             'id' => (string) $user->id,
@@ -251,7 +255,9 @@ class AdminUserService
             'businessName' => $user->organization_name ?? $user->name,
             'businessType' => $user->business_sector ?? '',
             'planId' => $subscription?->plan_slug ?? '',
-            'planName' => $plan?->name ?? ($subscription?->plan_slug ?? 'Sin plan'),
+            'planName' => $isTrial
+                ? 'Plan de prueba'
+                : ($lastPayment === null ? 'Sin plan' : ($plan?->name ?? ($subscription?->plan_slug ?? 'Sin plan'))),
             'subscriptionStatus' => $this->mapSubscriptionStatus($subscription?->status),
             'startedAt' => $subscription?->started_at?->toDateString(),
             'renewsAt' => $subscription?->renews_at?->toDateString(),

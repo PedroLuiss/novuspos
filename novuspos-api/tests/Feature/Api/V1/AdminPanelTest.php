@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\AdminSetting;
+use App\Models\Payment;
 use App\Models\User;
 use Database\Seeders\PaymentMethodSeeder;
 use Database\Seeders\PlanSeeder;
@@ -262,6 +264,69 @@ class AdminPanelTest extends TestCase
             ->assertJsonPath('deleted', true);
 
         $this->assertDatabaseMissing('users', ['id' => $userId]);
+    }
+
+    #[Test]
+    public function user_directory_distinguishes_trial_without_payment_from_no_plan_and_paid_plan(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $settings = AdminSetting::query()->create([
+            'company_name' => 'NovusPOS',
+            'contact_email' => 'soporte@novuspos.com',
+            'trial_days' => 14,
+        ]);
+
+        $trialUser = User::factory()->create(['email' => 'prueba@novuspos.com']);
+        $trialUser->subscriptions()->create([
+            'plan_slug' => 'novus-mensual',
+            'status' => 'active',
+            'started_at' => now()->toDateString(),
+            'renews_at' => now()->addDays(14)->toDateString(),
+            'amount' => 4.99,
+            'currency' => 'USD',
+        ]);
+
+        $settings->update(['trial_days' => 0]);
+        $noPlanUser = User::factory()->create(['email' => 'sinplan@novuspos.com']);
+        $noPlanUser->subscriptions()->create([
+            'plan_slug' => 'novus-mensual',
+            'status' => 'expired',
+            'started_at' => now()->toDateString(),
+            'renews_at' => now()->toDateString(),
+            'amount' => 4.99,
+            'currency' => 'USD',
+        ]);
+
+        $paidUser = User::factory()->create(['email' => 'pagado@novuspos.com']);
+        $paidSubscription = $paidUser->subscriptions()->create([
+            'plan_slug' => 'novus-mensual',
+            'status' => 'active',
+            'started_at' => now()->toDateString(),
+            'renews_at' => now()->addMonth()->toDateString(),
+            'amount' => 4.99,
+            'currency' => 'USD',
+        ]);
+        Payment::query()->create([
+            'subscription_id' => $paidSubscription->id,
+            'user_id' => $paidUser->id,
+            'plan_slug' => 'novus-mensual',
+            'reference' => 'PAGO-APROBADO-001',
+            'method' => 'transferencia',
+            'bank' => 'Banesco',
+            'paid_at' => now()->toDateString(),
+            'amount' => 4.99,
+            'currency' => 'USD',
+            'status' => 'approved',
+        ]);
+
+        $items = $this->getJson('/api/v1/admin/users')
+            ->assertOk()
+            ->json('items');
+
+        $usersById = collect($items)->keyBy('id');
+        $this->assertSame('Plan de prueba', $usersById[(string) $trialUser->id]['planName']);
+        $this->assertSame('Sin plan', $usersById[(string) $noPlanUser->id]['planName']);
+        $this->assertSame('NovusPOS Mensual', $usersById[(string) $paidUser->id]['planName']);
     }
 
     #[Test]

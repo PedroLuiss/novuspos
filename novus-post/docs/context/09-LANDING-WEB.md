@@ -249,6 +249,8 @@ src/
 
 **Panel maestro → Ajustes** permite establecer de 0 a 3650 días de prueba para nuevos registros (30 por defecto). El valor se persiste en Laravel mediante `GET/PUT /admin/settings`; 0 desactiva la prueba y la cuenta no recibe clave de escritorio hasta que se apruebe una suscripción. Cambiar el ajuste no altera la fecha de vencimiento de quienes ya iniciaron su prueba. Al aprobar un pago, la licencia comienza un ciclo según el plan mensual o anual. Los textos predeterminados del sitio ya no prometen 30 días fijos.
 
+En **Panel maestro → Usuarios**, la columna **Plan Contratado** muestra `Plan de prueba` para una suscripción activa con vencimiento vigente y sin pagos aprobados. Si la prueba no está activa y no hay pagos aprobados, muestra `Sin plan`; las suscripciones con pagos aprobados mantienen el nombre del plan contratado.
+
 ---
 
 ## 7. Verificación obligatoria
