@@ -36,6 +36,7 @@ import { migration027CashStation } from './027_cash_station'
 import { migration028RestoreCoreProductTypes } from './028_restore_core_product_types'
 import { migration029TicketAndInvoiceDeliverySettings } from './029_ticket_and_invoice_delivery_settings'
 import { migration030BusinessLogo } from './030_business_logo'
+import { migration031LimitDemoProducts } from './031_limit_demo_products'
 
 const MIGRATIONS: Migration[] = [
   migration001Products,
@@ -67,7 +68,8 @@ const MIGRATIONS: Migration[] = [
   migration027CashStation,
   migration028RestoreCoreProductTypes,
   migration029TicketAndInvoiceDeliverySettings,
-  migration030BusinessLogo
+  migration030BusinessLogo,
+  migration031LimitDemoProducts
 ]
 
 export const LATEST_MIGRATION_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version
