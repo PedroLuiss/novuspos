@@ -1,5 +1,6 @@
-import { dialog, ipcMain } from 'electron'
+import { dialog } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import type {
   DatabaseBackup,
   DatabaseBackupSummary,

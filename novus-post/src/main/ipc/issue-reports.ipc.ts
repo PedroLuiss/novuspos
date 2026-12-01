@@ -1,5 +1,6 @@
-import { ipcMain, net } from 'electron'
+import { net } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import type { IssueReportInput, IssueReportResult } from '@shared/contracts'
 import type { IssueReportService } from '../domain/issue-reports/issue-report.service'
 

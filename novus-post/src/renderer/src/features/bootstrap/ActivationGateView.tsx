@@ -19,13 +19,22 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
     event.preventDefault()
     setLoading(true)
     setError(null)
-    const result = await bootstrapApi.activate(key)
-    setLoading(false)
-    if (!result.success) {
-      setError(result.error ?? 'No se pudo activar la cuenta.')
-      return
+    try {
+      const result = await bootstrapApi.activate(key)
+      if (!result.success) {
+        setError(result.error ?? 'No se pudo activar la cuenta.')
+        return
+      }
+      onActivated()
+    } catch (activationError) {
+      setError(
+        activationError instanceof Error
+          ? activationError.message
+          : 'No se pudo validar la clave con el servicio oficial.'
+      )
+    } finally {
+      setLoading(false)
     }
-    onActivated()
   }
 
   const handleClose = async (): Promise<void> => {
@@ -36,10 +45,17 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
     if (!confirmed) return
     setClosing(true)
     setError(null)
-    const result = await bootstrapApi.closeAccount()
-    setClosing(false)
-    if (!result.success) {
-      setError(result.error ?? 'No se pudo cerrar la cuenta afiliada.')
+    try {
+      const result = await bootstrapApi.closeAccount()
+      if (!result.success) {
+        setError(result.error ?? 'No se pudo cerrar la cuenta afiliada.')
+      }
+    } catch (closeError) {
+      setError(
+        closeError instanceof Error ? closeError.message : 'No se pudo cerrar la cuenta afiliada.'
+      )
+    } finally {
+      setClosing(false)
     }
   }
 
@@ -70,6 +86,9 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
                 <AlertCircle size={14} className="shrink-0 mt-0.5" />
                 <span>Conéctese a internet para validar la clave y renovar la fecha.</span>
               </div>
+            )}
+            {account.reason && !account.offline && (
+              <div className="text-[#C42B1C]">{account.reason}</div>
             )}
           </div>
 
@@ -106,7 +125,9 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
             </button>
           </form>
           <p className="text-[10px] text-[#717783] text-center">
-            La activación requiere internet; al validar se guarda la nueva fecha de vencimiento.
+            Renueve la suscripción desde el sitio oficial. La clave nueva solo se acepta cuando el
+            pago está aprobado y la cuenta tiene una vigencia activa; se requiere internet para
+            verificarla.
           </p>
           <button
             type="button"

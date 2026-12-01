@@ -18,9 +18,11 @@ class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
+            'token' => ['nullable', 'string', 'required_without:code'],
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string', Password::min(8)],
+            'password_confirmation' => ['sometimes', 'same:password'],
+            'code' => ['nullable', 'string', 'digits:6', 'required_without:token'],
         ];
     }
 }

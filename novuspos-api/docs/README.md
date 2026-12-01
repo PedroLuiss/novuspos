@@ -42,7 +42,7 @@ API local por defecto: `http://localhost:8000/api/v1`.
 | Módulo | Estado | Doc | Endpoints principales |
 |---|---|---|---|
 | Landing | Implementado | [modules/landing.md](modules/landing.md) | `GET /landing/config` |
-| Auth | Implementado (base) | [modules/auth.md](modules/auth.md) | `/auth/login`, `/auth/register`, `/auth/me`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
+| Auth | Implementado | [modules/auth.md](modules/auth.md) | `/auth/login`, `/auth/register`, `/auth/me`, `/auth/logout`, `/auth/forgot-password`, `/auth/verify-otp`, `/auth/reset-password` |
 | Dashboard | Implementado | [modules/dashboard.md](modules/dashboard.md) | `GET /panel/overview` |
 | Billing | Implementado (base) | [modules/billing.md](modules/billing.md) | `/billing/plans`, `/billing/payment-methods`, `/billing/subscription`, `/billing/payments` |
 | Backups | Implementado | [modules/backups.md](modules/backups.md) | `/backups/latest`, `/backups` |

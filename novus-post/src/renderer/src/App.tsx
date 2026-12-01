@@ -628,11 +628,11 @@ function AppContent(): React.JSX.Element {
 export function App(): React.JSX.Element {
   return (
     <HotkeysProvider>
-      <BusinessConfigProvider>
-        <BootstrapGate>
+      <BootstrapGate>
+        <BusinessConfigProvider>
           <AppContent />
-        </BootstrapGate>
-      </BusinessConfigProvider>
+        </BusinessConfigProvider>
+      </BootstrapGate>
     </HotkeysProvider>
   )
 }

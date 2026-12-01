@@ -114,11 +114,13 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
         statusCode: response.status,
         isNetworkError: false
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timer)
-      const isAbort = err?.name === 'AbortError'
+      const networkError = err instanceof Error ? err : new Error(String(err))
+      const errorCode = 'code' in networkError ? networkError.code : undefined
+      const isAbort = networkError.name === 'AbortError'
       const isConnectionRefused =
-        err?.code === 'ECONNREFUSED' || err?.message?.includes('fetch failed')
+        errorCode === 'ECONNREFUSED' || networkError.message.includes('fetch failed')
 
       return {
         ok: false,
@@ -126,7 +128,7 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
           ? 'Tiempo de espera agotado al conectar con el servidor de autenticación.'
           : isConnectionRefused
             ? `No se pudo conectar con la API de Laravel en ${this.baseUrl}. Servidor no disponible.`
-            : `Error de red: ${err?.message ?? 'desconocido'}`,
+            : `Error de red: ${networkError.message || 'desconocido'}`,
         isNetworkError: true
       }
     }
@@ -157,7 +159,11 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
       }
     }
 
-    const { token, user: remoteUser } = res.data.data
+    const auth = this.extractAuthPayload(res.data)
+    if (!auth) {
+      return { success: false, error: 'La API no devolvió una sesión válida.' }
+    }
+    const { token, user: remoteUser } = auth
     this.bearerToken = token
 
     const user: User = {
@@ -201,7 +207,11 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
       }
     }
 
-    const { token, user: remoteUser } = res.data.data
+    const auth = this.extractAuthPayload(res.data)
+    if (!auth) {
+      return { success: false, error: 'La API no devolvió una sesión válida.' }
+    }
+    const { token, user: remoteUser } = auth
     this.bearerToken = token
 
     const user: User = {
@@ -243,17 +253,15 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
   async getCurrentUser(): Promise<User | null> {
     if (!this.bearerToken) return null
 
-    const res = await this.request<{ data: LaravelAuthSuccessResponse['data']['user'] }>(
-      API_CONFIG.endpoints.me,
-      {
-        method: 'GET',
-        authenticated: true
-      }
-    )
+    const res = await this.request<LaravelAuthSuccessResponse>(API_CONFIG.endpoints.me, {
+      method: 'GET',
+      authenticated: true
+    })
 
     if (!res.ok) return null
 
-    const remote = res.data.data
+    const remote = res.data.user ?? res.data.data?.user
+    if (!remote) return null
     return {
       id: String(remote.id),
       username: remote.username ?? remote.email.split('@')[0],
@@ -319,7 +327,11 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
       return { success: false, error: res.error }
     }
 
-    const { token, user: remoteUser } = res.data.data
+    const auth = this.extractAuthPayload(res.data)
+    if (!auth) {
+      return { success: false, error: 'La API no devolvió una sesión válida.' }
+    }
+    const { token, user: remoteUser } = auth
     this.bearerToken = token
 
     return {
@@ -334,5 +346,13 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
         station: 'CAJA-01'
       }
     }
+  }
+
+  private extractAuthPayload(
+    response: LaravelAuthSuccessResponse
+  ): { token: string; user: NonNullable<LaravelAuthSuccessResponse['user']> } | null {
+    const token = response.token ?? response.data?.token
+    const user = response.user ?? response.data?.user
+    return token && user ? { token, user } : null
   }
 }

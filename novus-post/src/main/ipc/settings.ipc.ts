@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { BusinessConfigInput, TestSmtpInput, SendInvoiceEmailInput } from '@shared/contracts'
 import type { SettingsService } from '../domain/settings/settings.service'

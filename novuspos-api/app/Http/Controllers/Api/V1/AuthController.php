@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Auth\LoginRequest;
 use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Requests\Api\V1\Auth\ResetPasswordRequest;
 use App\Http\Requests\Api\V1\Auth\UpdateProfileRequest;
+use App\Http\Requests\Api\V1\Auth\VerifyOtpRequest;
 use App\Models\User;
 use App\Services\Auth\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -80,15 +81,35 @@ class AuthController extends Controller
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $this->authService->forgotPassword($request->validated('email'));
+        $isDesktop = $request->header('X-Client-Platform') === 'NovusPOS-Desktop';
+        $this->authService->forgotPassword($request->validated('email'), $isDesktop);
 
-        return response()->json(['message' => 'Si el correo existe, recibirás un enlace de recuperación.']);
+        return response()->json([
+            'message' => $isDesktop
+                ? 'Si el correo existe, recibirás un código de recuperación.'
+                : 'Si el correo existe, recibirás un enlace de recuperación.',
+        ]);
+    }
+
+    public function verifyOtp(VerifyOtpRequest $request): JsonResponse
+    {
+        abort_unless($request->header('X-Client-Platform') === 'NovusPOS-Desktop', 404);
+
+        return response()->json($this->authService->verifyDesktopOtp(
+            $request->validated('email'),
+            $request->validated('code'),
+        ));
     }
 
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
         $data = $request->validated();
 
-        return response()->json($this->authService->resetPassword($data['email'], $data['password'], $data['token']));
+        return response()->json($this->authService->resetPassword(
+            $data['email'],
+            $data['password'],
+            $data['token'] ?? null,
+            $data['code'] ?? null,
+        ));
     }
 }

@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'desktop_password_reset' => [
+        'expire_minutes' => env('DESKTOP_PASSWORD_RESET_CODE_EXPIRE', 10),
+    ],
+
 ];

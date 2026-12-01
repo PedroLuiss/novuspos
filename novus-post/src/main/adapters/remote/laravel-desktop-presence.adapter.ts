@@ -1,5 +1,9 @@
 import { API_CONFIG } from '@shared/config/api.config'
-import type { DesktopMachineInfo, DesktopPresencePort } from '../../ports/desktop-presence.port'
+import {
+  DesktopPresenceError,
+  type DesktopMachineInfo,
+  type DesktopPresencePort
+} from '../../ports/desktop-presence.port'
 
 /** Envía el estado del equipo a la API usando el token de la cuenta afiliada. */
 export class LaravelDesktopPresenceAdapter implements DesktopPresencePort {
@@ -42,7 +46,10 @@ export class LaravelDesktopPresenceAdapter implements DesktopPresencePort {
     })
 
     if (!response.ok) {
-      throw new Error(`La API respondió HTTP ${response.status} al reportar el equipo.`)
+      throw new DesktopPresenceError(
+        `La API respondió HTTP ${response.status} al reportar el equipo.`,
+        response.status
+      )
     }
   }
 }

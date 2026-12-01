@@ -33,11 +33,21 @@ export class BootstrapService {
   async getState(): Promise<BootstrapState> {
     const config = this.accounts.load()
     const account = config.accounts.find((item) => item.id === config.activeAccountId)
-    if (!account) return { needsBootstrap: true, account: null }
+    if (!account) {
+      this.presence.setEnabled(false)
+      return { needsBootstrap: true, account: null }
+    }
 
-    const remote = await this.cloud.getOverview(account.token)
+    let remote: Awaited<ReturnType<CloudAccountPort['getOverview']>>
+    try {
+      remote = await this.cloud.getOverview(account.token)
+    } catch (error) {
+      this.presence.setEnabled(false)
+      throw error
+    }
     const now = new Date()
     let offline = false
+    let remoteAccessDenied = false
     let reason: string | undefined
 
     if (remote.ok) {
@@ -46,8 +56,12 @@ export class BootstrapService {
       account.planName = remote.data.planName
       account.organizationName = remote.data.organizationName || account.organizationName
       account.lastVerifiedAt = now.toISOString()
+      if (remote.data.subscriptionStatus !== 'active') {
+        reason = 'La suscripción no está activa en la landing.'
+      }
     } else {
-      offline = true
+      offline = remote.isNetworkError === true
+      remoteAccessDenied = !offline
       reason = remote.error
     }
     this.accounts.save(config)
@@ -56,7 +70,12 @@ export class BootstrapService {
     const remotelyInactive = remote.ok && remote.data.subscriptionStatus !== 'active'
     const neverVerified = !account.lastVerifiedAt
     const needsReactivation =
-      expired || remotelyInactive || neverVerified || (offline && !account.activationKey)
+      expired ||
+      remotelyInactive ||
+      remoteAccessDenied ||
+      neverVerified ||
+      (offline && !account.activationKey)
+    this.presence.setEnabled(!needsReactivation)
 
     return {
       needsBootstrap: false,
@@ -64,7 +83,7 @@ export class BootstrapService {
         account,
         offline,
         needsReactivation,
-        remotelyInactive ? reason : undefined
+        remotelyInactive || remoteAccessDenied ? reason : undefined
       )
     }
   }
@@ -137,6 +156,15 @@ export class BootstrapService {
       if (setup.created) {
         await this.restoreCloudBackup(pending.identity, input.password, input.company, setup.dbPath)
       }
+      this.database.syncAdminCredentials(
+        setup.dbPath,
+        {
+          email: pending.identity.email,
+          name: pending.identity.name,
+          password: input.password
+        },
+        input.company
+      )
 
       const config = this.accounts.load()
       const now = new Date().toISOString()
@@ -159,10 +187,10 @@ export class BootstrapService {
 
       // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
       await this.publishBackup(account)
-      await this.presence.sendNow()
+      this.presence.setEnabled(true)
 
       this.pending = null
-      this.environment.switchAccountDatabase(setup.dbPath)
+      this.environment.switchAccountDatabase(setup.dbPath, false)
       return { success: true }
     } catch (error) {
       return { success: false, error: this.message(error) }
@@ -189,7 +217,7 @@ export class BootstrapService {
     account.activatedAt = now
     account.lastVerifiedAt = now
     this.accounts.save(config)
-    await this.presence.sendNow()
+    this.presence.setEnabled(true)
     return { success: true }
   }
 
@@ -197,6 +225,7 @@ export class BootstrapService {
     const config = this.accounts.load()
     const account = config.accounts.find((item) => item.id === config.activeAccountId)
     if (!account) return { success: false, error: 'No hay una cuenta afiliada para cerrar.' }
+    this.presence.setEnabled(false)
 
     try {
       const backup = await this.environment.createAccountBackup(account)
@@ -242,7 +271,6 @@ export class BootstrapService {
       const localIdentity = { email: identity.email, name: identity.name, password }
       // Migraciones y datos de empresa de la configuración actual sobre la copia restaurada.
       this.database.setup(identity.id, localIdentity, company)
-      this.database.syncAdminCredentials(dbPath, localIdentity, company)
       return true
     } catch (error) {
       console.warn('[bootstrap] El respaldo remoto no se pudo restaurar:', error)

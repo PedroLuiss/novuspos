@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { ComboItem, ComboItemInput, ComboItemFilter } from '@shared/contracts'
 import type { ComboItemService } from '../domain/combo-items/combo-item.service'

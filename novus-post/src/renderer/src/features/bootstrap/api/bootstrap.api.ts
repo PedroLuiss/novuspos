@@ -9,7 +9,7 @@ import type {
 export const bootstrapApi = {
   async getState(): Promise<BootstrapState> {
     if (!window.api?.bootstrap?.getState) {
-      return { needsBootstrap: false, account: null }
+      throw new Error('No se pudo verificar el estado de la cuenta en este entorno.')
     }
     return window.api.bootstrap.getState()
   },

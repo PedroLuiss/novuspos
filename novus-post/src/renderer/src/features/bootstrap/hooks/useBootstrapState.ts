@@ -6,20 +6,28 @@ import { bootstrapApi } from '../api/bootstrap.api'
 export function useBootstrapState(): {
   state: BootstrapState | null
   loading: boolean
-  reload: () => Promise<void>
+  error: string | null
+  reload: (showLoading?: boolean) => Promise<void>
 } {
   const [state, setState] = useState<BootstrapState | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const reload = useCallback(async (): Promise<void> => {
-    setLoading(true)
+  const reload = useCallback(async (showLoading = true): Promise<void> => {
+    if (showLoading) setLoading(true)
     try {
       setState(await bootstrapApi.getState())
-    } catch (error) {
-      console.error('[bootstrap] No se pudo leer el estado de arranque:', error)
-      setState({ needsBootstrap: false, account: null })
+      setError(null)
+    } catch (loadError) {
+      console.error('[bootstrap] No se pudo leer el estado de arranque:', loadError)
+      setState(null)
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'No se pudo comprobar la suscripción de esta instalación.'
+      )
     } finally {
-      setLoading(false)
+      if (showLoading) setLoading(false)
     }
   }, [])
 
@@ -28,5 +36,20 @@ export function useBootstrapState(): {
     return () => window.clearTimeout(timer)
   }, [reload])
 
-  return { state, loading, reload }
+  useEffect(() => {
+    const refresh = (): void => {
+      if (document.visibilityState === 'visible') void reload(false)
+    }
+    const interval = window.setInterval(refresh, 60_000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [reload])
+
+  return { state, loading, error, reload }
 }

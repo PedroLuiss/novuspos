@@ -18,7 +18,8 @@ export interface BootstrapEnvironmentPort {
   restoreAccountBackup(dbPath: string, sourcePath: string): Promise<void>
   /**
    * Cierra la conexión actual, apunta el proceso al SQLite indicado (o a la base
-   * por defecto si es `null`), reconstruye los handlers IPC y recarga la ventana.
+   * por defecto si es `null`) y reconstruye los handlers IPC. La recarga se puede
+   * omitir cuando el renderer debe completar una transición autenticada.
    */
-  switchAccountDatabase(dbPath: string | null): void
+  switchAccountDatabase(dbPath: string | null, reloadWindow?: boolean): void
 }

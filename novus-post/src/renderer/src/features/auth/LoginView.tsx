@@ -111,9 +111,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 onSubmit={handleLogin}
                 onOpenPinModal={() => setIsPinModalOpen(true)}
                 onOpenForgotModal={() => setAuthStep('FORGOT_EMAIL')}
-                onRfidClick={() =>
-                  showToast('Acérquese al lector RFID / NFC USB de la estación CAJA-01...', 'info')
-                }
               />
 
               <button

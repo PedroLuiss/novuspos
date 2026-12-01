@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { Category, CategoryInput, CategoryFilter } from '@shared/contracts'
 import type { CategoryService } from '../domain/categories/category.service'

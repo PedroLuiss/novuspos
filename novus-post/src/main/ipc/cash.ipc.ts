@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import {
   IPC_CHANNELS,
   type CloseCashShiftInput,

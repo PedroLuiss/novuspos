@@ -1,15 +1,6 @@
 import React, { useState } from 'react'
 import type { LoginInput } from '@shared/contracts'
-import {
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  LogIn,
-  KeyRound,
-  Radio,
-  AlertCircle
-} from '../../../shared/icons/Icons'
+import { Mail, Lock, Eye, EyeOff, LogIn, KeyRound, AlertCircle } from '../../../shared/icons/Icons'
 
 interface LoginFormProps {
   isLoading: boolean
@@ -17,7 +8,6 @@ interface LoginFormProps {
   onSubmit: (credentials: LoginInput) => void
   onOpenPinModal: () => void
   onOpenForgotModal: () => void
-  onRfidClick: () => void
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
@@ -25,8 +15,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   errorMessage,
   onSubmit,
   onOpenPinModal,
-  onOpenForgotModal,
-  onRfidClick
+  onOpenForgotModal
 }) => {
   const [emailOrUsername, setEmailOrUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -153,8 +142,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div className="flex-grow h-px bg-[#E5E5E5]"></div>
       </div>
 
-      {/* Alternative Quick Methods: PIN & RFID */}
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Alternative quick login */}
+      <div className="grid grid-cols-1 gap-2.5">
         <button
           type="button"
           onClick={onOpenPinModal}
@@ -168,22 +157,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           </div>
           <span className="font-mono text-[10px] bg-[#E8E8E8] text-[#5C5C5C] px-1.5 py-0.5 rounded">
             F10
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onRfidClick}
-          className="h-11 px-3 rounded-md bg-[#F3F3F3] hover:bg-[#E8E8E8] text-[#1B1B1B] flex items-center justify-between transition-colors shadow-2xs border border-[#E5E5E5] cursor-pointer"
-        >
-          <div className="flex items-center gap-2 truncate">
-            <div className="w-6 h-6 rounded bg-white flex items-center justify-center text-[#107C41] shadow-2xs">
-              <Radio size={14} />
-            </div>
-            <span className="text-xs font-semibold">Tarjeta RFID</span>
-          </div>
-          <span className="font-mono text-[10px] bg-[#E8E8E8] text-[#5C5C5C] px-1.5 py-0.5 rounded">
-            NFC
           </span>
         </button>
       </div>

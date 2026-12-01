@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { Brand, BrandInput, BrandFilter } from '@shared/contracts'
 import type { BrandService } from '../domain/brands/brand.service'

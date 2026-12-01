@@ -68,7 +68,7 @@ export class BootstrapEnvironmentAdapter implements BootstrapEnvironmentPort {
     await repository.restoreBackupInto(sourcePath, dbPath, false)
   }
 
-  switchAccountDatabase(dbPath: string | null): void {
+  switchAccountDatabase(dbPath: string | null, reloadWindow = true): void {
     closeDatabase()
     if (dbPath) {
       process.env.NOVUSPOS_DB_PATH = dbPath
@@ -80,8 +80,10 @@ export class BootstrapEnvironmentAdapter implements BootstrapEnvironmentPort {
     // Reconstruye repositorios, servicios y canales IPC sobre la nueva conexión.
     this.rebuildHandlers()
 
-    for (const window of BrowserWindow.getAllWindows()) {
-      window.webContents.reload()
+    if (reloadWindow) {
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.webContents.reload()
+      }
     }
   }
 }

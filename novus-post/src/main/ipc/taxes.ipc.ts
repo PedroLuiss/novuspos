@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { TaxInput, TaxRate } from '@shared/contracts'
 import type { TaxService } from '../domain/taxes/tax.service'

@@ -61,23 +61,23 @@ export const API_CONFIG: ApiConfiguration = {
 
 /** Estructura de respuesta exitosa estándar de Laravel */
 export interface LaravelAuthSuccessResponse {
-  status: 'success' | true
-  message?: string
-  data: {
-    token: string
-    tokenType?: string
-    user: {
-      id: string | number
-      name: string
-      email: string
-      username?: string
-      role?: 'ADMIN' | 'CASHIER' | 'SUPERVISOR' | string
-      branch?: string
-      station?: string
-      active?: boolean
-      subscriptionActive?: boolean
-    }
+  token?: string
+  user?: {
+    id: string | number
+    name: string
+    email: string
+    username?: string
+    role?: 'ADMIN' | 'CASHIER' | 'SUPERVISOR' | string
+    branch?: string
+    station?: string
+    active?: boolean
+    subscriptionActive?: boolean
   }
+  data?: {
+    token?: string
+    user?: LaravelAuthSuccessResponse['user']
+  }
+  message?: string
 }
 
 /** Estructura de error de validación estándar de Laravel (422 Unprocessable Entity) */

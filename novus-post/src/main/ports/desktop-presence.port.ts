@@ -22,3 +22,13 @@ export interface DesktopPresencePort {
   heartbeat(token: string, info: DesktopMachineInfo): Promise<void>
   disconnect(token: string, deviceId: string): Promise<void>
 }
+
+export class DesktopPresenceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message)
+    this.name = 'DesktopPresenceError'
+  }
+}

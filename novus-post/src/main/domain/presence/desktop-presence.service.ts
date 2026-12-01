@@ -2,7 +2,11 @@ import { app } from 'electron'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import type { DeviceAccount, DeviceAccountRepository } from '../../ports/device-account.repository'
-import type { DesktopMachineInfo, DesktopPresencePort } from '../../ports/desktop-presence.port'
+import {
+  DesktopPresenceError,
+  type DesktopMachineInfo,
+  type DesktopPresencePort
+} from '../../ports/desktop-presence.port'
 
 const HEARTBEAT_INTERVAL_MS = 45_000
 
@@ -14,6 +18,8 @@ const HEARTBEAT_INTERVAL_MS = 45_000
 export class DesktopPresenceService {
   private timer: NodeJS.Timeout | null = null
   private lastWarningAt = 0
+  private enabled = false
+  private rejectedToken: string | null = null
 
   constructor(
     private readonly accounts: DeviceAccountRepository,
@@ -22,9 +28,13 @@ export class DesktopPresenceService {
 
   start(): void {
     if (this.timer) return
-    void this.sendNow()
     this.timer = setInterval(() => void this.sendNow(), HEARTBEAT_INTERVAL_MS)
     this.timer.unref?.()
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled
+    if (enabled) void this.sendNow()
   }
 
   stop(): void {
@@ -34,12 +44,14 @@ export class DesktopPresenceService {
 
   /** Envía un heartbeat inmediato; se usa al configurar o reactivar la cuenta. */
   async sendNow(): Promise<void> {
+    if (!this.enabled) return
     const account = this.activeAccount()
-    if (!account) return
+    if (!account || account.token === this.rejectedToken) return
 
     try {
       await this.port.heartbeat(account.token, this.collectInfo(account))
     } catch (error) {
+      if (this.handleUnauthorized(error, account.token)) return
       this.warn('No se pudo reportar el estado del equipo a la landing:', error)
     }
   }
@@ -47,13 +59,22 @@ export class DesktopPresenceService {
   /** Marca el equipo como desconectado (cierre de cuenta o desvinculación). */
   async disconnect(account?: DeviceAccount): Promise<void> {
     const target = account ?? this.activeAccount()
-    if (!target) return
+    if (!target || target.token === this.rejectedToken) return
 
     try {
       await this.port.disconnect(target.token, this.deviceId())
     } catch (error) {
+      if (this.handleUnauthorized(error, target.token)) return
       this.warn('No se pudo marcar el equipo como desconectado:', error)
     }
+  }
+
+  private handleUnauthorized(error: unknown, token: string): boolean {
+    if (!(error instanceof DesktopPresenceError) || error.status !== 401) return false
+    this.rejectedToken = token
+    this.enabled = false
+    console.warn('[presence] Token rechazado por la API; se pausa el heartbeat de esta cuenta.')
+    return true
   }
 
   private activeAccount(): DeviceAccount | null {

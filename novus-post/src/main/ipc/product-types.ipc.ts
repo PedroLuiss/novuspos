@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type {
   ProductType,
@@ -14,8 +14,9 @@ export function registerProductTypeIpc(types: ProductTypeService): void {
     (_event, filter?: ProductTypeFilter) => types.list(filter)
   )
 
-  ipcMain.handle(IPC_CHANNELS.productTypes.getById, (_event, id: string) =>
-    types.getById(id)
+  ipcMain.handle(
+    IPC_CHANNELS.productTypes.getById,
+    (_event, id: string) => types.getById(id)
   )
 
   ipcMain.handle(

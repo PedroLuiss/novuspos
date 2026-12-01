@@ -1,5 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
+import { guardedIpcMain as ipcMain } from './ipc-guard'
 
 /**
  * Controles de ventana nativa solicitados desde el header del renderer.

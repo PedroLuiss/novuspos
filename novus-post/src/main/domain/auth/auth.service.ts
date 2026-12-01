@@ -313,6 +313,11 @@ export class AuthService {
             error: 'La contraseña remota se actualizó, pero no se pudo sincronizar en este equipo.'
           }
         }
+        const updatedLocalUser = this.userRepository.findByEmailOrUsername(cleanEmail)
+        if (updatedLocalUser) {
+          this.currentUser = toSessionUser(updatedLocalUser)
+          return { success: true, user: this.currentUser }
+        }
       }
       this.currentUser = remoteResponse.user
       return remoteResponse
