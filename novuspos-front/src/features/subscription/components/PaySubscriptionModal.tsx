@@ -2,20 +2,18 @@ import { useEffect, useState } from 'react'
 import { useExchangeRate } from '@/shared/hooks/useExchangeRate'
 import { usePaymentMethods } from '@/shared/hooks/usePaymentMethods'
 import { IS_DEMO_AUTH } from '@/shared/lib/env'
-import { TextField } from '@/shared/ui/FormFields'
 import { MS } from '@/shared/ui/MS'
-import { banks } from '../data/subscription-data'
 import { usePaymentDraft } from '../hooks/usePaymentDraft'
 import { usePaymentSubmission } from '../hooks/usePaymentSubmission'
-import { formatBolivares, formatDate, formatExchangeRate, formatMoney, toDateInputValue } from '../lib/formatters'
+import { formatBolivares, formatDate, formatExchangeRate, formatMoney } from '../lib/formatters'
 import { hasErrors, validatePaymentDraft } from '../lib/paymentValidation'
 import type { PaymentFieldErrors, PaymentRecord, Plan, Subscription } from '../types'
 import { PaymentAccountCard } from './PaymentAccountCard'
 import { PaymentMethodSelector } from './PaymentMethodSelector'
+import { PaymentPartsEditor } from './PaymentPartsEditor'
 import { PaymentRateCard } from './PaymentRateCard'
 import { PaymentSteps } from './PaymentSteps'
 import { PaymentSummary } from './PaymentSummary'
-import { ProofUpload } from './ProofUpload'
 
 interface Props {
   subscription: Subscription
@@ -47,12 +45,17 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
   }, [onClose])
 
   const errors = { ...stepErrors, ...fieldErrors }
-  const account = activeMethods.find((item) => item.id === draft.method) ?? null
+  const readyMethods = activeMethods.filter((item) => item.rows.length > 0)
+  const account = readyMethods.find((item) => item.id === draft.method) ?? null
+  const hasIncompleteMethods = activeMethods.some((item) => item.rows.length === 0)
   const amountValue = plan.price
   const amount = formatMoney(amountValue, plan.currency)
   const intervalLabel = plan.interval === 'year' ? 'al año' : 'al mes'
   const rateLabel = rate ? formatExchangeRate(rate.rate) : null
   const totalLabel = rate ? formatBolivares(amountValue * rate.rate) : null
+  const totalBsValue = rate && Number.isFinite(rate.rate) && rate.rate > 0
+    ? Math.round(amountValue * rate.rate * 100) / 100
+    : null
   const sourceLabel = rate?.fallback ? 'Tasa de referencia' : 'Tasa BCV del día'
   const dateLabel = rate?.date ? formatDate(rate.date) : undefined
 
@@ -64,34 +67,56 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
 
   const goNext = () => {
     if (step === 1 && !account && isMethodsLoading) return
-    const found = validatePaymentDraft(draft)
-    const fields = step === 1 ? (['method'] as const) : (['reference', 'paidAt', 'bank', 'proof'] as const)
-    const relevant: PaymentFieldErrors = {}
-    for (const field of fields) {
-      if (found[field]) relevant[field] = found[field]
+    if (step === 1) {
+      const relevant: PaymentFieldErrors = {}
+      if (!draft.method || !account) relevant.method = 'Elige un método de pago configurado.'
+      if (isRateLoading) return
+      if (totalBsValue === null) {
+        relevant.amountBsTotal = 'La tasa de cambio no está disponible. Inténtalo nuevamente más tarde.'
+      }
+      setStepErrors(relevant)
+      if (Object.keys(relevant).length === 0) setStep(step + 1)
+      return
     }
-    if (step === 1 && !account) relevant.method = 'Elige un método de pago disponible.'
+
+    const found = validatePaymentDraft(draft, totalBsValue ?? undefined)
+    const relevant: PaymentFieldErrors = {
+      parts: found.parts,
+      amountBsTotal: found.amountBsTotal,
+      proofGroup: found.proofGroup,
+    }
     setStepErrors(relevant)
-    if (Object.keys(relevant).length === 0) setStep(step + 1)
+    if (!hasErrors(relevant)) setStep(step + 1)
   }
 
   const send = () => {
-    const found = validatePaymentDraft(draft)
+    const found = validatePaymentDraft(draft, totalBsValue ?? undefined)
     if (hasErrors(found)) {
       setStepErrors(found)
-      setStep(!draft.method ? 1 : 2)
+      setStep(!draft.method || !account ? 1 : 2)
       return
     }
-    if (!draft.method || !draft.proofDataUrl || !account) return
+    if (!draft.method || !account || !rate || totalBsValue === null) return
+    const firstPart = draft.parts[0]
+    if (!firstPart) return
     void submit({
       subscriptionId: subscription.id,
       planId: plan.id,
       method: draft.method,
-      reference: draft.reference,
-      paidAt: draft.paidAt,
-      bank: draft.bank,
-      proofName: draft.proofName,
-      proofDataUrl: draft.proofDataUrl,
+      reference: firstPart.reference,
+      paidAt: firstPart.paidAt,
+      bank: `${firstPart.bankCode} - ${firstPart.bankName}`,
+      exchangeRate: rate.rate,
+      amountBsTotal: totalBsValue,
+      parts: draft.parts.map((part) => ({
+        reference: part.reference,
+        paidAt: part.paidAt,
+        bankCode: part.bankCode,
+        bankName: part.bankName,
+        amountBs: Number(part.amountBs),
+        proofName: part.proofName ?? '',
+        proofDataUrl: part.proofDataUrl ?? '',
+      })),
     })
   }
 
@@ -134,8 +159,9 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
             </div>
             <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">Tu pago está en revisión</h3>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
-              Guardamos tu comprobante con la referencia <strong className="font-mono">{submitted.reference}</strong>. Tu
-              suscripción quedó pendiente de evaluación y se activará cuando se confirme el pago.
+              Guardamos {submitted.parts?.length ?? 1} comprobante(s) por un total de{' '}
+              <strong className="font-mono">{submitted.amountBsTotal ? formatBolivares(submitted.amountBsTotal) : amount}</strong>.
+              Tu suscripción quedó pendiente de evaluación y se activará cuando se confirme el pago.
             </p>
             <button
               type="button"
@@ -156,6 +182,11 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
                   {formError}
                 </div>
               )}
+              {errors.proofGroup && (
+                <div className="p-space-sm rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
+                  {errors.proofGroup}
+                </div>
+              )}
 
               {step === 1 && (
                 <>
@@ -167,15 +198,20 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
                     </p>
                   </div>
                   <PaymentMethodSelector
-                    options={activeMethods}
+                    options={readyMethods}
                     value={draft.method}
                     error={errors.method}
                     isLoading={isMethodsLoading}
                     onChange={(method) => patch({ method })}
                   />
-                  {!isMethodsLoading && activeMethods.length === 0 && (
+                  {!isMethodsLoading && readyMethods.length === 0 && (
                     <p className="rounded-lg bg-error-container px-space-sm py-space-xs font-body-sm text-body-sm text-on-error-container">
                       Todavía no hay métodos de pago disponibles. Vuelve a intentarlo en unos minutos.
+                    </p>
+                  )}
+                  {!isMethodsLoading && hasIncompleteMethods && (
+                    <p className="rounded-lg bg-error-container px-space-sm py-space-xs font-body-sm text-body-sm text-on-error-container">
+                      Algunos métodos de pago están activos pero no tienen datos de cobro. El administrador debe completarlos antes de usarlos.
                     </p>
                   )}
                   {account ? (
@@ -207,58 +243,18 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
 
               {step === 2 && (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
-                    <TextField
-                      id="pay-reference"
-                      label="Dígitos de la referencia"
-                      icon="receipt_long"
-                      inputMode="numeric"
-                      mono
-                      tall
-                      value={draft.reference}
-                      onChange={(reference) => patch({ reference: reference.replace(/[^\d]/g, '').slice(0, 20) })}
-                      placeholder="Ej. 48291573"
-                      hint="Solo números"
-                      error={errors.reference}
-                    />
-                    <TextField
-                      id="pay-date"
-                      label="Fecha del pago"
-                      icon="calendar_today"
-                      type="date"
-                      tall
-                      max={toDateInputValue()}
-                      value={draft.paidAt}
-                      onChange={(paidAt) => patch({ paidAt })}
-                      error={errors.paidAt}
-                    />
-                  </div>
-                  <TextField
-                    id="pay-bank"
-                    label="Banco desde el que pagaste"
-                    icon="account_balance"
-                    tall
-                    list="novus-banks"
-                    value={draft.bank}
-                    onChange={(bank) => patch({ bank })}
-                    placeholder="Selecciona o escribe tu banco"
-                    error={errors.bank}
-                  />
-                  <datalist id="novus-banks">
-                    {banks.map((bank) => <option key={bank} value={bank} />)}
-                  </datalist>
                   <div className="rounded-lg bg-surface-container p-space-sm">
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      <strong className="text-on-surface">Un tip:</strong> revisa el comprobante. En Banco de Venezuela el
-                      número a reportar es el de operación; en depósitos en efectivo, el serial.
+                      <strong className="text-on-surface">Pagos parciales:</strong> registra cada transferencia con su banco,
+                      referencia, monto y comprobante. La suma debe coincidir con el total requerido.
                     </p>
                   </div>
-                  <ProofUpload
-                    proofName={draft.proofName}
-                    proofDataUrl={draft.proofDataUrl}
-                    error={errors.proof}
-                    onSelect={({ dataUrl, name }) => patch({ proofDataUrl: dataUrl, proofName: name })}
-                    onClear={() => patch({ proofDataUrl: undefined, proofName: undefined })}
+                  <PaymentPartsEditor
+                    parts={draft.parts}
+                    errors={errors.parts}
+                    totalError={errors.amountBsTotal}
+                    expectedTotal={totalBsValue}
+                    onChange={(parts) => patch({ parts })}
                   />
                 </>
               )}
@@ -301,7 +297,7 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
               <button
                 type="button"
                 onClick={send}
-                disabled={isSubmitting || !account}
+                disabled={isSubmitting || !account || !rate}
                 className="px-space-lg py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 disabled:opacity-60"
               >
                 {isSubmitting ? 'Enviando…' : 'Enviar pago'}

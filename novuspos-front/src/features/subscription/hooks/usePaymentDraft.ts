@@ -16,7 +16,20 @@ export function usePaymentDraft(subscriptionId: string) {
   }, [state, subscriptionId])
 
   const update = (patch: Partial<PaymentDraft>) => {
-    setState((current) => ({ ...current, draft: { ...current.draft, ...patch } }))
+    setState((current) => {
+      const draft = { ...current.draft, ...patch }
+      if (patch.parts) {
+        const firstPart = patch.parts[0]
+        draft.reference = firstPart?.reference ?? ''
+        draft.paidAt = firstPart?.paidAt ?? ''
+        draft.bank = firstPart
+          ? firstPart.bankCode
+            ? `${firstPart.bankCode} - ${firstPart.bankName}`
+            : firstPart.bankName
+          : ''
+      }
+      return { ...current, draft }
+    })
   }
 
   const clear = () => {

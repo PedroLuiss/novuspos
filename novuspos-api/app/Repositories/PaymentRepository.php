@@ -10,7 +10,7 @@ class PaymentRepository implements PaymentRepositoryInterface
 {
     public function listForUser(int $userId): Collection
     {
-        return Payment::query()->where('user_id', $userId)->latest('id')->get();
+        return Payment::query()->with('parts')->where('user_id', $userId)->latest('id')->get();
     }
 
     public function findForUser(int $userId, int $paymentId): ?Payment

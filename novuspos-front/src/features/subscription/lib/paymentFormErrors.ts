@@ -8,8 +8,6 @@ export interface PaymentFormErrorState {
 
 export const emptyPaymentErrors: PaymentFormErrorState = { fieldErrors: {}, formError: null }
 
-const KNOWN_FIELDS = ['method', 'reference', 'paidAt', 'bank', 'proof'] as const
-
 /** Traduce los errores de la API a mensajes que el modal puede mostrar. */
 export function toPaymentFormError(error: unknown, fallback: string): PaymentFormErrorState {
   if (error instanceof ValidationError) {
@@ -19,10 +17,21 @@ export function toPaymentFormError(error: unknown, fallback: string): PaymentFor
     for (const [field, messages] of Object.entries(error.issues ?? {})) {
       const message = messages[0]
       if (!message) continue
-      if ((KNOWN_FIELDS as readonly string[]).includes(field)) {
-        fieldErrors[field as keyof PaymentFieldErrors] = message
+      if (field === 'method') {
+        fieldErrors.method = message
+      } else if (field === 'amountBsTotal') {
+        fieldErrors.amountBsTotal = message
       } else {
-        formError = message
+        const partMatch = /^parts\.(\d+)\.(reference|paidAt|bankCode|amountBs|proofDataUrl)$/.exec(field)
+        if (partMatch) {
+          const index = Number(partMatch[1])
+          const fieldName = partMatch[2] === 'proofDataUrl' ? 'proof' : partMatch[2]
+          fieldErrors.parts ??= {}
+          fieldErrors.parts[index] ??= {}
+          fieldErrors.parts[index][fieldName as 'reference' | 'paidAt' | 'bankCode' | 'amountBs' | 'proof'] = message
+        } else {
+          formError = message
+        }
       }
     }
 

@@ -3,10 +3,12 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
+use App\Services\Admin\AdminPaymentService;
 use Database\Seeders\PaymentMethodSeeder;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -49,7 +51,7 @@ class PanelEndpointsTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('organizationName', 'Mi Negocio')
-            ->assertJsonPath('planName', 'NovusPOS Mensual')
+            ->assertJsonPath('planName', 'Plan de prueba')
             ->assertJsonStructure(['subscriptionStatus', 'dueAt', 'activationKey', 'activationKeyRenewsAt', 'lastBackupAt']);
     }
 
@@ -75,6 +77,137 @@ class PanelEndpointsTest extends TestCase
         $submit->assertCreated()
             ->assertJsonPath('status', 'pending_review')
             ->assertJsonPath('planId', 'novus-mensual');
+    }
+
+    public function test_it_groups_split_payments_and_reviews_them_as_one_subscription_payment(): void
+    {
+        Cache::put('exchange-rate:bcv', [
+            'rate' => 100,
+            'currency' => 'USD',
+            'date' => now()->toDateString(),
+            'source' => 'BCV',
+        ], now()->addHours(6));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $subscriptionId = $this->getJson('/api/v1/billing/subscription')->json('subscription.id');
+        $proof = 'data:image/png;base64,'.base64_encode('proof');
+
+        $response = $this->postJson('/api/v1/billing/payments', [
+            'subscriptionId' => $subscriptionId,
+            'planId' => 'novus-mensual',
+            'method' => 'mobile',
+            'reference' => '12345678',
+            'paidAt' => now()->toDateString(),
+            'bank' => '0102 - Banco de Venezuela',
+            'exchangeRate' => 100,
+            'amountBsTotal' => 499,
+            'parts' => [
+                [
+                    'reference' => '12345678',
+                    'paidAt' => now()->toDateString(),
+                    'bankCode' => '0102',
+                    'bankName' => 'Banco de Venezuela',
+                    'amountBs' => 249.5,
+                    'proofName' => 'parte-1.png',
+                    'proofDataUrl' => $proof,
+                ],
+                [
+                    'reference' => '87654321',
+                    'paidAt' => now()->toDateString(),
+                    'bankCode' => '0134',
+                    'bankName' => 'Banesco',
+                    'amountBs' => 249.5,
+                    'proofName' => 'parte-2.png',
+                    'proofDataUrl' => $proof,
+                ],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('amountBsTotal', 499)
+            ->assertJsonCount(2, 'parts');
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('payment_parts', 2);
+
+        $adminPayments = app(AdminPaymentService::class);
+        $this->assertCount(2, $adminPayments->list([])['items'][0]['parts']);
+        $adminPayments->review((string) $response->json('id'), true);
+
+        $this->assertDatabaseHas('subscriptions', [
+            'id' => $subscriptionId,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_it_rejects_split_payments_when_partial_sum_does_not_match_plan_total(): void
+    {
+        Cache::put('exchange-rate:bcv', [
+            'rate' => 100,
+            'currency' => 'USD',
+            'date' => now()->toDateString(),
+        ], now()->addHours(6));
+        Sanctum::actingAs(User::factory()->create());
+        $subscriptionId = $this->getJson('/api/v1/billing/subscription')->json('subscription.id');
+        $proof = 'data:image/png;base64,'.base64_encode('proof');
+
+        $this->postJson('/api/v1/billing/payments', [
+            'subscriptionId' => $subscriptionId,
+            'planId' => 'novus-mensual',
+            'method' => 'mobile',
+            'exchangeRate' => 100,
+            'amountBsTotal' => 498,
+            'parts' => [
+                [
+                    'reference' => '12345678',
+                    'paidAt' => now()->toDateString(),
+                    'bankCode' => '0102',
+                    'bankName' => 'Banco de Venezuela',
+                    'amountBs' => 498,
+                    'proofName' => 'parte.png',
+                    'proofDataUrl' => $proof,
+                ],
+            ],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('amountBsTotal');
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('payment_parts', 0);
+    }
+
+    public function test_it_rejects_a_client_exchange_rate_that_is_not_the_current_rate(): void
+    {
+        Cache::put('exchange-rate:bcv', [
+            'rate' => 100,
+            'currency' => 'USD',
+            'date' => now()->toDateString(),
+        ], now()->addHours(6));
+        Sanctum::actingAs(User::factory()->create());
+        $subscriptionId = $this->getJson('/api/v1/billing/subscription')->json('subscription.id');
+        $proof = 'data:image/png;base64,'.base64_encode('proof');
+
+        $this->postJson('/api/v1/billing/payments', [
+            'subscriptionId' => $subscriptionId,
+            'planId' => 'novus-mensual',
+            'method' => 'mobile',
+            'exchangeRate' => 99,
+            'amountBsTotal' => 494.01,
+            'parts' => [
+                [
+                    'reference' => '12345678',
+                    'paidAt' => now()->toDateString(),
+                    'bankCode' => '0102',
+                    'bankName' => 'Banco de Venezuela',
+                    'amountBs' => 494.01,
+                    'proofName' => 'parte.png',
+                    'proofDataUrl' => $proof,
+                ],
+            ],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('exchangeRate');
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('payment_parts', 0);
     }
 
     public function test_it_stores_and_returns_latest_backup(): void

@@ -56,8 +56,13 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
   async submitPayment(request: SubmitPaymentRequest): Promise<PaymentRecord> {
     await wait()
     const state = readState()
-    const duplicate = state.payments.some(
-      (payment) => payment.reference === request.reference.trim() && payment.bank === request.bank.trim(),
+    const duplicate = request.parts.some((submitted) =>
+      state.payments.some((payment) => payment.parts?.some(
+        (part) => part.reference === submitted.reference && part.bankCode === submitted.bankCode,
+      ) || (
+        payment.reference === submitted.reference
+        && (payment.bank === submitted.bankName || payment.bank === `${submitted.bankCode} - ${submitted.bankName}`)
+      )),
     )
     if (duplicate) {
       throw new ValidationError({ reference: ['Esa referencia ya fue registrada. Revisa tu comprobante.'] })
@@ -87,6 +92,12 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
     const catalog = plansStore.read()
     const plan = catalog.find((item) => item.id === request.planId) ?? catalog[0]
     if (!plan) throw new Error('No hay suscripciones configuradas.')
+    const expectedTotal = Math.round(plan.price * request.exchangeRate * 100) / 100
+    if (Math.abs(request.amountBsTotal - expectedTotal) > 0.01) {
+      throw new ValidationError({
+        amountBsTotal: ['La suma de los pagos parciales debe coincidir con el total del plan a la tasa indicada.'],
+      })
+    }
     const payment: PaymentRecord = {
       id: `pay-${Date.now()}`,
       subscriptionId: request.subscriptionId,
@@ -100,6 +111,14 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
       status: 'pending_review',
       proofName: request.proofName,
       proofDataUrl: request.proofDataUrl,
+      exchangeRate: request.exchangeRate,
+      amountBsTotal: request.amountBsTotal,
+      parts: request.parts.map((part, index) => ({
+        id: `part-${Date.now()}-${index}`,
+        ...part,
+        bank: `${part.bankCode} - ${part.bankName}`,
+        proofDataUrl: part.proofDataUrl,
+      })),
       createdAt: new Date().toISOString(),
     }
 

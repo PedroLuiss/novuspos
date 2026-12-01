@@ -1,4 +1,5 @@
 import { MS } from '@/shared/ui/MS'
+import { formatBolivares } from '../lib/formatters'
 import type { PaymentAccount, PaymentDraft } from '../types'
 
 interface Props {
@@ -41,17 +42,25 @@ export function PaymentSummary({
             <button type="button" onClick={onEditMethod} className="font-label-sm text-label-sm text-primary hover:underline">Editar</button>
           </span>
         </div>
-        <div className="flex items-center justify-between font-body-md text-body-md text-on-surface">
-          <span>Banco</span><span className="font-semibold">{draft.bank}</span>
-        </div>
-        <div className="flex items-center justify-between font-body-md text-body-md text-on-surface">
-          <span>Referencia</span><span className="font-mono font-semibold">{draft.reference}</span>
-        </div>
-        <div className="flex items-center justify-between font-body-md text-body-md text-on-surface">
-          <span>Fecha</span><span className="font-semibold">{draft.paidAt}</span>
-        </div>
         <div className="flex justify-end">
-          <button type="button" onClick={onEditProof} className="font-label-sm text-label-sm text-primary hover:underline">Editar datos del comprobante</button>
+          <button type="button" onClick={onEditProof} className="font-label-sm text-label-sm text-primary hover:underline">
+            Editar pagos parciales
+          </button>
+        </div>
+        <div className="flex flex-col gap-2">
+          {draft.parts.map((part, index) => (
+            <div key={`${part.bankCode}-${part.reference}-${index}`} className="rounded-md bg-surface-container-lowest p-space-sm">
+              <div className="flex items-center justify-between gap-2 font-body-sm text-body-sm">
+                <span className="text-on-surface-variant">Pago parcial {index + 1}</span>
+                <span className="font-mono font-bold text-on-surface">
+                  {formatBolivares(Number(part.amountBs) || 0)}
+                </span>
+              </div>
+              <p className="mt-1 font-body-sm text-body-sm text-on-surface">
+                {part.bankCode} - {part.bankName} · Ref. <span className="font-mono">{part.reference}</span> · {part.paidAt}
+              </p>
+            </div>
+          ))}
         </div>
         <div className="flex items-center justify-between border-t border-outline-variant pt-space-xs">
           <span className="font-label-md text-label-md text-on-surface font-semibold">

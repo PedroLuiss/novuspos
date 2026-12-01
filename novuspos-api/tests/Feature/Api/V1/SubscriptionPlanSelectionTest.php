@@ -99,6 +99,41 @@ class SubscriptionPlanSelectionTest extends TestCase
         $this->assertNotEmpty($dashboard->json('activationKey'));
     }
 
+    public function test_registration_uses_zero_trial_days_saved_through_admin_settings_api(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $admin = User::query()->where('email', 'admin@novuspos.com')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $this->putJson('/api/v1/admin/settings', [
+            'companyName' => 'NovusPOS',
+            'contactEmail' => 'admin@example.com',
+            'phone' => '',
+            'address' => '',
+            'loginPath' => '/acceso-maestro',
+            'trialDays' => 0,
+        ])->assertOk()->assertJsonPath('trialDays', 0);
+
+        $registration = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Comercio sin días gratuitos',
+            'organization_name' => 'Comercio Nuevo',
+            'email' => 'zero-days@example.com',
+            'password' => 'NovusPOS123*',
+        ])->assertCreated();
+
+        $user = User::query()->findOrFail($registration->json('user.id'));
+        $subscription = Subscription::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('expired', $subscription->status);
+        $this->assertSame(now()->toDateString(), $subscription->renews_at->toDateString());
+        Sanctum::actingAs($user);
+        $this->getJson('/api/v1/billing/subscription')
+            ->assertOk()
+            ->assertJsonPath('subscription.status', 'expired')
+            ->assertJsonPath('subscription.isTrial', false);
+        $this->getJson('/api/v1/panel/overview')->assertOk()->assertJsonPath('activationKey', null);
+    }
+
     public function test_trial_user_can_choose_and_pay_any_plan(): void
     {
         $user = User::factory()->create();

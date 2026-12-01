@@ -28,7 +28,7 @@ class AdminPaymentService
         $search = trim((string) ($filters['search'] ?? ''));
         $status = (string) ($filters['status'] ?? 'all');
 
-        $query = Payment::query()->with(['user', 'subscription']);
+        $query = Payment::query()->with(['user', 'subscription', 'parts']);
 
         if ($status !== '' && $status !== 'all') {
             $query->where('status', $this->toDbStatus($status));
@@ -39,6 +39,11 @@ class AdminPaymentService
                 $q->where('reference', 'like', "%{$search}%")
                     ->orWhere('bank', 'like', "%{$search}%")
                     ->orWhere('method', 'like', "%{$search}%")
+                    ->orWhereHas('parts', function ($pq) use ($search): void {
+                        $pq->where('reference', 'like', "%{$search}%")
+                            ->orWhere('bank_code', 'like', "%{$search}%")
+                            ->orWhere('bank_name', 'like', "%{$search}%");
+                    })
                     ->orWhereHas('user', function ($uq) use ($search): void {
                         $uq->where('name', 'like', "%{$search}%")
                             ->orWhere('email', 'like', "%{$search}%")
@@ -56,6 +61,11 @@ class AdminPaymentService
                 $q->where('reference', 'like', "%{$search}%")
                     ->orWhere('bank', 'like', "%{$search}%")
                     ->orWhere('method', 'like', "%{$search}%")
+                    ->orWhereHas('parts', function ($pq) use ($search): void {
+                        $pq->where('reference', 'like', "%{$search}%")
+                            ->orWhere('bank_code', 'like', "%{$search}%")
+                            ->orWhere('bank_name', 'like', "%{$search}%");
+                    })
                     ->orWhereHas('user', function ($uq) use ($search): void {
                         $uq->where('name', 'like', "%{$search}%")
                             ->orWhere('email', 'like', "%{$search}%")
@@ -152,7 +162,7 @@ class AdminPaymentService
      */
     public function review(string $paymentId, bool $approved, ?string $note = null): array
     {
-        $payment = Payment::query()->with(['user', 'subscription'])->findOrFail($paymentId);
+        $payment = Payment::query()->with(['user', 'subscription', 'parts'])->findOrFail($paymentId);
 
         $targetStatus = $approved ? 'approved' : 'rejected';
 
@@ -163,7 +173,7 @@ class AdminPaymentService
                 $payment->save();
             }
 
-            return $this->toArray($payment->fresh(['user', 'subscription']));
+            return $this->toArray($payment->fresh(['user', 'subscription', 'parts']));
         }
 
         $payment->status = $targetStatus;
@@ -190,7 +200,7 @@ class AdminPaymentService
             $payment->subscription->update(['status' => 'expired']);
         }
 
-        $payment = $payment->fresh(['user', 'subscription']);
+        $payment = $payment->fresh(['user', 'subscription', 'parts']);
         $this->reviewNotifications->notify($payment, $approved);
 
         return $this->toArray($payment);
@@ -220,8 +230,21 @@ class AdminPaymentService
             'paidAt' => $payment->paid_at?->toISOString() ?? $payment->created_at?->toISOString() ?? now()->toISOString(),
             'amount' => (float) $payment->amount,
             'currency' => $payment->currency ?? 'USD',
+            'exchangeRate' => $payment->exchange_rate === null ? null : (float) $payment->exchange_rate,
+            'amountBsTotal' => $payment->amount_bs_total === null ? null : (float) $payment->amount_bs_total,
             'status' => $this->fromDbStatus((string) $payment->status),
             'proofUrl' => $payment->proof_data_url ?? '',
+            'parts' => $payment->parts->map(fn ($part): array => [
+                'id' => (string) $part->id,
+                'reference' => $part->reference,
+                'bankCode' => $part->bank_code,
+                'bankName' => $part->bank_name,
+                'bank' => "{$part->bank_code} - {$part->bank_name}",
+                'paidAt' => $part->paid_at?->toDateString(),
+                'amountBs' => (float) $part->amount_bs,
+                'proofName' => $part->proof_name,
+                'proofUrl' => $part->proof_data_url ?? '',
+            ])->values()->all(),
             'reviewNote' => $payment->review_note,
             'createdAt' => $payment->created_at?->toISOString() ?? now()->toISOString(),
         ];

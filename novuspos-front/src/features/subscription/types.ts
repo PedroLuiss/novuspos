@@ -25,6 +25,28 @@ export interface Subscription {
 export type PaymentMethod = string
 export type PaymentStatus = 'pending_review' | 'approved' | 'rejected'
 
+export interface PaymentPartDraft {
+  reference: string
+  paidAt: string
+  bankCode: string
+  bankName: string
+  amountBs: string
+  proofName?: string
+  proofDataUrl?: string
+}
+
+export interface PaymentPartRecord {
+  id: string
+  reference: string
+  bankCode: string
+  bankName: string
+  bank: string
+  paidAt: string
+  amountBs: number
+  proofName?: string
+  proofDataUrl?: string
+}
+
 export interface PaymentRecord {
   id: string
   subscriptionId: string
@@ -39,6 +61,9 @@ export interface PaymentRecord {
   status: PaymentStatus
   proofName?: string
   proofDataUrl?: string
+  exchangeRate?: number | null
+  amountBsTotal?: number | null
+  parts?: PaymentPartRecord[]
   reviewNote?: string
   createdAt: string
 }
@@ -46,11 +71,13 @@ export interface PaymentRecord {
 /** Borrador cacheado mientras se completa el pago. */
 export interface PaymentDraft {
   method: PaymentMethod | null
+  /** Mantiene compatibilidad con los borradores y adaptadores antiguos. */
   reference: string
   paidAt: string
   bank: string
   proofName?: string
   proofDataUrl?: string
+  parts: PaymentPartDraft[]
   updatedAt: string
 }
 
@@ -64,15 +91,33 @@ export interface SubmitPaymentRequest {
   bank: string
   proofName?: string
   proofDataUrl?: string
+  exchangeRate: number
+  amountBsTotal: number
+  parts: Array<{
+    reference: string
+    paidAt: string
+    bankCode: string
+    bankName: string
+    amountBs: number
+    proofName: string
+    proofDataUrl: string
+  }>
 }
 
 /** Los datos de cobro viven en el catálogo compartido; aquí solo se reexportan. */
 export type PaymentAccount = PaymentMethodOption
 
 export interface PaymentFieldErrors {
+  method?: string
+  amountBsTotal?: string
+  proofGroup?: string
+  parts?: Record<number, PaymentPartFieldErrors>
+}
+
+export interface PaymentPartFieldErrors {
   reference?: string
   paidAt?: string
-  bank?: string
+  bankCode?: string
+  amountBs?: string
   proof?: string
-  method?: string
 }

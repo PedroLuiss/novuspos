@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'subscription_id', 'user_id', 'plan_slug', 'reference', 'method', 'bank', 'paid_at',
-    'amount', 'currency', 'status', 'proof_name', 'proof_data_url', 'review_note',
+    'amount', 'currency', 'exchange_rate', 'amount_bs_total', 'status', 'proof_name', 'proof_data_url', 'review_note',
 ])]
 class Payment extends Model
 {
@@ -23,6 +24,8 @@ class Payment extends Model
         return [
             'paid_at' => 'date',
             'amount' => 'decimal:2',
+            'exchange_rate' => 'decimal:6',
+            'amount_bs_total' => 'decimal:2',
         ];
     }
 
@@ -34,5 +37,10 @@ class Payment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function parts(): HasMany
+    {
+        return $this->hasMany(PaymentPart::class)->orderBy('id');
     }
 }

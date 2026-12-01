@@ -11,6 +11,7 @@ import { PaymentMethodsSection } from './PaymentMethodsSection'
 import { NotificationsSection } from './NotificationsSection'
 import { NotificationTemplatesSection } from './NotificationTemplatesSection'
 import { LOGIN_PATH_ERROR } from '../constants'
+import { IS_DEMO_AUTH } from '@/shared/lib/env'
 
 /** Datos de la empresa y ruta secreta del login maestro. */
 export function SettingsPage() {
@@ -34,6 +35,14 @@ export function SettingsPage() {
         description="Datos de la empresa, acceso, cobros y duración de la prueba para nuevas cuentas."
       />
 
+      {IS_DEMO_AUTH && (
+        <AdminAlert tone="warning">
+          Estás en modo demostración. Estos ajustes se guardan solo en este navegador y no controlan
+          el registro ni las suscripciones de Laravel. Para probar los días de prueba reales, configura
+          <code className="mx-1 rounded bg-black/5 px-1">VITE_AUTH_MODE=api</code>
+          y conecta la URL de la API.
+        </AdminAlert>
+      )}
       {error && <AdminAlert>{error}</AdminAlert>}
       {saved && <AdminAlert tone="success">Los ajustes se guardaron correctamente.</AdminAlert>}
 

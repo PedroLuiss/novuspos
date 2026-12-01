@@ -705,7 +705,7 @@ features/support/
 
 Panel separado del portal de clientes, con acceso propio y ruta configurable. Es la consola operativa del dueño: pagos, usuarios, reportes, notificaciones, correos y ajustes de seguridad.
 
-En **Ajustes → Periodo de prueba**, el super admin define `trialDays` entre 0 y 3650. `GET/PUT /admin/settings` persiste el valor en Laravel; el default es 30. Se aplica al momento del registro y no modifica las fechas de quienes ya iniciaron su prueba. Con 0 días, la cuenta empieza vencida y no recibe clave hasta que se apruebe su suscripción. La suscripción pagada empieza al aprobar el comprobante y toma la duración de su plan mensual/anual.
+En **Ajustes → Periodo de prueba**, el super admin define `trialDays` entre 0 y 3650. `GET/PUT /admin/settings` persiste el valor en Laravel; el default es 30. Se aplica al momento del registro y no modifica las fechas de quienes ya iniciaron su prueba. Con 0 días, la cuenta empieza vencida y no recibe clave hasta que se apruebe su suscripción. La suscripción pagada empieza al aprobar el comprobante y toma la duración de su plan mensual/anual. En `VITE_AUTH_MODE=demo`, los ajustes/registro se simulan en el navegador y no representan lo persistido en Laravel; Ajustes debe advertirlo. Para validar la regla real se requiere `VITE_AUTH_MODE=api` con la URL correcta.
 
 ### Acceso y rutas
 

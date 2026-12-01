@@ -4,6 +4,7 @@ import { MS } from '@/shared/ui/MS'
 import { prepareProofImage, type ProofImageResult } from '../lib/proofImage'
 
 interface Props {
+  id?: string
   proofName?: string
   proofDataUrl?: string
   error?: string
@@ -12,7 +13,7 @@ interface Props {
 }
 
 /** Captura del comprobante, con vista previa y preparación ligera de la imagen. */
-export function ProofUpload({ proofName, proofDataUrl, error, onSelect, onClear }: Props) {
+export function ProofUpload({ id = 'payment-proof', proofName, proofDataUrl, error, onSelect, onClear }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
@@ -39,14 +40,14 @@ export function ProofUpload({ proofName, proofDataUrl, error, onSelect, onClear 
 
   return (
     <FieldShell
-      id="payment-proof"
+      id={id}
       label="Captura de tu comprobante"
       helper="Toma una captura donde se vean el banco, la fecha, el monto y los dígitos de la referencia."
       error={localError ?? error}
     >
       <input
         ref={inputRef}
-        id="payment-proof"
+        id={id}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="hidden"

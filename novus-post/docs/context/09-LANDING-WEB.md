@@ -247,11 +247,17 @@ src/
 
 ## Periodo de prueba configurable
 
-**Panel maestro → Ajustes** permite establecer de 0 a 3650 días de prueba para nuevos registros (30 por defecto). El valor se persiste en Laravel mediante `GET/PUT /admin/settings`; 0 desactiva la prueba y la cuenta no recibe clave de escritorio hasta que se apruebe una suscripción. Cambiar el ajuste no altera la fecha de vencimiento de quienes ya iniciaron su prueba. Al aprobar un pago, la licencia comienza un ciclo según el plan mensual o anual. Los textos predeterminados del sitio ya no prometen 30 días fijos.
+**Panel maestro → Ajustes** permite establecer de 0 a 3650 días de prueba para nuevos registros (30 por defecto). El valor se persiste en Laravel mediante `GET/PUT /admin/settings`; 0 desactiva la prueba y la cuenta no recibe clave de escritorio hasta que se apruebe una suscripción. Cambiar el ajuste no altera la fecha de vencimiento de quienes ya iniciaron su prueba. Al aprobar un pago, la licencia comienza un ciclo según el plan mensual o anual. Los textos predeterminados del sitio ya no prometen 30 días fijos. En `VITE_AUTH_MODE=demo`, los ajustes y el registro son simulaciones locales y no están conectados a Laravel; la pantalla de Ajustes advierte esta diferencia. Para validar la duración real se debe usar `VITE_AUTH_MODE=api` y la URL de Laravel correcta.
 
 En **Panel maestro → Usuarios**, la columna **Plan Contratado** muestra `Plan de prueba` para una suscripción activa con vencimiento vigente y sin pagos aprobados. Si la prueba no está activa y no hay pagos aprobados, muestra `Sin plan`; las suscripciones con pagos aprobados mantienen el nombre del plan contratado.
 
 En **Panel del cliente → Suscripción y pagos**, Laravel envía el estado efectivo vencido aunque el registro aún conserve `active`, y solo marca `isTrial` para una prueba vigente sin pago aprobado. La tarjeta de estado identifica `Plan de prueba` sin mostrar una tarifa como si se estuviera cobrando; cuando no existe prueba activa, pago aprobado ni pago en revisión, se oculta la tarjeta y se invita a elegir un plan. La portada también identifica `Plan de prueba` o `Sin plan` en lugar del plan mensual de referencia.
+
+## Pagos de suscripción con comprobantes parciales
+
+El modal permite declarar uno o varios pagos parciales en un solo envío. Cada comprobante captura banco emisor (código y nombre), referencia, fecha, monto en bolívares e imagen. La suma debe igualar el precio del plan multiplicado por la tasa vigente de `GET /billing/exchange-rate`; Laravel vuelve a consultar su tasa cacheada y valida el total antes de guardar. Los borradores anteriores de un solo comprobante se migran al primer elemento del nuevo formato.
+
+Laravel persiste una fila padre en `payments` y sus partes en `payment_parts` dentro de una transacción. La bandeja del Panel maestro lista y busca las referencias parciales, muestra cada importe y comprobante, y aprobar o rechazar actúa una sola vez sobre el pago padre y la suscripción. El grupo limita el tamaño agregado de las imágenes para no exceder el tamaño habitual de solicitudes HTTP. El método de cobro solo puede seleccionarse cuando contiene al menos un dato de cuenta configurado.
 
 ---
 

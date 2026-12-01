@@ -26,8 +26,9 @@ export const subscriptionService = {
       bank: request.bank,
       proofName: request.proofName,
       proofDataUrl: request.proofDataUrl,
+      parts: request.parts.map((part) => ({ ...part, amountBs: String(part.amountBs) })),
       updatedAt: new Date().toISOString(),
-    })
+    }, request.amountBsTotal)
     if (hasErrors(errors)) throw new ValidationError(toIssues(errors))
     return gateway.submitPayment(request)
   },

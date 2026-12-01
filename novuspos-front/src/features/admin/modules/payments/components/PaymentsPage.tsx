@@ -315,7 +315,10 @@ export function PaymentsPage() {
               <tbody className="divide-y divide-outline-variant/30 text-xs">
                 {payments.map((payment) => {
                   const isPending = payment.status === 'pending'
-                  const hasProof = Boolean(payment.proofUrl?.trim())
+                  const partsCount = payment.parts?.length ?? 0
+                  const hasProof = partsCount > 0
+                    ? payment.parts?.some((part) => Boolean(part.proofUrl?.trim())) ?? false
+                    : Boolean(payment.proofUrl?.trim())
 
                   return (
                     <tr
@@ -371,6 +374,11 @@ export function PaymentsPage() {
                             {payment.bank ? `${payment.bank} · ` : ''}
                             {paymentMethodLabel(payment.method, methodLabels)}
                           </span>
+                          {partsCount > 1 && (
+                            <span className="text-[10px] font-semibold text-primary">
+                              {partsCount} pagos parciales
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -381,7 +389,12 @@ export function PaymentsPage() {
 
                       {/* Amount */}
                       <td className={`${adminTd} font-mono font-bold text-sm text-on-surface`}>
-                        {formatPaymentMoney(payment.amount, payment.currency)}
+                        <div>{formatPaymentMoney(payment.amount, payment.currency)}</div>
+                        {payment.amountBsTotal != null && (
+                          <div className="mt-0.5 text-[10px] font-medium text-on-surface-variant">
+                            {formatPaymentMoney(payment.amountBsTotal, 'VES')}
+                          </div>
+                        )}
                       </td>
 
                       {/* Proof Thumbnail */}
@@ -393,7 +406,7 @@ export function PaymentsPage() {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary bg-primary/5 hover:bg-primary/10 px-2 py-1 rounded-md border border-primary/20 transition cursor-pointer"
                           >
                             <MS name="image" className="text-[14px]" />
-                            <span>Ver imagen</span>
+                            <span>{partsCount > 1 ? `Ver ${partsCount} comprobantes` : 'Ver imagen'}</span>
                           </button>
                         ) : (
                           <span className="text-[11px] text-outline italic">Sin archivo</span>

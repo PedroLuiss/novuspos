@@ -109,10 +109,25 @@ export interface AdminPayment {
   paidAt: string
   amount: number
   currency: string
+  exchangeRate?: number | null
+  amountBsTotal?: number | null
   status: AdminPaymentStatus
   proofUrl: string
+  parts?: AdminPaymentPart[]
   reviewNote?: string
   createdAt: string
+}
+
+export interface AdminPaymentPart {
+  id: string
+  reference: string
+  bankCode: string
+  bankName: string
+  bank: string
+  paidAt: string
+  amountBs: number
+  proofName?: string | null
+  proofUrl: string
 }
 
 export type PaymentStatusFilter = AdminPaymentStatus | 'all'

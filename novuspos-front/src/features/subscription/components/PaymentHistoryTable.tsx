@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { paymentMethodLabel } from '@/shared/services/payment-methods/paymentMethodLabels'
 import { MS } from '@/shared/ui/MS'
 import { paymentStatusLabels } from '../data/subscription-data'
-import { formatDate, formatMoney } from '../lib/formatters'
+import { formatBolivares, formatDate, formatMoney } from '../lib/formatters'
 import { filterPayments, paymentPeriod, paymentPlanName, type PaymentFilter } from '../lib/paymentPresentation'
 import type { PaymentRecord, Plan, Subscription } from '../types'
 import { PaymentFilterBar } from './PaymentFilterBar'
@@ -67,10 +67,10 @@ export function PaymentHistoryTable({ payments, plans, subscription, methodLabel
                 <th className="py-3 px-4">Referencia</th>
                 <th className="py-3 px-4">Fecha Pago</th>
                 <th className="py-3 px-4">Método</th>
-                <th className="py-3 px-4">Banco Destino</th>
+                <th className="py-3 px-4">Banco Emisor</th>
                 <th className="py-3 px-4">Monto</th>
                 <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4 text-right">Comprobante</th>
+                <th className="py-3 px-4 text-right">Comprobantes</th>
               </tr>
             </thead>
             <tbody className="text-xs divide-y divide-outline-variant/30">
@@ -88,14 +88,32 @@ export function PaymentHistoryTable({ payments, plans, subscription, methodLabel
                     <span className="bg-surface-container px-2 py-0.5 rounded text-[11px]">
                       {payment.reference}
                     </span>
+                    {(payment.parts?.length ?? 0) > 1 && (
+                      <span className="block mt-1 text-[10px] font-sans font-semibold text-primary">
+                        {payment.parts?.length} pagos parciales
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4 font-mono text-on-surface-variant">{formatDate(payment.paidAt)}</td>
                   <td className="py-3 px-4 text-on-surface-variant font-medium">
                     {paymentMethodLabel(payment.method, methodLabels)}
                   </td>
-                  <td className="py-3 px-4 text-on-surface-variant">{payment.bank}</td>
+                  <td className="py-3 px-4 text-on-surface-variant">
+                    {payment.parts?.length
+                      ? payment.parts.map((part) => (
+                          <span key={part.id} className="block whitespace-nowrap">
+                            {part.bankCode} - {part.bankName}
+                          </span>
+                        ))
+                      : payment.bank}
+                  </td>
                   <td className="py-3 px-4 font-mono font-bold text-on-surface">
                     {formatMoney(payment.amount, payment.currency)}
+                    {payment.amountBsTotal != null && (
+                      <span className="block text-[10px] font-sans font-medium text-on-surface-variant">
+                      {formatBolivares(payment.amountBsTotal)}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4">
                     <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLE[payment.status]}`}>
@@ -113,7 +131,21 @@ export function PaymentHistoryTable({ payments, plans, subscription, methodLabel
                     )}
                   </td>
                   <td className="py-3 px-4 text-right">
-                    {payment.proofDataUrl ? (
+                    {payment.parts?.length ? (
+                      <div className="flex flex-col items-end gap-1">
+                        {payment.parts.map((part, index) => (
+                          <a
+                            key={part.id}
+                            href={part.proofDataUrl}
+                            download={part.proofName ?? `comprobante-${index + 1}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-semibold text-[10px] border border-outline-variant/30 transition"
+                          >
+                            <MS name="visibility" className="text-[13px]" />
+                            Parte {index + 1}
+                          </a>
+                        ))}
+                      </div>
+                    ) : payment.proofDataUrl ? (
                       <a
                         href={payment.proofDataUrl}
                         download={payment.proofName ?? 'comprobante'}

@@ -6,11 +6,14 @@ use App\Contracts\Repositories\PaymentRepositoryInterface;
 use App\Contracts\Repositories\PlanRepositoryInterface;
 use App\Contracts\Repositories\SubscriptionRepositoryInterface;
 use App\Models\Payment;
+use App\Models\PaymentPart;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Admin\AdminActivityNotificationService;
 use App\Services\Admin\AdminSettingsService;
+use App\Services\ExchangeRate\ExchangeRateService;
 use App\Support\AdminNotificationActions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SubscriptionService
@@ -22,6 +25,7 @@ class SubscriptionService
         private readonly PlanService $planService,
         private readonly AdminActivityNotificationService $activityNotifications,
         private readonly AdminSettingsService $adminSettings,
+        private readonly ExchangeRateService $exchangeRates,
     ) {}
 
     /**
@@ -92,41 +96,88 @@ class SubscriptionService
             ]);
         }
 
-        $duplicate = $this->paymentRepository->listForUser($user->id)
-            ->first(fn (Payment $payment): bool => $payment->reference === $data['reference'] && $payment->bank === $data['bank']);
+        $parts = $data['parts'] ?? [[
+            'reference' => $data['reference'],
+            'paidAt' => $data['paidAt'],
+            'bank' => $data['bank'],
+            'amountBs' => null,
+            'proofName' => $data['proofName'] ?? null,
+            'proofDataUrl' => $data['proofDataUrl'] ?? null,
+        ]];
+        $firstPart = $parts[0];
+        $firstBank = isset($firstPart['bankCode'])
+            ? "{$firstPart['bankCode']} - {$firstPart['bankName']}"
+            : $firstPart['bank'];
+        $this->validateUniqueParts($user, $parts);
 
-        if ($duplicate) {
-            throw ValidationException::withMessages([
-                'reference' => ['Esa referencia ya fue registrada. Revisa tu comprobante.'],
-            ]);
+        if (isset($data['exchangeRate'])) {
+            $currentRate = (float) $this->exchangeRates->today()['rate'];
+            if (abs((float) $data['exchangeRate'] - $currentRate) > 0.000001) {
+                throw ValidationException::withMessages([
+                    'exchangeRate' => ['La tasa de cambio cambió. Actualiza el formulario antes de enviar el pago.'],
+                ]);
+            }
+
+            $partsTotal = round(array_sum(array_map(
+                static fn (array $part): float => (float) $part['amountBs'],
+                $parts,
+            )), 2);
+            $expectedTotal = round((float) $plan->price * (float) $data['exchangeRate'], 2);
+            $declaredTotal = round((float) $data['amountBsTotal'], 2);
+
+            if (abs($partsTotal - $expectedTotal) > 0.01 || abs($partsTotal - $declaredTotal) > 0.01) {
+                throw ValidationException::withMessages([
+                    'amountBsTotal' => ['La suma de los pagos parciales debe coincidir con el total del plan a la tasa indicada.'],
+                ]);
+            }
         }
 
-        $payment = $this->paymentRepository->create([
-            'subscription_id' => $subscription->id,
-            'user_id' => $user->id,
-            'plan_slug' => $plan->slug,
-            'reference' => $data['reference'],
-            'method' => $data['method'],
-            'bank' => $data['bank'],
-            'paid_at' => $data['paidAt'],
-            'amount' => $plan->price,
-            'currency' => $plan->currency,
-            'status' => 'pending_review',
-            'proof_name' => $data['proofName'] ?? null,
-            'proof_data_url' => $data['proofDataUrl'] ?? null,
-        ]);
+        $payment = DB::transaction(function () use ($data, $firstPart, $firstBank, $parts, $subscription, $user, $plan): Payment {
+            $payment = $this->paymentRepository->create([
+                'subscription_id' => $subscription->id,
+                'user_id' => $user->id,
+                'plan_slug' => $plan->slug,
+                'reference' => $firstPart['reference'],
+                'method' => $data['method'],
+                'bank' => $firstBank,
+                'paid_at' => $firstPart['paidAt'],
+                'amount' => $plan->price,
+                'currency' => $plan->currency,
+                'exchange_rate' => $data['exchangeRate'] ?? null,
+                'amount_bs_total' => $data['amountBsTotal'] ?? null,
+                'status' => 'pending_review',
+                'proof_name' => isset($data['parts']) ? null : ($firstPart['proofName'] ?? null),
+                'proof_data_url' => isset($data['parts']) ? null : ($firstPart['proofDataUrl'] ?? null),
+            ]);
 
-        $this->subscriptionRepository->update($subscription, ['status' => 'pending_review']);
+            if (isset($data['parts'])) {
+                foreach ($parts as $part) {
+                    $payment->parts()->create([
+                        'reference' => $part['reference'],
+                        'bank_code' => $part['bankCode'],
+                        'bank_name' => $part['bankName'],
+                        'paid_at' => $part['paidAt'],
+                        'amount_bs' => $part['amountBs'],
+                        'proof_name' => $part['proofName'],
+                        'proof_data_url' => $part['proofDataUrl'],
+                    ]);
+                }
+            }
+
+            $this->subscriptionRepository->update($subscription, ['status' => 'pending_review']);
+
+            return $payment;
+        });
 
         $this->activityNotifications->notify(AdminNotificationActions::SUBSCRIPTION_PAID, [
             'name' => $user->name,
             'planName' => $plan->name,
             'amount' => number_format((float) $plan->price, 2, '.', ''),
             'currency' => $plan->currency,
-            'reference' => $data['reference'],
+            'reference' => $firstPart['reference'],
         ], (int) $user->id);
 
-        return $this->paymentToArray($payment->fresh());
+        return $this->paymentToArray($payment->fresh(['parts']));
     }
 
     public function ensureSubscription(User $user): Subscription
@@ -179,6 +230,59 @@ class SubscriptionService
     }
 
     /**
+     * @param  array<int, array<string, mixed>>  $parts
+     */
+    private function validateUniqueParts(User $user, array $parts): void
+    {
+        $keys = array_map(static function (array $part): string {
+            $bank = $part['bankCode'] ?? $part['bank'];
+
+            return "{$part['reference']}|{$bank}";
+        }, $parts);
+
+        if (count(array_unique($keys)) !== count($keys)) {
+            throw ValidationException::withMessages([
+                'parts' => ['Cada pago parcial debe tener una referencia distinta para su banco.'],
+            ]);
+        }
+
+        $parentDuplicate = Payment::query()
+            ->where('user_id', $user->id)
+            ->where(function ($query) use ($parts): void {
+                foreach ($parts as $part) {
+                    $bank = isset($part['bankCode'])
+                        ? "{$part['bankCode']} - {$part['bankName']}"
+                        : $part['bank'];
+                    $query->orWhere(function ($match) use ($part, $bank): void {
+                        $match->where('reference', $part['reference'])->where('bank', $bank);
+                    });
+                }
+            })
+            ->exists();
+        $partDuplicate = PaymentPart::query()
+            ->whereHas('payment', fn ($query) => $query->where('user_id', $user->id))
+            ->where(function ($query) use ($parts): void {
+                foreach ($parts as $part) {
+                    $query->orWhere(function ($match) use ($part): void {
+                        $match->where('reference', $part['reference']);
+                        if (isset($part['bankCode'])) {
+                            $match->where('bank_code', $part['bankCode']);
+                        } else {
+                            $match->where('bank_name', $part['bank']);
+                        }
+                    });
+                }
+            })
+            ->exists();
+
+        if ($parentDuplicate || $partDuplicate) {
+            throw ValidationException::withMessages([
+                'parts.0.reference' => ['Una referencia ya fue registrada para ese banco. Verifica los comprobantes.'],
+            ]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function subscriptionToArray(User $user, Subscription $subscription): array
@@ -215,9 +319,22 @@ class SubscriptionService
             'paidAt' => $payment->paid_at?->toDateString(),
             'amount' => (float) $payment->amount,
             'currency' => $payment->currency,
+            'exchangeRate' => $payment->exchange_rate === null ? null : (float) $payment->exchange_rate,
+            'amountBsTotal' => $payment->amount_bs_total === null ? null : (float) $payment->amount_bs_total,
             'status' => $payment->status,
             'proofName' => $payment->proof_name,
             'proofDataUrl' => $payment->proof_data_url,
+            'parts' => $payment->parts->map(fn (PaymentPart $part): array => [
+                'id' => (string) $part->id,
+                'reference' => $part->reference,
+                'bankCode' => $part->bank_code,
+                'bankName' => $part->bank_name,
+                'bank' => "{$part->bank_code} - {$part->bank_name}",
+                'paidAt' => $part->paid_at?->toDateString(),
+                'amountBs' => (float) $part->amount_bs,
+                'proofName' => $part->proof_name,
+                'proofDataUrl' => $part->proof_data_url,
+            ])->values()->all(),
             'reviewNote' => $payment->review_note,
             'createdAt' => $payment->created_at?->toISOString(),
         ];
