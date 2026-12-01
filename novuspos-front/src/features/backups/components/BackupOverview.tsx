@@ -55,7 +55,7 @@ export function BackupOverview() {
           <div className="max-w-md">
             <h2 className="text-base font-bold text-on-surface">Aún no hay respaldos registrados</h2>
             <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
-              Tu primera copia de seguridad se subirá automáticamente en cuanto instales NovusPOS Desktop en tu computadora y realices tu primer cierre de caja.
+              Tu primera copia de seguridad se subirá automáticamente en cuanto instales NovusPOS en tu computadora y realices tu primer cierre de caja.
             </p>
           </div>
           <a

@@ -1,5 +1,5 @@
 /**
- * Contrato compartido del arranque de NovusPOS Desktop por cuenta de la landing.
+ * Contrato compartido del arranque de NovusPOS por cuenta de la landing.
  * Fuente única de verdad entre `main`, `preload` y `renderer`.
  * No contiene Electron, SQLite ni React.
  */

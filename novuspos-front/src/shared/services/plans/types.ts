@@ -1,4 +1,4 @@
-/** Suscripción de NovusPOS Desktop que el dueño configura y el cliente contrata. */
+/** Suscripción de NovusPOS que el dueño configura y el cliente contrata. */
 export interface PlanOption {
   /** Clave estable enviada con el pago; los planes iniciales son `novus-mensual` y `novus-anual`. */
   id: string

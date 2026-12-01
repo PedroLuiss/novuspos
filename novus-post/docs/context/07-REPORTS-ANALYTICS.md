@@ -1,6 +1,6 @@
 # 📊 MÓDULO 07 — REPORTES, KPIS Y ANALÍTICA
 
-> **Contexto Modular:** Este documento contiene la arquitectura, fórmulas de analítica comercial y componentes de visualización gráfica de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, fórmulas de analítica comercial y componentes de visualización gráfica de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

@@ -1,6 +1,6 @@
 # ⚙️ MÓDULO 08 — AJUSTES, HARDWARE Y ADMINISTRACIÓN DE BASE DE DATOS
 
-> **Contexto Modular:** Este documento contiene los ajustes operativos, seguridad granular RBAC, impresión de etiquetas y respaldos SQLite de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene los ajustes operativos, seguridad granular RBAC, impresión de etiquetas y respaldos SQLite de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

@@ -15,7 +15,7 @@ const STATUS_STYLE: Record<DashboardSubscriptionStatus, string> = {
   cancelled: 'bg-white text-slate-600 border border-slate-300',
 }
 
-/** Clave vigente para activar NovusPOS Desktop y estado de la suscripción. */
+/** Clave vigente para activar NovusPOS y estado de la suscripción. */
 export function AccessCard({ summary }: Props) {
   const [copied, setCopied] = useState(false)
   const unpaid = summary.subscriptionStatus === 'inactive' && isOverdue(summary.dueAt)
@@ -40,7 +40,7 @@ export function AccessCard({ summary }: Props) {
             <MS name="vpn_key" className="text-[22px]" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-on-surface">Clave de activación de NovusPOS Desktop</h2>
+            <h2 className="text-lg font-bold text-on-surface">Clave de activación de NovusPOS</h2>
             <p className="text-xs text-on-surface-variant">
               Activa NovusPOS en Windows y habilita las funciones incluidas en tu suscripción.
             </p>
@@ -88,7 +88,7 @@ export function AccessCard({ summary }: Props) {
           <div className="rounded-xl bg-sky-50/80 dark:bg-sky-950/30 p-3.5 border border-sky-200/90 dark:border-sky-800/50 flex items-start gap-2.5 text-xs text-sky-900 dark:text-sky-200">
             <MS name="info" className="text-sky-600 dark:text-sky-400 text-[18px] shrink-0 mt-0.5" />
             <p>
-              <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar el sistema?</strong> Abre NovusPOS Desktop, inicia sesión con la cuenta afiliada y pega esta clave durante la configuración inicial o en la pantalla de reactivación.
+              <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar el sistema?</strong> Abre NovusPOS, inicia sesión con la cuenta afiliada y pega esta clave durante la configuración inicial o en la pantalla de reactivación.
             </p>
           </div>
         </>

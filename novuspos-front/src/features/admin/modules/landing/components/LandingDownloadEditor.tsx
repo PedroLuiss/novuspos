@@ -95,7 +95,7 @@ export function LandingDownloadEditor({ download, isUploading, uploadProgress, o
       />
 
       <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/50 p-space-sm font-body-sm text-body-sm text-on-surface-variant">
-        Sube aquí el instalador de NovusPOS Desktop (.exe). Este archivo será el que los visitantes podrán descargar desde la landing. Cada vez que subas una nueva versión, reemplazará la anterior.
+        Sube aquí el instalador de NovusPOS (.exe). Este archivo será el que los visitantes podrán descargar desde la landing. Cada vez que subas una nueva versión, reemplazará la anterior.
       </div>
 
       {localError && <AdminAlert>{localError}</AdminAlert>}

@@ -10,7 +10,7 @@ export interface BackupSnapshot {
   source?: string
 }
 
-/** Carga que envía NovusPOS Desktop. Los campos internos no se muestran al usuario. */
+/** Carga que envía NovusPOS. Los campos internos no se muestran al usuario. */
 export interface BackupUploadRequest {
   createdAt: string
   file: File

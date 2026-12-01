@@ -1,4 +1,4 @@
-# Documentación Oficial del Sistema NovusPOS Desktop
+# Documentación Oficial del Sistema NovusPOS
 
 **Versión:** 2.4.0 (Enterprise Desktop Edition)  
 **Arquitectura:** Event-Driven Desktop Application  
@@ -46,7 +46,7 @@ NovusPOS está optimizado para cajeros de alta velocidad mediante teclado y lect
 
 ```
                       ┌─────────────────────────────────────────┐
-                      │          NOVUSPOS DESKTOP SHELL         │
+                      │          NOVUSPOS SHELL         │
                       │  WinUI 3 Header + Top Tabs Navigation   │
                       └────────────────────┬────────────────────┘
                                            │
@@ -287,4 +287,4 @@ El instalador se genera en `dist/NovusPOS-Setup-<version>-x64.exe`.
 
 ---
 
-© 2026 NovusPOS Desktop — Todos los derechos reservados.
+© 2026 NovusPOS — Todos los derechos reservados.

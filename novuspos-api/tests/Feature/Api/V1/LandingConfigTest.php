@@ -45,8 +45,12 @@ class LandingConfigTest extends TestCase
 
     public function test_it_replaces_legacy_public_copy_without_changing_custom_copy(): void
     {
+        $legacyDesktopName = implode(' ', ['NovusPOS', 'Desktop']);
+
         LandingConfig::query()->create([
             'config' => [
+                'brandCopy' => $legacyDesktopName,
+                'legacyEnterpriseName' => $legacyDesktopName.' Enterprise',
                 'copy' => [
                     'hero' => [
                         'primaryCtaNote' => '30 días gratis • sin tarjeta',
@@ -69,6 +73,8 @@ class LandingConfigTest extends TestCase
 
         $this->getJson('/api/v1/landing/config')
             ->assertOk()
+            ->assertJsonPath('config.brandCopy', 'NovusPOS')
+            ->assertJsonPath('config.legacyEnterpriseName', 'NovusPOS')
             ->assertJsonPath('config.copy.hero.primaryCtaNote', 'El periodo de prueba depende de la configuración vigente.')
             ->assertJsonPath('config.copy.hero.headline', 'Prueba especial para tu negocio')
             ->assertJsonPath('config.copy.hero.description', 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.')

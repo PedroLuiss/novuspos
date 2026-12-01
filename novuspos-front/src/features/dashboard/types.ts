@@ -16,6 +16,6 @@ export interface DashboardSummary {
   /** Fecha en la que se renueva la clave con el siguiente pago. */
   activationKeyRenewsAt: string
   lastBackupAt: string | null
-  /** Estado del equipo donde está instalado y activado NovusPOS Desktop. */
+  /** Estado del equipo donde está instalado y activado NovusPOS. */
   desktop: DesktopDeviceSummary
 }

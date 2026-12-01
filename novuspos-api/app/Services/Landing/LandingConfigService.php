@@ -84,7 +84,7 @@ class LandingConfigService
             'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.' => 'Consulta las condiciones de activación disponibles para tu cuenta.',
             'Primer mes $0 USD' => 'Condiciones de acceso transparentes',
             'Primer mes  USD' => 'Condiciones de acceso transparentes',
-            'Terminal de ventas NovusPOS Desktop: catálogo, carrito, báscula conectada y cobro rápido' => 'Terminal de ventas NovusPOS Desktop: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
+            'Terminal de ventas NovusPOS: catálogo, carrito, báscula conectada y cobro rápido' => 'Terminal de ventas NovusPOS: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
             'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.',
             'basculas' => 'venta-por-peso',
             'Básculas conectadas' => 'Venta por peso',
@@ -104,6 +104,9 @@ class LandingConfigService
             if (! is_string($value)) {
                 return;
             }
+
+            $value = preg_replace('/\b(NovusPOS)\s+Desktop\b/i', '$1', $value) ?? $value;
+            $value = preg_replace('/\bNovusPOS\s+Enterprise\b/i', 'NovusPOS', $value) ?? $value;
 
             if (array_key_exists($value, $legacyCopy)) {
                 $value = $legacyCopy[$value];

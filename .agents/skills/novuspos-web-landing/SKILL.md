@@ -360,7 +360,7 @@ Por eso el texto dice que no hace falta la versión más reciente, pero **no men
 
 ### 14.2 Sin número de versión en la landing (pedido explícito)
 
-Se retiró `2.4.0` de **todo** el copy visible porque se veía mal. `ReleasePill` pasó a llamarse `HighlightPill` y ahora dice `⚡ TRABAJA SIN DEPENDER DE INTERNET`. Las notas de descarga ya no prometen un periodo gratis fijo; este se controla desde Ajustes del super admin. La columna de la comparativa dice solo `NovusPOS Desktop` y el enlace del footer dice `Novedades`. No reintroducir `v2.4.0`, `Versión 2.4.0`, `~85 MB` ni `(.exe)` en la landing: la versión real sigue viviendo en `novus-post/package.json` y en el nombre del artefacto de `electron-builder.yml`, no en el sitio web.
+Se retiró `2.4.0` de **todo** el copy visible porque se veía mal. `ReleasePill` pasó a llamarse `HighlightPill` y ahora dice `⚡ TRABAJA SIN DEPENDER DE INTERNET`. Las notas de descarga ya no prometen un periodo gratis fijo; este se controla desde Ajustes del super admin. La columna de la comparativa dice solo `NovusPOS` y el enlace del footer dice `Novedades`. No reintroducir `v2.4.0`, `Versión 2.4.0`, `~85 MB` ni `(.exe)` en la landing: la versión real sigue viviendo en `novus-post/package.json` y en el nombre del artefacto de `electron-builder.yml`, no en el sitio web.
 
 ---
 
@@ -610,7 +610,7 @@ En `BILLING_ENDPOINTS`: `GET /billing/subscription` (con `plans`, `subscription`
 
 ## 23. Copias de Seguridad: una sola copia vigente
 
-El portal **no crea ni gestiona un historial**: solo muestra la copia más reciente que envía NovusPOS Desktop. Se eliminaron el listado, la verificación, la descarga, el alta manual, los indicadores de espacio y sus datos falsos.
+El portal **no crea ni gestiona un historial**: solo muestra la copia más reciente que envía NovusPOS. Se eliminaron el listado, la verificación, la descarga, el alta manual, los indicadores de espacio y sus datos falsos.
 
 ### Estructura
 
@@ -654,7 +654,7 @@ La portada `/panel` ya no es la maqueta estática ni muestra los KPIs ni los mó
 }
 ```
 
-- **Clave de escritorio completa y copiable**: Laravel genera una clave aleatoria criptográfica de 128 bits con prefijo `NVUS-`, cifra el valor persistido y aplica unicidad al hash. El cliente solo la recibe para activar NovusPOS Desktop; una renovación aprobada la reemplaza por una clave nueva. El front nunca genera ni enmascara la clave real. En demo se deriva del pago aprobado guardado en `novuspos:demo-billing`; si el plan es anual, el resumen muestra *NovusPOS Anual* y la vigencia de un año.
+- **Clave de escritorio completa y copiable**: Laravel genera una clave aleatoria criptográfica de 128 bits con prefijo `NVUS-`, cifra el valor persistido y aplica unicidad al hash. El cliente solo la recibe para activar NovusPOS; una renovación aprobada la reemplaza por una clave nueva. El front nunca genera ni enmascara la clave real. En demo se deriva del pago aprobado guardado en `novuspos:demo-billing`; si el plan es anual, el resumen muestra *NovusPOS Anual* y la vigencia de un año.
 - **Estado efectivo**: lo decide la API (`active`, `pending_review`, `inactive`, `cancelled`). Etiquetas: *Activa*, *Pago en revisión*, *Inactiva · pendiente de pago*, *Cancelada*. En demo, `active` con `dueAt` vencido pasa a `inactive`.
 - **Último respaldo**: solo la fecha legible; el detalle está en `/panel/respaldos`.
 
@@ -758,7 +758,7 @@ Se repite el patrón del resto del front: puerto + adaptadores demo/API + factor
 - **Reportes:** historial paginado de reportes del portal y del escritorio con búsqueda con debounce, chips de origen y estado, tarjetas de conteo globales y modal con el mensaje del usuario.
 - **Notificaciones y correos:** formularios personalizables con título/asunto, descripción/cuerpo, enlace o icono, tipo y destinatario (todos o un usuario). El compose de correos usa `EmailComposer`, `EmailEditor` y `EmailPreview`: campo *Para*, asunto y mensaje enriquecido con títulos, negrita, cursiva, subrayado, listas, enlaces e imágenes por URL, además de una plantilla opcional. `lib/emailHtml.ts` sanea el HTML antes de enviarlo o mostrarlo (sin scripts, eventos ni estilos peligrosos) y genera texto plano para el historial; `POST /admin/emails` recibe `{ subject, body, bodyText, audience, audienceLabel }`, donde `body` es HTML saneado y `bodyText` el texto plano. Ambos historiales tienen búsqueda (300 ms de debounce), filtro por destinatario, selector de 20/50/100 registros por página y paginación anterior/siguiente; el de notificaciones también filtra por tipo. El gateway filtra y corta en servidor, así que la UI solo renderiza la página actual (ni miles de filas en memoria ni miles de nodos en el DOM). Laravel debe aplicar el mismo corte en SQL con `ORDER BY created_at DESC`.
 - **Ajustes:** datos de la empresa (nombre, correo, teléfono, dirección) y ruta secreta del login, con validación de path. La sección **Métodos de pago** administra el catálogo que verán los clientes al pagar: alta, edición, visibilidad y borrado de cualquier método, con nombre, descripción, icono y filas libres (banco, número, titular, identificación, correo…). Los cambios son un borrador hasta pulsar **Guardar métodos**; mientras guarda, las acciones quedan deshabilitadas. En modo `api` se envía `PUT /admin/payment-methods` con el token maestro; en demo se persiste en `novuspos:payment-methods`, la misma clave que lee el portal.
-- **Suscripciones** (`/administracion/suscripciones`): sección propia del catálogo de NovusPOS Desktop. El dueño edita nombre visible, descripción, precio USD, periodicidad (mensual/anual), ventajas, destacado y visibilidad; también crea planes nuevos y oculta o elimina los que ya no ofrece. La clave se deriva del nombre (`NovusPOS Trimestral` → `novuspos-trimestral`) con sufijo si se repite. Los cambios quedan en un borrador hasta **Guardar planes**; mientras guarda, las acciones se deshabilitan. Ocultar un plan lo quita del portal y de la landing sin borrar pagos ni suscripciones históricas. En demo se persiste en `novuspos:plans`; en `api` se envía `PUT /admin/plans` con el token maestro y se lee con `GET /admin/plans`. Ver §27.
+- **Suscripciones** (`/administracion/suscripciones`): sección propia del catálogo de NovusPOS. El dueño edita nombre visible, descripción, precio USD, periodicidad (mensual/anual), ventajas, destacado y visibilidad; también crea planes nuevos y oculta o elimina los que ya no ofrece. La clave se deriva del nombre (`NovusPOS Trimestral` → `novuspos-trimestral`) con sufijo si se repite. Los cambios quedan en un borrador hasta **Guardar planes**; mientras guarda, las acciones se deshabilitan. Ocultar un plan lo quita del portal y de la landing sin borrar pagos ni suscripciones históricas. En demo se persiste en `novuspos:plans`; en `api` se envía `PUT /admin/plans` con el token maestro y se lee con `GET /admin/plans`. Ver §27.
 
 ### Contrato
 

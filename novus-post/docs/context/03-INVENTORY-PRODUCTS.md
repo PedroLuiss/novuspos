@@ -1,6 +1,6 @@
 # 📦 MÓDULO 03 — INVENTARIO Y CATÁLOGO DE PRODUCTOS
 
-> **Contexto Modular:** Este documento contiene la arquitectura, contratos, diseño de base de datos y reglas de desarrollo del catálogo comercial y control de existencias de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, contratos, diseño de base de datos y reglas de desarrollo del catálogo comercial y control de existencias de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

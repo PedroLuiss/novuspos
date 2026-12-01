@@ -8,7 +8,7 @@ const novusposToneClass: Record<string, string> = {
 const ROW_TONES = ['secondary', 'primary', 'on-surface', 'on-surface', 'secondary']
 const ROW_WRAPS = [true, false, true, true, false]
 
-/** Tabla comparativa configurable: NovusPOS Desktop frente a un POS en navegador. */
+/** Tabla comparativa configurable: NovusPOS frente a un POS en navegador. */
 export function ComparisonTable({ section }: { section: LandingCopy['comparison'] }) {
   return (
     <section className="w-full px-margin py-space-xl max-w-7xl mx-auto">

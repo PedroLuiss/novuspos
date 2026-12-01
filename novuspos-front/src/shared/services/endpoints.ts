@@ -41,7 +41,7 @@ export const PANEL_ENDPOINTS = {
   markNotificationsRead: '/panel/notifications/mark-read',
 } as const
 
-/** Contrato de la landing pública que promociona NovusPOS Desktop. */
+/** Contrato de la landing pública que promociona NovusPOS. */
 export const LANDING_ENDPOINTS = {
   config: '/landing/config',
   download: '/landing/download',
@@ -50,7 +50,7 @@ export const LANDING_ENDPOINTS = {
 /**
  * Contrato de rutas de copias de seguridad.
  * Solo se guarda la copia más reciente: `POST` reemplaza a la anterior.
- * El multipart es compatible con lo que envía NovusPOS Desktop.
+ * El multipart es compatible con lo que envía NovusPOS.
  */
 export const BACKUP_ENDPOINTS = {
   latest: '/backups/latest',
@@ -178,7 +178,7 @@ export const ADMIN_ENDPOINTS = {
   /** GET/PUT de la landing que el dueño personaliza en el constructor visual. */
   landing: '/admin/landing',
   landingDownload: '/admin/landing/download',
-  /** GET/PUT del catálogo de suscripciones que ofrece NovusPOS Desktop. */
+  /** GET/PUT del catálogo de suscripciones que ofrece NovusPOS. */
   plans: '/admin/plans',
   /** PUT reemplaza el catálogo completo de métodos y cuentas de cobro. */
   paymentMethods: '/admin/payment-methods',

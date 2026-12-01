@@ -9,7 +9,7 @@ import { SupportTips } from './SupportTips'
 const FREQUENT_QUESTIONS = [
   {
     q: '¿Cómo conecto e imprimo con mi impresora térmica de tickets?',
-    a: 'En NovusPOS Desktop, dirígete a Ajustes > Impresoras. Elige el controlador de tu impresora (USB, Red o Puerto COM) y el ancho de papel (58mm u 80mm). Haz clic en "Imprimir ticket de prueba" para verificar la conexión.',
+    a: 'En NovusPOS, dirígete a Ajustes > Impresoras. Elige el controlador de tu impresora (USB, Red o Puerto COM) y el ancho de papel (58mm u 80mm). Haz clic en "Imprimir ticket de prueba" para verificar la conexión.',
   },
   {
     q: '¿Qué hago si se va el internet en mi local comercial?',

@@ -8,7 +8,7 @@ import { ReportsSkeleton } from './ReportsSkeleton'
 import { AdminAlert, AdminAvatar, AdminBadge, AdminCard, AdminFilterChip, AdminModal, AdminPageHeader, AdminState } from '@/features/admin/core/ui/AdminUi'
 import { REPORT_PAGE_SIZES, REPORT_SOURCE_OPTIONS, REPORT_STATUS_OPTIONS, REPORT_SUMMARY_CARDS } from '../constants'
 
-/** Historial paginado de reportes llegados desde el portal o desde NovusPOS Desktop. */
+/** Historial paginado de reportes llegados desde el portal o desde NovusPOS. */
 export function ReportsPage() {
   const {
     reports,

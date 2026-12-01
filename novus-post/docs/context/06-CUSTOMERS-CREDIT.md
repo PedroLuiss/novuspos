@@ -1,6 +1,6 @@
 # 👥 MÓDULO 06 — CLIENTES, CRÉDITOS Y COBRANZAS
 
-> **Contexto Modular:** Este documento contiene la arquitectura, gestión de cartera de clientes, cuentas corrientes y abonos de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, gestión de cartera de clientes, cuentas corrientes y abonos de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

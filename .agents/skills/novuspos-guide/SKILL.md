@@ -1,11 +1,11 @@
 ---
 name: novuspos-guide
-description: Guía maestra de ingeniería y navegación modular para NovusPOS Desktop (Electron + React 19 + TypeScript + SQLite). Usar SIEMPRE que cualquier IA o agente interactúe con el proyecto para ahorrar tokens y garantizar la escalabilidad y consistencia del código.
+description: Guía maestra de ingeniería y navegación modular para NovusPOS (Electron + React 19 + TypeScript + SQLite). Usar SIEMPRE que cualquier IA o agente interactúe con el proyecto para ahorrar tokens y garantizar la escalabilidad y consistencia del código.
 ---
 
 # 🤖 NovusPOS Guide: Protocolo de Ingeniería y Navegación Modular para IAs
 
-Esta guía está diseñada para que cualquier agente o Inteligencia Artificial que se conecte a **NovusPOS Desktop** comprenda de inmediato la arquitectura del sistema, aplique los patrones establecidos sin desviarse, ahorre tokens cargando únicamente el contexto relevante y mantenga la documentación sincronizada con cada cambio.
+Esta guía está diseñada para que cualquier agente o Inteligencia Artificial que se conecte a **NovusPOS** comprenda de inmediato la arquitectura del sistema, aplique los patrones establecidos sin desviarse, ahorre tokens cargando únicamente el contexto relevante y mantenga la documentación sincronizada con cada cambio.
 
 ---
 

@@ -1,4 +1,4 @@
-/** Estado y datos del equipo donde está instalado y activado NovusPOS Desktop. */
+/** Estado y datos del equipo donde está instalado y activado NovusPOS. */
 
 export interface DesktopDeviceSummary {
   connected: boolean

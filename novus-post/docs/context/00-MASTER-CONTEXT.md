@@ -1,12 +1,12 @@
 # 🌐 NOVUSPOS — 00. MASTER CONTEXT & ARCHITECTURAL STANDARDS
 
-> **Propósito para IAs y Desarrolladores:** Este es el contexto maestro obligatorio de NovusPOS Desktop. Define los estándares globales de ingeniería, patrones de diseño, restricciones inviolables de código y el mapa de módulos del sistema. **Cualquier IA debe leer este archivo antes de comenzar cualquier tarea** y luego cargar ÚNICAMENTE el archivo de contexto modular correspondiente a la feature requerida para optimizar el consumo de tokens.
+> **Propósito para IAs y Desarrolladores:** Este es el contexto maestro obligatorio de NovusPOS. Define los estándares globales de ingeniería, patrones de diseño, restricciones inviolables de código y el mapa de módulos del sistema. **Cualquier IA debe leer este archivo antes de comenzar cualquier tarea** y luego cargar ÚNICAMENTE el archivo de contexto modular correspondiente a la feature requerida para optimizar el consumo de tokens.
 
 ---
 
 ## 1. Visión y Ficha Técnica del Proyecto
 
-- **Nombre:** NovusPOS Desktop Enterprise
+- **Nombre:** NovusPOS
 - **Tipo:** Sistema nativo de Punto de Venta (POS), Facturación rápida, Control de Inventarios, Auditoría Kardex inmutable y Administración de Caja para Windows.
 - **Filosofía Operativa:** **Offline-First & Local-First**. React presenta la interfaz; las reglas de negocio y validaciones transaccionales viven en `src/main` y la persistencia local se realiza en SQLite mediante `better-sqlite3`. Los servicios externos (por ejemplo, la tasa USD/VES y el primer acceso remoto) son auxiliares y deben exponer claramente sus errores/fallbacks.
 - **Diseño Visual:** **Windows 11 Fluent Design / WinUI 3 ("Fluent POS Engine")**:

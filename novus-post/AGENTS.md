@@ -1,4 +1,4 @@
-# Rules for NovusPOS Desktop
+# Rules for NovusPOS
 
 ## Contexto del Proyecto
 NovusPOS es un sistema de Punto de Venta (POS), inventario, auditoría kardex y administración comercial nativo para Windows (Windows 11 Fluent Design / WinUI 3 visual engine).

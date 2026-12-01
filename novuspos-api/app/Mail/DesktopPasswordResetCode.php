@@ -19,7 +19,7 @@ class DesktopPasswordResetCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Código de recuperación de NovusPOS Desktop');
+        return new Envelope(subject: 'Código de recuperación de NovusPOS');
     }
 
     public function content(): Content

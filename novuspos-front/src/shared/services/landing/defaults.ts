@@ -222,27 +222,27 @@ const defaultFaqs: LandingFaq[] = [
 const defaultScreenshots: LandingScreenshot[] = [
   {
     src: '/imagen/novusposventa.png',
-    alt: 'Terminal de ventas NovusPOS Desktop: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
+    alt: 'Terminal de ventas NovusPOS: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
     fit: 'contain',
   },
   {
     src: '/imagen/novuspos_producto.png',
-    alt: 'Módulo de productos NovusPOS Desktop: catálogo e inventario con stock y precios',
+    alt: 'Módulo de productos NovusPOS: catálogo e inventario con stock y precios',
     fit: 'contain',
   },
   {
     src: '/imagen/novuspos_kardex.png',
-    alt: 'Módulo de Kardex NovusPOS Desktop: auditoría y trazabilidad de movimientos de inventario',
+    alt: 'Módulo de Kardex NovusPOS: auditoría y trazabilidad de movimientos de inventario',
     fit: 'contain',
   },
   {
     src: '/imagen/novus_caja.png',
-    alt: 'Módulo de caja NovusPOS Desktop: turno, arqueo de efectivo y corte Z',
+    alt: 'Módulo de caja NovusPOS: turno, arqueo de efectivo y corte Z',
     fit: 'cover',
   },
   {
     src: '/imagen/novus_cliente.png',
-    alt: 'Módulo de clientes NovusPOS Desktop: directorio, créditos y abonos',
+    alt: 'Módulo de clientes NovusPOS: directorio, créditos y abonos',
     fit: 'contain',
   },
 ]
@@ -318,7 +318,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       title: '¿Por qué elegir NovusPOS para tu negocio?',
       description: '',
       capacityHeader: 'Capacidad Operativa',
-      novusposHeader: 'NovusPOS Desktop',
+      novusposHeader: 'NovusPOS',
       webHeader: 'Sistemas POS en Navegador Web',
       rows: defaultComparisonRows,
     },
@@ -348,7 +348,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
     },
     finalCta: {
       eyebrow: 'COMIENZA HOY MISMO EN MENOS DE 2 MINUTOS',
-      title: 'Descarga NovusPOS Desktop y lleva el control total de tu negocio',
+      title: 'Descarga NovusPOS y lleva el control total de tu negocio',
       description:
         'Instala el programa, agrega tus productos desde Excel o empieza a vender de inmediato. Diseñado para crecer contigo.',
       button: 'Descargar instalador de Windows',

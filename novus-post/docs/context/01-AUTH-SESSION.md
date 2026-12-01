@@ -1,13 +1,13 @@
 # 🔐 MÓDULO 01 — AUTH & SESSION MANAGEMENT (LOCAL-FIRST + LARAVEL BOOTSTRAP)
 
-> **Contexto Modular:** Este documento contiene la arquitectura, contratos, integración con la API de Laravel y reglas del módulo de Autenticación, Sesión y Seguridad de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, contratos, integración con la API de Laravel y reglas del módulo de Autenticación, Sesión y Seguridad de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---
 
 ## 1. Responsabilidad y Modelo de Negocio
 
-El acceso a NovusPOS Desktop opera con **dos sesiones diferenciadas**:
+El acceso a NovusPOS opera con **dos sesiones diferenciadas**:
 
 1. **Sesión de arranque (configuración de la cuenta):** al iniciar la app se usa el **mismo correo/contraseña de la landing**. Requiere internet. Valida la suscripción, acepta la clave de activación y selecciona la SQLite exclusiva de esa cuenta. Si no existe base local, la cuenta arranca vacía (sin operadores demo) hasta su primer respaldo.
 2. **Sesión normal del POS:** tras configurar correctamente la cuenta, el dueño queda autenticado automáticamente como ADMIN local; en los siguientes arranques el operador ingresa con usuario/código o PIN contra la SQLite local de la cuenta, sin depender de la red.

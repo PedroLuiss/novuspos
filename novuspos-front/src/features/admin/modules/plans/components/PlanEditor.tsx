@@ -13,7 +13,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Alta y edición de una suscripción de NovusPOS Desktop. */
+/** Alta y edición de una suscripción de NovusPOS. */
 export function PlanEditor({ plan, suggestId, isSaving = false, onSave, onClose }: Props) {
   const [form, setForm] = useState<PlanOption>(() =>
     plan

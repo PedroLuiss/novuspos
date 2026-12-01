@@ -1,6 +1,6 @@
 # 🛒 MÓDULO 02 — PUNTO DE VENTA (POS) Y VENTAS
 
-> **Contexto Modular:** Este documento contiene la arquitectura, flujos transaccionales, atajos de teclado y reglas de desarrollo del Terminal de Ventas (POS) de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, flujos transaccionales, atajos de teclado y reglas de desarrollo del Terminal de Ventas (POS) de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

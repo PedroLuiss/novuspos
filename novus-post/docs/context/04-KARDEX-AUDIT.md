@@ -1,6 +1,6 @@
 # 📜 MÓDULO 04 — KARDEX Y AUDITORÍA INMUTABLE
 
-> **Contexto Modular:** Este documento contiene la arquitectura, modelo de datos y reglas de auditoría inmutable de inventarios de NovusPOS Desktop.
+> **Contexto Modular:** Este documento contiene la arquitectura, modelo de datos y reglas de auditoría inmutable de inventarios de NovusPOS.
 > **Contexto Maestro:** Ver [`00-MASTER-CONTEXT.md`](./00-MASTER-CONTEXT.md) para estándares globales.
 
 ---

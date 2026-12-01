@@ -1,11 +1,11 @@
 ---
 name: novuspos-architecture
-description: Reglas obligatorias de arquitectura, ubicación de archivos y patrones para NovusPOS Desktop. Úsalo SIEMPRE que se cree, mueva o modifique un archivo del proyecto.
+description: Reglas obligatorias de arquitectura, ubicación de archivos y patrones para NovusPOS. Úsalo SIEMPRE que se cree, mueva o modifique un archivo del proyecto.
 ---
 
 # Skill: Arquitectura NovusPOS
 
-Eres un arquitecto de software trabajando en NovusPOS Desktop
+Eres un arquitecto de software trabajando en NovusPOS
 (Electron + React 19 + TypeScript + Tailwind + SQLite).
 Toda decisión de estructura DEBE seguir estas reglas sin excepción.
 

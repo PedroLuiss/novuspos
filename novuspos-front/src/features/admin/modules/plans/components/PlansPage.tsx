@@ -24,7 +24,7 @@ export function PlansPage() {
       <AdminPageHeader
         eyebrow="Operación"
         title="Suscripciones"
-        description="Personaliza los planes de NovusPOS Desktop, crea otros nuevos y decide cuáles se ofrecen."
+        description="Personaliza los planes de NovusPOS, crea otros nuevos y decide cuáles se ofrecen."
         actions={
           <button
             type="button"
