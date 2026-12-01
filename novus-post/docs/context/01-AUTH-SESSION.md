@@ -168,6 +168,7 @@ novus-post/src/
 | `GET`  | `/api/v1/panel/desktop-device` | Presencia y datos del equipo vinculado                        | Header `Authorization: Bearer <token>`                              |
 | `POST` | `/api/v1/desktop-devices/heartbeat` | Latido periódico con datos del equipo                    | `{ device_id, hostname, platform, os_name, os_version, arch, cpu_model, cpu_cores, total_memory_bytes, app_version, packaged, locale, timezone, branch, station }` |
 | `POST` | `/api/v1/desktop-devices/disconnect` | Marca el equipo como desconectado (cierre o desvinculación) | `{ device_id }`                                                  |
+| `POST` | `/api/v1/support/tickets`      | Reporte de soporte desde el escritorio (`source: desktop`)    | `{ email, topic, subject, description, source }` + Bearer del equipo |
 
 > No existe `/license/validate` en Laravel. La clave se obtiene de `/panel/overview` y se valida localmente contra ese valor; no se modifica el backend.
 

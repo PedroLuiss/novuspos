@@ -55,7 +55,7 @@ export const API_CONFIG: ApiConfiguration = {
     backupsDownload: '/backups/download',
     devicesHeartbeat: '/desktop-devices/heartbeat',
     devicesDisconnect: '/desktop-devices/disconnect',
-    issueReports: '/support/issue-reports'
+    issueReports: '/support/tickets'
   }
 }
 

@@ -24,7 +24,6 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
   const [category, setCategory] = useState<IssueReportCategory>('sales')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [contactEmail, setContactEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -53,8 +52,7 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
     const input: IssueReportInput = {
       category,
       title: title.trim(),
-      description: description.trim(),
-      contactEmail: contactEmail.trim() || undefined
+      description: description.trim()
     }
 
     try {
@@ -191,27 +189,9 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="issue-report-contact"
-                  className="mb-1.5 block text-xs font-semibold text-[#1B1B1B]"
-                >
-                  Correo de contacto <span className="font-normal text-[#717783]">(opcional)</span>
-                </label>
-                <input
-                  id="issue-report-contact"
-                  type="email"
-                  value={contactEmail}
-                  onChange={(event) => setContactEmail(event.target.value)}
-                  maxLength={160}
-                  placeholder="correo@ejemplo.com"
-                  className="w-full rounded border border-[#D1D1D1] px-3 py-2 text-xs outline-none focus:border-[#0067C0] focus:ring-1 focus:ring-[#0067C0]"
-                />
-              </div>
-
               <p className="rounded bg-[#F5F7FA] px-3 py-2 text-[10px] leading-relaxed text-[#5C5C5C]">
-                Se enviarán únicamente el área, asunto, descripción y correo opcional que
-                proporciones. No se adjuntan datos del equipo ni información técnica.
+                Se enviarán únicamente el área, asunto y descripción del problema. No se adjuntan
+                datos del equipo ni información técnica.
               </p>
 
               <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-4">

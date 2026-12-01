@@ -1,15 +1,34 @@
 import { API_CONFIG } from '@shared/config/api.config'
-import type { IssueReportInput, IssueReportResult } from '@shared/contracts'
-import type { IssueReportPort } from '../../ports/issue-report.port'
+import type { IssueReportCategory, IssueReportResult } from '@shared/contracts'
+import type { IssueReportPort, IssueReportSubmission } from '../../ports/issue-report.port'
 
-interface LaravelIssueReportResponse {
-  success?: boolean
-  status?: string
+/** Categorías del escritorio traducidas al catálogo de temas de Laravel. */
+const TOPIC_BY_CATEGORY: Record<IssueReportCategory, string> = {
+  sales: 'ventas',
+  inventory: 'inventario',
+  cash: 'caja',
+  customers: 'clientes',
+  reports: 'reportes',
+  settings: 'ajustes',
+  other: 'otro'
+}
+
+interface LaravelSupportTicketResponse {
+  id?: string
+  reference?: string
   message?: string
+  errors?: Record<string, string[]>
 }
 
 export class LaravelIssueReportAdapter implements IssueReportPort {
-  async submit(input: IssueReportInput): Promise<IssueReportResult> {
+  async submit(token: string, input: IssueReportSubmission): Promise<IssueReportResult> {
+    if (!token) {
+      return {
+        success: false,
+        error: 'No hay una cuenta afiliada activa para enviar el reporte.'
+      }
+    }
+
     const url = new URL(
       `${API_CONFIG.baseUrl.replace(/\/+$/, '')}${API_CONFIG.endpoints.issueReports}`
     )
@@ -29,47 +48,55 @@ export class LaravelIssueReportAdapter implements IssueReportPort {
         method: 'POST',
         headers: {
           Accept: 'application/json',
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          title: input.title,
-          category: input.category,
+          email: input.email,
+          topic: TOPIC_BY_CATEGORY[input.category] ?? 'otro',
+          subject: input.title,
           description: input.description,
-          contact_email: input.contactEmail ?? null
+          source: 'desktop'
         }),
         signal: controller.signal
       })
 
-      const payload = (await response.json().catch(() => null)) as LaravelIssueReportResponse | null
+      const payload = (await response.json().catch(() => null)) as LaravelSupportTicketResponse | null
 
-      if (!response.ok) {
-        if (response.status === 404) {
-          return {
-            success: false,
-            error: 'El servicio de reportes aún no está disponible en el servidor.'
-          }
-        }
-
+      if (response.status === 401) {
         return {
           success: false,
           error:
+            'La cuenta afiliada no está autorizada. Vuelve a vincular el equipo o inicia sesión de nuevo.'
+        }
+      }
+
+      if (response.status === 404) {
+        return {
+          success: false,
+          error: 'El servicio de reportes aún no está disponible en el servidor.'
+        }
+      }
+
+      if (!response.ok) {
+        const validationError = payload?.errors ? Object.values(payload.errors)[0]?.[0] : undefined
+        return {
+          success: false,
+          error:
+            validationError ||
             (typeof payload?.message === 'string' && payload.message) ||
             `No se pudo enviar el reporte (HTTP ${response.status}).`
         }
       }
 
-      if (payload?.success !== true && payload?.status !== 'success') {
-        return {
-          success: false,
-          error: 'El servidor respondió, pero no confirmó el registro del reporte.'
-        }
-      }
+      const reference = typeof payload?.reference === 'string' ? payload.reference : null
+      const message =
+        (typeof payload?.message === 'string' && payload.message) ||
+        'Tu reporte fue enviado correctamente.'
 
       return {
         success: true,
-        message:
-          (typeof payload?.message === 'string' && payload.message) ||
-          'Tu reporte fue enviado correctamente.'
+        message: reference ? `${message} Referencia: ${reference}.` : message
       }
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {

@@ -14,7 +14,6 @@ export interface IssueReportInput {
   title: string
   category: IssueReportCategory
   description: string
-  contactEmail?: string
 }
 
 export interface IssueReportResult {

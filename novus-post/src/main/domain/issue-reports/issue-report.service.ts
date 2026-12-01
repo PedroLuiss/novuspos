@@ -3,21 +3,21 @@ import {
   type IssueReportInput,
   type IssueReportResult
 } from '@shared/contracts'
+import type { DeviceAccountRepository } from '../../ports/device-account.repository'
 import type { IssueReportPort } from '../../ports/issue-report.port'
 import type { AuthService } from '../auth/auth.service'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const MIN_TITLE_LENGTH = 5
 const MAX_TITLE_LENGTH = 120
 const MIN_DESCRIPTION_LENGTH = 20
 const MAX_DESCRIPTION_LENGTH = 4000
-const MAX_EMAIL_LENGTH = 160
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(ISSUE_REPORT_CATEGORIES)
 
 export class IssueReportService {
   constructor(
     private readonly reporter: IssueReportPort,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly accounts: DeviceAccountRepository
   ) {}
 
   async submit(input: IssueReportInput): Promise<IssueReportResult> {
@@ -31,8 +31,6 @@ export class IssueReportService {
 
     const title = typeof input.title === 'string' ? input.title.trim() : ''
     const description = typeof input.description === 'string' ? input.description.trim() : ''
-    const contactEmail =
-      typeof input.contactEmail === 'string' ? input.contactEmail.trim().toLowerCase() : ''
 
     if (title.length < MIN_TITLE_LENGTH || title.length > MAX_TITLE_LENGTH) {
       return {
@@ -52,15 +50,21 @@ export class IssueReportService {
         error: `La descripción debe tener entre ${MIN_DESCRIPTION_LENGTH} y ${MAX_DESCRIPTION_LENGTH} caracteres.`
       }
     }
-    if (contactEmail.length > MAX_EMAIL_LENGTH || (contactEmail && !EMAIL_RE.test(contactEmail))) {
-      return { success: false, error: 'El correo de contacto no tiene un formato válido.' }
+
+    const config = this.accounts.load()
+    const account = config.accounts.find((item) => item.id === config.activeAccountId)
+    if (!account?.token) {
+      return {
+        success: false,
+        error: 'No hay una cuenta afiliada activa. Vincula tu cuenta para enviar reportes.'
+      }
     }
 
-    return this.reporter.submit({
+    return this.reporter.submit(account.token, {
       title,
       category: input.category,
       description,
-      contactEmail: contactEmail || undefined
+      email: account.email
     })
   }
 }

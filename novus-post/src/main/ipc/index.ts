@@ -175,7 +175,11 @@ export function registerIpcHandlers(): void {
     productRepository,
     authService
   )
-  const issueReportService = new IssueReportService(new LaravelIssueReportAdapter(), authService)
+  const issueReportService = new IssueReportService(
+    new LaravelIssueReportAdapter(),
+    authService,
+    new JsonDeviceAccountRepository()
+  )
   const inventoryService = new InventoryService(
     productRepository,
     stockMovementRepository,

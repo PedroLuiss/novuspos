@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Events\AdminActivityNotificationCreated;
 use App\Models\AdminActivityNotification;
 use App\Support\AdminNotificationActions;
+use App\Support\SafeBroadcast;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AdminActivityNotificationService
@@ -120,7 +121,7 @@ class AdminActivityNotificationService
         ]);
 
         $payload = $this->toArray($notification->load('actor'));
-        AdminActivityNotificationCreated::dispatch($payload);
+        SafeBroadcast::dispatch(new AdminActivityNotificationCreated($payload));
 
         return $payload;
     }

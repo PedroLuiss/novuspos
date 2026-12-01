@@ -18,7 +18,7 @@ class StoreSupportTicketRequest extends FormRequest
     {
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
-            'topic' => ['required', 'string', 'in:acceso,instalacion,ventas,inventario,tickets,otro'],
+            'topic' => ['required', 'string', 'in:acceso,instalacion,ventas,inventario,caja,clientes,reportes,ajustes,tickets,otro'],
             'subject' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
             'source' => ['nullable', 'string', 'max:30'],

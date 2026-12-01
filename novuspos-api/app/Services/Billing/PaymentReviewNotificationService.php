@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Services\Admin\AdminNotificationService;
 use App\Services\Admin\NotificationTemplateService;
 use App\Support\PaymentNotificationTemplates;
+use App\Support\SafeBroadcast;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -59,7 +60,7 @@ class PaymentReviewNotificationService
                 'audienceLabel' => (string) $user->name,
             ]);
 
-            UserNotificationCreated::dispatch($payload);
+            SafeBroadcast::dispatch(new UserNotificationCreated($payload));
         }
 
         if ($template['emailEnabled']) {
