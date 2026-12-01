@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import type { User } from '@shared/contracts'
-import { Store, CheckCircle2, AlertCircle, LogOut } from '../../shared/icons/Icons'
+import { CheckCircle2, AlertCircle, LogOut } from '../../shared/icons/Icons'
+import logoBanner from '@resources/logobanner.png'
 import { bootstrapApi } from '../bootstrap/api/bootstrap.api'
 import { useAuth } from './hooks/useAuth'
 import AuthHeader from './components/AuthHeader'
@@ -8,7 +9,6 @@ import LoginForm from './components/LoginForm'
 import QuickPinModal from './components/QuickPinModal'
 import ForgotPasswordView from './components/ForgotPasswordView'
 import VerifyCodeResetPasswordView from './components/VerifyCodeResetPasswordView'
-import AuthFooter from './components/AuthFooter'
 
 interface LoginViewProps {
   onLoginSuccess: (user: User) => void
@@ -81,14 +81,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             <div className="p-6 pb-5 flex flex-col gap-4">
               {/* Header & Identity */}
               <div className="flex flex-col items-center text-center mb-3">
-                <div className="relative mb-2">
-                  <div className="w-14 h-14 rounded-xl bg-gradient-to-tr from-[#0067C0] to-[#0078D4] flex items-center justify-center text-white shadow-md">
-                    <Store size={28} />
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-xs">
-                    <span className="w-3 h-3 rounded-full bg-[#107C41] animate-pulse" />
-                  </div>
-                </div>
+                <img
+                  src={logoBanner}
+                  alt="NovusPOS — Diseñado para crecer contigo"
+                  draggable={false}
+                  className="mb-2 h-12 w-auto max-w-[220px] object-contain"
+                />
                 <h1 className="text-xl font-bold tracking-tight text-[#1B1B1B]">
                   Iniciar Sesión en NovusPOS
                 </h1>
@@ -125,33 +123,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   : 'Cerrar cuenta afiliada y usar otra'}
               </button>
             </div>
-
-            {/* Card Footer */}
-            <div className="px-6 py-2.5 bg-[#F8F9FA] border-t border-[#E5E5E5] flex flex-wrap items-center justify-between text-[#717783] text-[11px]">
-              <span className="font-mono">NovusPOS</span>
-              <div className="flex items-center gap-2 font-mono text-[10px]">
-                <span className="text-[#1B1B1B]">
-                  <span className="px-1 py-0.5 rounded bg-white border border-[#D1D5DB] shadow-2xs">
-                    ENTER
-                  </span>{' '}
-                  Acceder
-                </span>
-                <span>•</span>
-                <span>
-                  <span className="px-1 py-0.5 rounded bg-white border border-[#D1D5DB] shadow-2xs">
-                    ESC
-                  </span>{' '}
-                  Salir
-                </span>
-                <span>•</span>
-                <span>
-                  <span className="px-1 py-0.5 rounded bg-white border border-[#D1D5DB] shadow-2xs">
-                    F1
-                  </span>{' '}
-                  Recuperar
-                </span>
-              </div>
-            </div>
           </div>
         )}
 
@@ -180,10 +151,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         )}
       </main>
 
-      {/* 3. Bottom Terminal Status Footer */}
-      <AuthFooter />
-
-      {/* 4. Quick PIN Modal (F10) */}
+      {/* 3. Quick PIN Modal (F10) */}
       <QuickPinModal
         isOpen={isPinModalOpen}
         isLoading={isLoading}

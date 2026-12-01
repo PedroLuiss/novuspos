@@ -47,7 +47,7 @@ Cualquier cambio propuesto por una IA o desarrollador DEBE cumplir estrictamente
 4. **Integridad de Datos**:
    - ✅ **Soft Delete Obligatorio**: Los productos y registros clave NUNCA se eliminan con `DELETE FROM`. Se actualizan a `deleted = 1` y `active = 0` para preservar la integridad de ventas previas y trazabilidad contable en Kardex.
 5. **Assets Nativos**:
-   - ✅ Los recursos de marca (logo, iconos de app) viven en `novus-post/resources/` y se importan con el alias `@resources/*` (configurado en `electron.vite.config.ts` y `tsconfig.web.json`).
+   - ✅ Los recursos de marca (logos e iconos de app) viven en `novus-post/resources/` y se importan con el alias `@resources/*` (configurado en `electron.vite.config.ts` y `tsconfig.web.json`). `logobanner.png` identifica el header y el login local; `novuspos-logo-white.png` se usa en la afiliación inicial sobre fondo oscuro.
    - ✅ El shell (`app/DashboardLayout.tsx`) usa `resources/logobanner.png` como identidad visual del header; no debe duplicarse el nombre ni la versión en texto.
 6. **Feedback UI Global**:
    - ✅ Las alertas efímeras usan `shared/hooks/useToast` + `shared/ui/ToastAlert` (animación Fluent + barra de progreso). `shared/ui` permanece presentacional: sin IPC ni lógica de negocio.
