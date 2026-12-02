@@ -94,27 +94,35 @@ function createLabelHtml(content: BarcodeLabelContent): string {
   const barcodeData = Buffer.from(createBarcodeSvg(barcode, content.format)).toString('base64')
   const productName = escapeHtml(content.productName)
   const productCode = escapeHtml(barcode)
+  const price = `$${content.salePrice.toFixed(2)}`
   const typography = getBarcodeLabelTypography(
     content.productName,
+    barcode,
     content.widthMm,
     content.heightMm,
-    content.marginMm
+    content.marginMm,
+    {
+      includeProductName: content.includeProductName,
+      includePrice: content.includePrice,
+      priceText: price
+    }
   )
-  const maxBarcodeHeightMm = Math.max(1, (content.heightMm - content.marginMm * 2) * 0.62)
+  const barcodeAspectClass = ['QR Code', 'Data Matrix', 'PDF417'].includes(content.format)
+    ? ' preserve-aspect'
+    : ''
   const productNameElement = content.includeProductName
-    ? `<div class="name" style="font-size:${typography.productNamePt}pt">
+    ? `<div class="name" style="font-size:${typography.productNamePt}pt;height:${typography.productNameHeightMm}mm;-webkit-line-clamp:${typography.productNameLines}">
         <span class="name-text">${productName}</span>
       </div>`
     : ''
-  const price = content.salePrice.toFixed(2)
   const labels = Array.from({ length: content.copies }, (_, index) => {
     const priceElement = content.includePrice
-      ? `<div class="price" style="font-size:${typography.pricePt}pt">$${price}</div>`
+      ? `<div class="price" style="font-size:${typography.pricePt}pt;height:${typography.priceHeightMm}mm">${price}</div>`
       : ''
     return `<article class="label${index === content.copies - 1 ? ' last' : ''}">
       ${productNameElement}
-      <img class="barcode" style="max-height:${maxBarcodeHeightMm}mm" src="data:image/svg+xml;base64,${barcodeData}" alt="Código ${productCode}">
-      <div class="barcode-text" style="font-size:${typography.barcodeValuePt}pt">${productCode}</div>
+      <img class="barcode${barcodeAspectClass}" style="height:${typography.barcodeHeightMm}mm" src="data:image/svg+xml;base64,${barcodeData}" alt="Código ${productCode}">
+      <div class="barcode-text" style="font-size:${typography.barcodeValuePt}pt;height:${typography.barcodeValueHeightMm}mm">${productCode}</div>
       ${priceElement}
     </article>`
   }).join('')
@@ -128,19 +136,21 @@ function createLabelHtml(content: BarcodeLabelContent): string {
       .label {
         width: ${content.widthMm}mm; height: ${content.heightMm}mm;
         padding: ${content.marginMm}mm; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: ${0.4 * typography.scale}mm; overflow: hidden;
+        align-items: center; justify-content: center; gap: ${typography.gapMm}mm; overflow: hidden;
         page-break-after: always; break-after: page;
       }
       .label.last { page-break-after: auto; break-after: auto; }
-      .name { flex: 0 0 auto; width: 100%; max-height: 20%; overflow: hidden;
-        text-align: center; font-weight: 700; line-height: 1; }
+      .name { flex: 0 0 auto; width: 100%; overflow: hidden; display: -webkit-box;
+        -webkit-box-orient: vertical; text-align: center; font-weight: 700; line-height: 1.15; }
       .name-text { display: block; width: 100%; overflow-wrap: anywhere; }
-      .barcode { flex: 0 0 auto; display: block; width: 100%; height: auto; max-height: 62%;
-        object-fit: contain; }
-      .barcode-text { flex: 0 0 auto; max-width: 100%; max-height: 2em; overflow: hidden;
-        align-self: center; font-family: monospace; line-height: 1;
-        overflow-wrap: anywhere; text-align: center; }
-      .price { flex: 0 0 auto; font-weight: 700; line-height: 1; }
+      .barcode { flex: 0 0 auto; display: block; width: 100%;
+        object-fit: fill; }
+      .barcode.preserve-aspect { object-fit: contain; }
+      .barcode-text { flex: 0 0 auto; width: 100%; overflow: hidden; display: flex;
+        align-items: center; justify-content: center; font-family: monospace; line-height: 1;
+        white-space: nowrap; text-align: center; }
+      .price { flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; line-height: 1; white-space: nowrap; }
     </style></head><body>${labels}</body></html>`
 }
 
@@ -192,6 +202,8 @@ export class BarcodeLabelPrinter {
           {
             silent: Boolean(content.printerName),
             printBackground: true,
+            margins: { marginType: 'none' },
+            scaleFactor: 100,
             pageSize: pageSize(content),
             ...(content.printerName ? { deviceName: content.printerName } : {})
           },

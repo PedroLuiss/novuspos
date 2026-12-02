@@ -34,35 +34,62 @@ export const BarcodeLabelPreview: React.FC<BarcodeLabelPreviewProps> = ({
   error
 }) => {
   const { config } = useBusinessConfig()
-  const typography = getBarcodeLabelTypography(productName ?? '', widthMm, heightMm, marginMm)
-  const barcodePreviewHeight = Math.min(120, Math.max(24, heightMm * 4.5 * 0.62))
+  const priceText = salePrice === undefined ? '' : formatCurrency(salePrice, config.currency)
+  const typography = getBarcodeLabelTypography(
+    productName ?? '',
+    barcodeValue,
+    widthMm,
+    heightMm,
+    marginMm,
+    { includeProductName, includePrice, priceText }
+  )
+  const previewPxPerMm = Math.min(4.5, 360 / widthMm, 300 / heightMm)
+  const barcodePreviewHeight = typography.barcodeHeightMm * previewPxPerMm
+  const pointsToPixels = (fontSizePt: number): number => fontSizePt * (25.4 / 72) * previewPxPerMm
   return (
     <div className="flex flex-col items-center justify-center p-5 bg-slate-100 border border-dashed border-slate-300 rounded">
       <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
         Vista previa de etiqueta ({widthMm} × {heightMm} mm)
       </span>
       <div
-        className="bg-white border-2 border-slate-300 shadow-md p-3 flex flex-col items-center justify-start gap-1 text-center select-none"
+        className="bg-white border-2 border-slate-300 shadow-md flex flex-col items-center justify-center text-center select-none overflow-hidden"
         style={{
-          width: `${Math.min(240, widthMm * 4.5)}px`,
-          minHeight: `${Math.min(150, heightMm * 4.5)}px`
+          width: `${widthMm * previewPxPerMm}px`,
+          height: `${heightMm * previewPxPerMm}px`,
+          padding: `${marginMm * previewPxPerMm}px`,
+          gap: `${typography.gapMm * previewPxPerMm}px`,
+          boxSizing: 'border-box'
         }}
       >
         {includeProductName && (
           <div
-            className="leading-tight font-bold text-slate-800 line-clamp-3 break-words uppercase"
-            style={{ fontSize: `${typography.productNamePt * (4 / 3)}px` }}
+            className="font-bold text-slate-800 break-words uppercase overflow-hidden"
+            style={{
+              width: '100%',
+              height: `${typography.productNameHeightMm * previewPxPerMm}px`,
+              fontSize: `${pointsToPixels(typography.productNamePt)}px`,
+              lineHeight: 1.15,
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: typography.productNameLines
+            }}
           >
             {productName}
           </div>
         )}
-        <div className="flex w-full flex-col items-center">
+        <div
+          className="flex w-full flex-col items-center"
+          style={{ gap: `${typography.gapMm * previewPxPerMm}px` }}
+        >
           {isLoading ? (
-            <div className="h-12 w-36 flex items-center justify-center gap-1 animate-pulse">
+            <div
+              className="w-full flex items-center justify-center gap-1 animate-pulse"
+              style={{ height: `${barcodePreviewHeight}px` }}
+            >
               {Array.from({ length: 16 }, (_, i) => (
                 <div
                   key={i}
-                  className="bg-slate-300 h-10 rounded-[1px]"
+                  className="bg-slate-300 h-full rounded-[1px]"
                   style={{ width: i % 3 === 0 ? '4px' : '2px' }}
                 />
               ))}
@@ -71,17 +98,33 @@ export const BarcodeLabelPreview: React.FC<BarcodeLabelPreviewProps> = ({
             <img
               src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(barcodeSvg)}`}
               alt={`Código de barras ${barcodeValue}`}
-              className="block w-full object-contain"
-              style={{ height: `${barcodePreviewHeight}px` }}
+              className="block w-full"
+              style={{
+                height: `${barcodePreviewHeight}px`,
+                objectFit:
+                  barcodeFormat === 'QR Code' ||
+                  barcodeFormat === 'Data Matrix' ||
+                  barcodeFormat === 'PDF417'
+                    ? 'contain'
+                    : 'fill'
+              }}
             />
           ) : (
-            <span className="h-12 flex items-center text-[10px] text-slate-400">
+            <span
+              className="flex items-center text-[10px] text-slate-400"
+              style={{ height: `${barcodePreviewHeight}px` }}
+            >
               Vista previa no disponible
             </span>
           )}
           <span
-            className="mt-0.5 font-mono tracking-widest text-slate-800"
-            style={{ fontSize: `${typography.barcodeValuePt * (4 / 3)}px` }}
+            className="font-mono tracking-widest text-slate-800 overflow-hidden whitespace-nowrap"
+            style={{
+              width: '100%',
+              height: `${typography.barcodeValueHeightMm * previewPxPerMm}px`,
+              fontSize: `${pointsToPixels(typography.barcodeValuePt)}px`,
+              lineHeight: 1
+            }}
           >
             {isLoading ? (
               <span className="inline-block w-24 h-2.5 bg-slate-200 rounded-[2px] animate-pulse" />
@@ -92,10 +135,14 @@ export const BarcodeLabelPreview: React.FC<BarcodeLabelPreviewProps> = ({
         </div>
         {includePrice && (
           <div
-            className="mt-1 font-extrabold font-tabular text-[#0078D4]"
-            style={{ fontSize: `${typography.pricePt * (4 / 3)}px` }}
+            className="font-extrabold font-tabular text-[#0078D4] overflow-hidden whitespace-nowrap"
+            style={{
+              height: `${typography.priceHeightMm * previewPxPerMm}px`,
+              fontSize: `${pointsToPixels(typography.pricePt)}px`,
+              lineHeight: 1
+            }}
           >
-            {salePrice === undefined ? '' : formatCurrency(salePrice, config.currency)}
+            {priceText}
           </div>
         )}
       </div>

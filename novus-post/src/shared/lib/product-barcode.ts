@@ -23,33 +23,106 @@ export interface BarcodeLabelTypography {
   productNamePt: number
   barcodeValuePt: number
   pricePt: number
+  productNameHeightMm: number
+  barcodeHeightMm: number
+  barcodeValueHeightMm: number
+  priceHeightMm: number
+  gapMm: number
+  productNameLines: number
+}
+
+export interface BarcodeLabelTypographyOptions {
+  includeProductName?: boolean
+  includePrice?: boolean
+  priceText?: string
 }
 
 export function getBarcodeLabelTypography(
   productName: string,
+  barcodeValue: string,
   widthMm: number,
   heightMm: number,
-  marginMm: number
+  marginMm: number,
+  options: BarcodeLabelTypographyOptions = {}
 ): BarcodeLabelTypography {
-  const scale = Math.max(0.55, Math.min(2.4, Math.sqrt((widthMm / 50) * (heightMm / 30))))
-  const productNameBasePt = 7 * scale
-  const printableWidthMm = Math.max(8, widthMm - marginMm * 2)
-  const printableHeightMm = Math.max(1, heightMm - marginMm * 2)
-  const charactersPerLine = Math.max(8, Math.floor(printableWidthMm * (5.4 / productNameBasePt)))
-  const estimatedLines = Math.max(1, Math.ceil(Array.from(productName).length / charactersPerLine))
-  const maximumLines = Math.max(
-    1,
-    Math.floor((printableHeightMm * 0.25) / (productNameBasePt * 0.3528))
+  const pointsToMillimeters = 25.4 / 72
+  const printableWidthMm = Math.max(0.1, widthMm - marginMm * 2)
+  const printableHeightMm = Math.max(0.1, heightMm - marginMm * 2)
+  const scale = Math.max(0.35, Math.sqrt((printableWidthMm / 46) * (printableHeightMm / 26)))
+  const includeProductName = options.includeProductName ?? true
+  const includePrice = options.includePrice ?? true
+  const nameLength = Array.from(productName.trim()).length
+  const nameBasePt = 12 * scale
+  let productNameLines = 0
+  let productNamePt = 0
+  if (includeProductName) {
+    let minimumPt = 0
+    let maximumPt = nameBasePt
+    for (let iteration = 0; iteration < 24; iteration += 1) {
+      const candidatePt = (minimumPt + maximumPt) / 2
+      const charactersPerLine = Math.max(
+        1,
+        Math.floor(printableWidthMm / (candidatePt * pointsToMillimeters * 0.52))
+      )
+      const estimatedLines = Math.max(1, Math.ceil(Math.max(1, nameLength) / charactersPerLine))
+      const nameHeightMm = estimatedLines * candidatePt * pointsToMillimeters * 1.15
+      if (estimatedLines <= 3 && nameHeightMm <= printableHeightMm * 0.28) {
+        productNamePt = candidatePt
+        productNameLines = estimatedLines
+        minimumPt = candidatePt
+      } else {
+        maximumPt = candidatePt
+      }
+    }
+  }
+  const barcodeValueLength = Math.max(1, Array.from(barcodeValue.trim()).length)
+  const barcodeValuePt = Math.min(
+    14 * scale,
+    printableWidthMm / (barcodeValueLength * pointsToMillimeters * 0.62)
   )
+  const priceText = options.priceText ?? '$0.00'
+  const priceLength = Math.max(1, Array.from(priceText).length)
+  const pricePt = includePrice
+    ? Math.min(18 * scale, printableWidthMm / (priceLength * pointsToMillimeters * 0.58))
+    : 0
+  const gapMm = Math.min(printableHeightMm * 0.025, Math.max(0.35, scale * 0.45))
+  const gapCount = 1 + (includeProductName ? 1 : 0) + (includePrice ? 1 : 0)
+  const gapHeightMm = gapMm * gapCount
+  const nameHeightMm = productNamePt * pointsToMillimeters * 1.15 * productNameLines
+  const valueHeightMm = barcodeValuePt * pointsToMillimeters * 1.2
+  const priceHeightMm = pricePt * pointsToMillimeters * 1.2
+  const textHeightMm = nameHeightMm + valueHeightMm + priceHeightMm
+  const minimumBarcodeHeightMm = printableHeightMm * 0.3
+  const availableTextHeightMm = Math.max(
+    0,
+    printableHeightMm - minimumBarcodeHeightMm - gapHeightMm
+  )
+  const fitScale = textHeightMm > availableTextHeightMm ? availableTextHeightMm / textHeightMm : 1
+  const fittedNamePt = productNamePt * fitScale
+  const fittedValuePt = barcodeValuePt * fitScale
+  const fittedPricePt = pricePt * fitScale
+  const fittedNameHeightMm = nameHeightMm * fitScale
+  const fittedValueHeightMm = valueHeightMm * fitScale
+  const fittedPriceHeightMm = priceHeightMm * fitScale
 
   return {
     scale,
-    productNamePt: Math.max(
-      2 * scale,
-      Math.min(productNameBasePt, (maximumLines / estimatedLines) * productNameBasePt)
+    productNamePt: fittedNamePt,
+    barcodeValuePt: fittedValuePt,
+    pricePt: fittedPricePt,
+    productNameHeightMm: fittedNameHeightMm,
+    barcodeHeightMm: Math.max(
+      0,
+      printableHeightMm -
+        fittedNameHeightMm -
+        fittedValueHeightMm -
+        fittedPriceHeightMm -
+        gapHeightMm
     ),
-    barcodeValuePt: 9 * scale,
-    pricePt: 12 * scale
+    barcodeValueHeightMm: fittedValueHeightMm,
+    priceHeightMm: fittedPriceHeightMm,
+    gapMm,
+    productNameLines
   }
 }
 
