@@ -20,6 +20,7 @@ export interface ApiConfiguration {
     me: string
     forgotPassword: string
     verifyOtp: string
+    consumeOtp: string
     resetPassword: string
     panelOverview: string
     backupsLatest: string
@@ -48,6 +49,7 @@ export const API_CONFIG: ApiConfiguration = {
     me: '/auth/me',
     forgotPassword: '/auth/forgot-password',
     verifyOtp: '/auth/verify-otp',
+    consumeOtp: '/auth/consume-otp',
     resetPassword: '/auth/reset-password',
     panelOverview: '/panel/overview',
     backupsLatest: '/backups/latest',

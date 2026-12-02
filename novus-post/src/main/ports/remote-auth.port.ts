@@ -3,7 +3,6 @@ import type {
   PinLoginInput,
   AuthResponse,
   VerifyOtpInput,
-  ResetPasswordInput,
   User
 } from '@shared/contracts'
 
@@ -30,8 +29,8 @@ export interface RemoteAuthPort {
   /** Valida código OTP en Laravel */
   verifyOtp(input: VerifyOtpInput): Promise<{ success: boolean; error?: string }>
 
-  /** Restablece la contraseña en Laravel */
-  resetPassword(input: ResetPasswordInput): Promise<AuthResponse>
+  /** Consume el OTP verificado sin modificar una cuenta ni sesión de Laravel */
+  consumeOtp(input: VerifyOtpInput): Promise<{ success: boolean; error?: string }>
 
   /** Obtiene la URL base configurada */
   getBaseUrl(): string

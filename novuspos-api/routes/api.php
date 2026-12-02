@@ -46,6 +46,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:5,1');
         Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])
             ->middleware('throttle:10,1');
+        Route::post('/consume-otp', [AuthController::class, 'consumeOtp'])
+            ->middleware('throttle:5,1');
         Route::post('/reset-password', [AuthController::class, 'resetPassword'])
             ->middleware('throttle:5,1');
         Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])

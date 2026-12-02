@@ -8,7 +8,6 @@ import type {
   PinLoginInput,
   AuthResponse,
   VerifyOtpInput,
-  ResetPasswordInput,
   User,
   UserRole
 } from '@shared/contracts'
@@ -307,45 +306,18 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
     return { success: true }
   }
 
-  /**
-   * Endpoint: POST /api/v1/auth/reset-password
-   * Actualiza la clave del usuario en Laravel y revoca tokens antiguos.
-   */
-  async resetPassword(input: ResetPasswordInput): Promise<AuthResponse> {
-    const res = await this.request<LaravelAuthSuccessResponse>(API_CONFIG.endpoints.resetPassword, {
+  /** Consume un código OTP para autorizar el cambio de contraseña únicamente en SQLite. */
+  async consumeOtp(input: VerifyOtpInput): Promise<{ success: boolean; error?: string }> {
+    const res = await this.request<{ message?: string }>(API_CONFIG.endpoints.consumeOtp, {
       method: 'POST',
-      body: {
-        email: input.email,
-        code: input.code,
-        password: input.newPassword,
-        password_confirmation: input.newPassword,
-        logout_other_sessions: input.logoutOtherSessions ?? true
-      }
+      body: { email: input.email, code: input.code }
     })
 
     if (!res.ok) {
       return { success: false, error: res.error }
     }
 
-    const auth = this.extractAuthPayload(res.data)
-    if (!auth) {
-      return { success: false, error: 'La API no devolvió una sesión válida.' }
-    }
-    const { token, user: remoteUser } = auth
-    this.bearerToken = token
-
-    return {
-      success: true,
-      user: {
-        id: String(remoteUser.id),
-        username: remoteUser.username ?? remoteUser.email.split('@')[0],
-        email: remoteUser.email,
-        name: remoteUser.name,
-        role: (remoteUser.role?.toUpperCase() as UserRole) ?? 'CASHIER',
-        active: remoteUser.active ?? true,
-        station: 'CAJA-01'
-      }
-    }
+    return { success: true }
   }
 
   private extractAuthPayload(

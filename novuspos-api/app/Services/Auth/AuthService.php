@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -168,24 +169,45 @@ class AuthService
     }
 
     /**
+     * @return array{message: string}
+     */
+    public function consumeDesktopOtp(string $email, string $code): array
+    {
+        $email = Str::lower(trim($email));
+
+        $consumed = DB::transaction(function () use ($email, $code): bool {
+            $record = DB::table('desktop_password_reset_codes')
+                ->where('email', $email)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $this->matchesDesktopResetCode($record, $code) || $record->failed_attempts >= 5) {
+                return false;
+            }
+
+            DB::table('desktop_password_reset_codes')->where('email', $email)->delete();
+
+            return true;
+        });
+
+        if (! $consumed) {
+            $this->recordDesktopResetFailure($email);
+            throw ValidationException::withMessages([
+                'code' => ['El código no es válido o ha vencido.'],
+            ]);
+        }
+
+        return ['message' => 'Código consumido correctamente.'];
+    }
+
+    /**
      * @return array{token: string, user: array<string, mixed>}
      */
     public function resetPassword(
         string $email,
         string $password,
-        ?string $token,
-        ?string $code = null,
+        string $token,
     ): array {
-        if ($code !== null) {
-            return $this->resetPasswordWithDesktopCode($email, $password, $code);
-        }
-
-        if ($token === null) {
-            throw ValidationException::withMessages([
-                'token' => ['El enlace de recuperación no es válido.'],
-            ]);
-        }
-
         $status = Password::reset(
             ['email' => $email, 'password' => $password, 'token' => $token],
             function (User $user, string $password): void {
@@ -220,10 +242,11 @@ class AuthService
     private function sendDesktopResetCode(string $email): void
     {
         $email = Str::lower(trim($email));
-        $user = User::query()->where('email', $email)->first();
-        if (! $user) {
+        $rateLimitKey = 'desktop-password-reset-email:'.hash('sha256', $email);
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
             return;
         }
+        RateLimiter::hit($rateLimitKey, 900);
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $expiresInMinutes = max(1, (int) config('services.desktop_password_reset.expire_minutes', 10));
@@ -249,57 +272,6 @@ class AuthService
         return $record !== null
             && now()->lt($record->expires_at)
             && Hash::check($code, $record->code_hash);
-    }
-
-    /**
-     * @return array{token: string, user: array<string, mixed>}
-     */
-    private function resetPasswordWithDesktopCode(string $email, string $password, string $code): array
-    {
-        $email = Str::lower(trim($email));
-        $record = DB::table('desktop_password_reset_codes')->where('email', $email)->first();
-        if (! $this->matchesDesktopResetCode($record, $code) || $record->failed_attempts >= 5) {
-            $this->recordDesktopResetFailure($email);
-            throw ValidationException::withMessages([
-                'code' => ['El código no es válido o ha vencido.'],
-            ]);
-        }
-
-        $user = DB::transaction(function () use ($email, $password, $code): User {
-            $record = DB::table('desktop_password_reset_codes')
-                ->where('email', $email)
-                ->lockForUpdate()
-                ->first();
-
-            if (
-                ! $this->matchesDesktopResetCode($record, $code)
-                || $record->failed_attempts >= 5
-            ) {
-                throw ValidationException::withMessages([
-                    'code' => ['El código no es válido o ha vencido.'],
-                ]);
-            }
-
-            $user = User::query()->where('email', $email)->lockForUpdate()->first();
-            if (! $user) {
-                throw ValidationException::withMessages([
-                    'code' => ['El código no es válido o ha vencido.'],
-                ]);
-            }
-
-            $user->forceFill([
-                'password' => $password,
-                'remember_token' => Str::random(60),
-            ])->save();
-            $user->tokens()->delete();
-            DB::table('desktop_password_reset_codes')->where('email', $email)->delete();
-
-            event(new PasswordReset($user));
-
-            return $user;
-        });
-
-        return $this->tokenResponse($user->refresh());
     }
 
     private function recordDesktopResetFailure(string $email): void

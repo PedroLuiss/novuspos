@@ -137,7 +137,7 @@ export function registerIpcHandlers(): void {
   const deviceAccounts = new JsonDeviceAccountRepository()
   const authAdapter = new LaravelAuthAdapter()
   const passwordHasher = new ScryptPasswordHasher()
-  const authService = new AuthService(userRepository, passwordHasher, authAdapter, deviceAccounts)
+  const authService = new AuthService(userRepository, passwordHasher, authAdapter)
   const exchangeRateRepository = new SqliteExchangeRateRepository(db)
   const exchangeRateService = new ExchangeRateService(
     exchangeRateRepository,

@@ -11,7 +11,6 @@ import { ROLE_DEFAULT_PERMISSIONS, sanitizePermissionKeys } from '@shared/contra
 import type { UserRepository, UserWithSecret } from '../../ports/user.repository'
 import type { PasswordHasher } from '../../ports/password-hasher.port'
 import type { RemoteAuthPort } from '../../ports/remote-auth.port'
-import type { DeviceAccountRepository } from '../../ports/device-account.repository'
 
 /**
  * Convierte el registro persistido (que incluye el secreto) en un usuario de sesión
@@ -29,8 +28,7 @@ export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly passwordHasher: PasswordHasher,
-    private readonly remoteAuth: RemoteAuthPort | undefined,
-    private readonly deviceAccounts: DeviceAccountRepository
+    private readonly remoteAuth: RemoteAuthPort | undefined
   ) {}
 
   /** El login diario solo autentica operadores de la base local de la cuenta afiliada. */
@@ -134,6 +132,10 @@ export class AuthService {
   async sendOtp(email: string): Promise<{ success: boolean; error?: string }> {
     const cleanEmail = email.trim().toLowerCase()
 
+    if (!this.findActiveLocalUserByEmail(cleanEmail)) {
+      return { success: false, error: 'No existe un usuario local activo con ese correo.' }
+    }
+
     if (!this.remoteAuth) {
       return {
         success: false,
@@ -150,6 +152,11 @@ export class AuthService {
   }
 
   async verifyOtp(input: VerifyOtpInput): Promise<{ success: boolean; error?: string }> {
+    const cleanEmail = input.email.trim().toLowerCase()
+    if (!this.findActiveLocalUserByEmail(cleanEmail)) {
+      return { success: false, error: 'No existe un usuario local activo con ese correo.' }
+    }
+
     if (!this.remoteAuth) {
       return {
         success: false,
@@ -160,7 +167,7 @@ export class AuthService {
     try {
       return await this.remoteAuth.verifyOtp({
         ...input,
-        email: input.email.trim().toLowerCase(),
+        email: cleanEmail,
         code: input.code.trim()
       })
     } catch (error) {
@@ -175,85 +182,64 @@ export class AuthService {
       return { success: false, error: 'La contraseña debe tener al menos 8 caracteres.' }
     }
 
+    const localUser = this.findActiveLocalUserByEmail(cleanEmail)
+    if (!localUser) {
+      return {
+        success: false,
+        error: 'No existe un usuario local activo con ese correo.'
+      }
+    }
+
     if (!this.remoteAuth) {
       return {
         success: false,
-        error: 'La recuperación de contraseña requiere conexión con el servicio de autenticación.'
+        error: 'La recuperación por correo requiere conexión con el servicio de códigos OTP.'
       }
     }
 
-    const config = this.deviceAccounts.load()
-    const affiliatedAccount = config.accounts.find(
-      (account) => account.id === config.activeAccountId
-    )
-    if (!affiliatedAccount || cleanEmail !== affiliatedAccount.email.trim().toLowerCase()) {
-      return {
-        success: false,
-        error:
-          'La recuperación por correo solo está disponible para la cuenta afiliada a este equipo.'
-      }
-    }
-
-    const localUser = this.userRepository.findByEmailOrUsername(cleanEmail)
-    if (!localUser || !localUser.active) {
-      return {
-        success: false,
-        error: 'La cuenta no pertenece a los usuarios locales de la afiliación activa.'
-      }
-    }
-
-    let remoteResponse: AuthResponse
+    let otpConsumed: { success: boolean; error?: string }
     try {
-      remoteResponse = await this.remoteAuth.resetPassword({
-        ...input,
-        email: cleanEmail
+      otpConsumed = await this.remoteAuth.consumeOtp({
+        email: cleanEmail,
+        code: input.code.trim()
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error de red'
-      return { success: false, error: `No se pudo restablecer la contraseña: ${message}` }
+      return { success: false, error: `No se pudo confirmar el código OTP: ${message}` }
     }
 
-    if (remoteResponse.success && remoteResponse.user) {
-      if (remoteResponse.user.email.trim().toLowerCase() !== cleanEmail) {
-        await this.remoteAuth.logout().catch(() => {})
-        return {
-          success: false,
-          error: 'La cuenta autenticada no coincide con el usuario local de esta afiliación.'
-        }
+    if (!otpConsumed.success) {
+      return {
+        success: false,
+        error: otpConsumed.error || 'El código no es válido o ha vencido.'
       }
-
-      try {
-        this.userRepository.updatePassword(
-          localUser.id,
-          this.passwordHasher.hash(input.newPassword)
-        )
-      } catch {
-        await this.remoteAuth.logout().catch(() => {})
-        return {
-          success: false,
-          error: 'La contraseña remota se actualizó, pero no se pudo sincronizar en este equipo.'
-        }
-      }
-      const updatedLocalUser = this.userRepository.findByEmailOrUsername(cleanEmail)
-      if (!updatedLocalUser) {
-        await this.remoteAuth.logout().catch(() => {})
-        return {
-          success: false,
-          error:
-            'La contraseña se actualizó, pero no se encontró el usuario local para iniciar sesión.'
-        }
-      }
-      await this.remoteAuth.logout().catch(() => {})
-      this.currentUser = toSessionUser(updatedLocalUser)
-      return { success: true, user: this.currentUser }
     }
 
-    return remoteResponse.success
-      ? {
-          success: false,
-          error: 'El servicio de autenticación respondió sin los datos de sesión esperados.'
-        }
-      : remoteResponse
+    try {
+      this.userRepository.updatePassword(localUser.id, this.passwordHasher.hash(input.newPassword))
+    } catch {
+      return {
+        success: false,
+        error:
+          'El código fue consumido, pero no se pudo actualizar la contraseña local. Solicite uno nuevo.'
+      }
+    }
+
+    const updatedLocalUser = this.userRepository.findByEmail(cleanEmail)
+    if (!updatedLocalUser || !updatedLocalUser.active) {
+      return {
+        success: false,
+        error: 'La contraseña se actualizó, pero no se encontró un usuario local activo.'
+      }
+    }
+    this.currentUser = toSessionUser(updatedLocalUser)
+    return { success: true, user: this.currentUser }
+  }
+
+  private findActiveLocalUserByEmail(email: string): UserWithSecret | null {
+    const user = this.userRepository.findByEmail(email)
+    if (!user || !user.active || user.email.trim().toLowerCase() !== email) return null
+    return user
   }
 
   /**
