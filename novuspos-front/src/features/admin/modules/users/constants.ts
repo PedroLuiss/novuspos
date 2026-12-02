@@ -1,4 +1,4 @@
-import type { UserPageSize, UserStatusFilter, UserSummary } from './types'
+import type { UserPageSize, UserStatusFilter, UserSummary, UserVerificationFilter } from './types'
 
 export const USER_PAGE_SIZES: readonly UserPageSize[] = [20, 50, 100]
 
@@ -9,6 +9,12 @@ export const USER_STATUS_OPTIONS: readonly { value: UserStatusFilter; label: str
   { value: 'inactive', label: 'Desactivadas' },
   { value: 'expired', label: 'Vencidas' },
   { value: 'cancelled', label: 'Canceladas' },
+]
+
+export const USER_VERIFICATION_OPTIONS: readonly { value: UserVerificationFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'verified', label: 'Verificados' },
+  { value: 'unverified', label: 'Pendientes de verificación' },
 ]
 
 export interface UserSummaryCard {

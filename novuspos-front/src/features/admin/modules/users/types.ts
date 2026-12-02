@@ -6,5 +6,6 @@ export type {
   UserPatch,
   UserQuery,
   UserStatusFilter,
+  UserVerificationFilter,
   UserSummary,
 } from '@/features/admin/core/types'

@@ -75,8 +75,26 @@ class AuthController extends Controller
         }
 
         $status = $result['message'] === 'Tu correo ya está verificado.' ? 'already_verified' : 'verified';
+        $redirectQuery = [
+            'status' => $status,
+            'verified_user_id' => (string) $user->getKey(),
+        ];
+        if ($status === 'verified') {
+            $redirectQuery['login_code'] = $this->authService->createEmailVerificationHandoff($user);
+        }
 
-        return redirect()->away($redirectBase.'?status='.$status);
+        return redirect()->away($redirectBase.'?'.http_build_query($redirectQuery));
+    }
+
+    public function exchangeEmailVerificationSession(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'size:64'],
+        ]);
+
+        return response()->json(
+            $this->authService->consumeEmailVerificationHandoff($validated['code'])
+        );
     }
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse

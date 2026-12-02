@@ -204,8 +204,17 @@ export function PanelSidebar() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-xs font-mono">
+              <div className="relative w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-xs font-mono">
                 {user?.name ? user.name.slice(0, 2).toUpperCase() : 'NV'}
+                {user?.emailVerifiedAt && (
+                  <span
+                    className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface-container-lowest bg-emerald-600 text-white"
+                    title="Correo verificado"
+                    aria-label="Correo verificado"
+                  >
+                    <MS name="check" className="text-[10px]" />
+                  </span>
+                )}
               </div>
               <div className="hidden sm:flex flex-col text-left">
                 <span className="text-xs text-on-surface font-semibold leading-tight truncate max-w-[140px]">

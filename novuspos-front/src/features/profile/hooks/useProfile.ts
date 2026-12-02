@@ -1,4 +1,4 @@
-﻿import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/shared/hooks/useAuth'
 import { ApiError, ValidationError, type ValidationIssues } from '@/shared/services/apiClient'
 import { profileService, type UpdateProfileRequest } from '../services/profileService'
@@ -38,6 +38,26 @@ const initialState: ProfileState = {
 export function useProfile() {
   const { user, updateUser } = useAuth()
   const [state, setState] = useState<ProfileState>(initialState)
+
+  useEffect(() => {
+    let active = true
+    void profileService
+      .getCurrentUser()
+      .then((freshUser) => {
+        if (active) updateUser(freshUser)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setState((current) => ({
+          ...current,
+          ...toFormError(error, 'No pudimos actualizar el estado de tu cuenta.'),
+        }))
+      })
+
+    return () => {
+      active = false
+    }
+  }, [updateUser])
 
   const saveProfile = useCallback(
     (data: UpdateProfileRequest) => {

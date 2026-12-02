@@ -9,6 +9,11 @@ export interface UpdateProfileRequest {
 }
 
 export const profileService = {
+  async getCurrentUser(): Promise<AuthUser> {
+    const response = await apiClient.get<{ user: AuthUser }>(AUTH_ENDPOINTS.me)
+    return response.user
+  },
+
   async updateProfile(data: UpdateProfileRequest): Promise<AuthUser> {
     const response = await apiClient.put<{ user: AuthUser }>(AUTH_ENDPOINTS.profile, data)
     return response.user

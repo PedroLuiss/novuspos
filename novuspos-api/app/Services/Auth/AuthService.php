@@ -139,6 +139,64 @@ class AuthService
         ];
     }
 
+    public function createEmailVerificationHandoff(User $user): string
+    {
+        if (! $user->hasVerifiedEmail()) {
+            throw ValidationException::withMessages([
+                'email' => ['Primero debes verificar tu correo.'],
+            ]);
+        }
+
+        DB::table('email_verification_handoffs')
+            ->where('expires_at', '<=', now())
+            ->delete();
+        DB::table('email_verification_handoffs')
+            ->where('user_id', $user->id)
+            ->delete();
+
+        $code = Str::random(64);
+
+        DB::table('email_verification_handoffs')->insert([
+            'token_hash' => hash('sha256', $code),
+            'user_id' => $user->id,
+            'expires_at' => now()->addMinutes(5),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $code;
+    }
+
+    /**
+     * @return array{token: string, user: array<string, mixed>}
+     */
+    public function consumeEmailVerificationHandoff(string $code): array
+    {
+        $tokenHash = hash('sha256', $code);
+        $handoff = DB::table('email_verification_handoffs')
+            ->where('token_hash', $tokenHash)
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $handoff || DB::table('email_verification_handoffs')
+            ->where('token_hash', $tokenHash)
+            ->where('expires_at', '>', now())
+            ->delete() !== 1) {
+            throw ValidationException::withMessages([
+                'code' => ['El enlace de acceso ya se utilizó o expiró.'],
+            ]);
+        }
+
+        $user = User::query()->find($handoff->user_id);
+        if (! $user || ! $user->hasVerifiedEmail()) {
+            throw ValidationException::withMessages([
+                'code' => ['No se pudo validar la sesión de la cuenta.'],
+            ]);
+        }
+
+        return $this->tokenResponse($user);
+    }
+
     public function forgotPassword(string $email, bool $isDesktop = false): void
     {
         if ($isDesktop) {

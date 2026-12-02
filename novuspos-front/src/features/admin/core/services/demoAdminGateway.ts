@@ -305,6 +305,8 @@ export const demoAdminGateway: AdminGateway = {
     const needle = query.search.trim().toLowerCase()
     const filtered = all
       .filter((item) => query.status === 'all' || item.subscriptionStatus === query.status)
+      .filter((item) => query.verification === 'all'
+        || (query.verification === 'verified' ? Boolean(item.emailVerifiedAt) : !item.emailVerifiedAt))
       .filter((item) => !needle || [item.name, item.email, item.businessName, item.businessType].join(' ').toLowerCase().includes(needle))
       .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt) || b.id.localeCompare(a.id))
 
@@ -333,6 +335,7 @@ export const demoAdminGateway: AdminGateway = {
       id: `u-${Date.now()}`,
       name: payload.name,
       email: payload.email,
+      emailVerifiedAt: null,
       businessName: payload.businessName,
       businessType: payload.businessType ?? '',
       planId: '',

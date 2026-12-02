@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminService } from '@/features/admin/core/services/adminService'
-import type { AdminCreateUserPayload, UserPage, UserPageSize, UserPatch, UserQuery, UserStatusFilter } from '../types'
+import type {
+  AdminCreateUserPayload,
+  UserPage,
+  UserPageSize,
+  UserPatch,
+  UserQuery,
+  UserStatusFilter,
+  UserVerificationFilter,
+} from '../types'
 
 
-const DEFAULT_QUERY: UserQuery = { page: 1, pageSize: 20, search: '', status: 'all' }
+const DEFAULT_QUERY: UserQuery = { page: 1, pageSize: 20, search: '', status: 'all', verification: 'all' }
 const EMPTY_PAGE: UserPage = {
   items: [],
   total: 0,
@@ -49,6 +57,10 @@ export function useAdminUsers() {
 
   const setSearch = useCallback((search: string) => patchFilters({ search }), [patchFilters])
   const setStatus = useCallback((status: UserStatusFilter) => patchFilters({ status }), [patchFilters])
+  const setVerification = useCallback(
+    (verification: UserVerificationFilter) => patchFilters({ verification }),
+    [patchFilters],
+  )
   const setPageSize = useCallback((pageSize: UserPageSize) => patchFilters({ pageSize }), [patchFilters])
 
   const setPage = useCallback((page: number) => {
@@ -57,7 +69,7 @@ export function useAdminUsers() {
   }, [beginLoad])
 
   const resetFilters = useCallback(() => {
-    patchFilters({ search: '', status: 'all' })
+    patchFilters({ search: '', status: 'all', verification: 'all' })
   }, [patchFilters])
 
   const refresh = useCallback(() => {
@@ -140,6 +152,7 @@ export function useAdminUsers() {
     error,
     setSearch,
     setStatus,
+    setVerification,
     setPageSize,
     setPage,
     resetFilters,

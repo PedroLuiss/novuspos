@@ -50,6 +50,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:5,1');
         Route::post('/reset-password', [AuthController::class, 'resetPassword'])
             ->middleware('throttle:5,1');
+        Route::post('/email/verification-session', [AuthController::class, 'exchangeEmailVerificationSession'])
+            ->middleware('throttle:6,1');
         Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
             ->name('verification.verify');
 

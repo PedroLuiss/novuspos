@@ -53,6 +53,7 @@ export interface AdminUser {
   id: string
   name: string
   email: string
+  emailVerifiedAt?: string | null
   businessName: string
   businessType: string
   planId: string
@@ -67,6 +68,7 @@ export interface AdminUser {
 }
 
 export type UserStatusFilter = AdminSubscriptionStatus | 'all'
+export type UserVerificationFilter = 'all' | 'verified' | 'unverified'
 export type UserPageSize = 20 | 50 | 100
 
 /** Filtros del directorio. `status: 'all'` = todos; cualquier otro = ese estado. */
@@ -75,6 +77,7 @@ export interface UserQuery {
   pageSize: UserPageSize
   search: string
   status: UserStatusFilter
+  verification: UserVerificationFilter
 }
 
 /** Conteos globales para las tarjetas, sin importar filtros ni página. */

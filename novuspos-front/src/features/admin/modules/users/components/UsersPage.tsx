@@ -23,7 +23,12 @@ import {
 } from '@/features/admin/core/ui/AdminUi'
 import { UserCreateModal } from './UserCreateModal'
 import { UserEditModal } from './UserEditModal'
-import { USER_PAGE_SIZES, USER_STATUS_OPTIONS, USER_SUMMARY_CARDS } from '../constants'
+import {
+  USER_PAGE_SIZES,
+  USER_STATUS_OPTIONS,
+  USER_SUMMARY_CARDS,
+  USER_VERIFICATION_OPTIONS,
+} from '../constants'
 
 /** Directorio paginado de comercios con búsqueda, filtro de estado y gestión integral de suscripción. */
 export function UsersPage() {
@@ -40,6 +45,7 @@ export function UsersPage() {
     error,
     setSearch,
     setStatus,
+    setVerification,
     setPageSize,
     setPage,
     resetFilters,
@@ -91,7 +97,7 @@ export function UsersPage() {
 
   const first = total > 0 ? (page - 1) * pageSize + 1 : 0
   const last = total > 0 ? Math.min(page * pageSize, total) : 0
-  const hasFilters = Boolean(query.search || query.status !== 'all')
+  const hasFilters = Boolean(query.search || query.status !== 'all' || query.verification !== 'all')
 
   if (isLoading && users.length === 0) return <UsersSkeleton />
 
@@ -197,6 +203,33 @@ export function UsersPage() {
             })}
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant/30 pt-3">
+          <span className="text-xs font-semibold text-on-surface-variant">Verificación de correo:</span>
+          {USER_VERIFICATION_OPTIONS.map((option) => {
+            const active = query.verification === option.value
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setVerification(option.value)}
+                aria-pressed={active}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1 ${
+                  active
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant'
+                }`}
+              >
+                {option.value !== 'all' && (
+                  <MS
+                    name={option.value === 'verified' ? 'verified' : 'mark_email_unread'}
+                    className="text-[15px]"
+                  />
+                )}
+                <span>{option.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </AdminCard>
 
       {/* Directory Table */}
@@ -253,7 +286,18 @@ export function UsersPage() {
                   >
                     <td className={adminTd}>
                       <div className="flex items-center gap-3">
-                        <AdminAvatar name={item.businessName} tone="secondary" />
+                        <div className="relative shrink-0">
+                          <AdminAvatar name={item.businessName} tone="secondary" />
+                          {item.emailVerifiedAt && (
+                            <span
+                              className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white"
+                              title="Correo verificado"
+                              aria-label="Correo verificado"
+                            >
+                              <MS name="check" className="text-[12px]" />
+                            </span>
+                          )}
+                        </div>
                         <div className="min-w-0">
                           <span className="block font-semibold text-sm text-on-surface truncate">
                             {item.businessName}
@@ -280,6 +324,17 @@ export function UsersPage() {
                           />
                         </button>
                       </div>
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
+                          item.emailVerifiedAt ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        <MS
+                          name={item.emailVerifiedAt ? 'verified' : 'mark_email_unread'}
+                          className="text-[13px]"
+                        />
+                        {item.emailVerifiedAt ? 'Correo verificado' : 'Pendiente de verificación'}
+                      </span>
                     </td>
 
                     <td className={adminTd}>

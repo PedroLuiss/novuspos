@@ -8,6 +8,7 @@ export const AUTH_ENDPOINTS = {
   resetPassword: '/auth/reset-password',
   profile: '/auth/profile',
   sendEmailVerification: '/auth/email/verification-notification',
+  exchangeEmailVerificationSession: '/auth/email/verification-session',
 } as const
 
 /** Contrato de rutas de facturación y suscripciones. */
@@ -93,10 +94,12 @@ export const ADMIN_ENDPOINTS = {
     pageSize: number
     search?: string
     status?: string
+    verification?: string
   }) => {
     const query = new URLSearchParams({ page: String(params.page), pageSize: String(params.pageSize) })
     if (params.search?.trim()) query.set('search', params.search.trim())
     if (params.status && params.status !== 'all') query.set('status', params.status)
+    if (params.verification && params.verification !== 'all') query.set('verification', params.verification)
     return `/admin/users?${query.toString()}`
   },
   /** Lista ligera de comercios para los selectores de destinatarios. */

@@ -70,6 +70,7 @@ class ProfileAndVerificationTest extends TestCase
     public function user_can_verify_email_with_valid_signed_link(): void
     {
         $user = User::factory()->unverified()->create();
+        $existingSessionToken = $user->createToken('existing-session')->plainTextToken;
 
         $url = URL::temporarySignedRoute(
             'verification.verify',
@@ -80,8 +81,58 @@ class ProfileAndVerificationTest extends TestCase
         $response = $this->get($url);
 
         $response->assertRedirect();
-        $this->assertStringContainsString('status=verified', $response->headers->get('Location'));
+        $location = $response->headers->get('Location');
+        $this->assertStringContainsString('status=verified', $location);
+        $this->assertStringContainsString('verified_user_id='.$user->id, $location);
         $this->assertNotNull($user->fresh()->email_verified_at);
+
+        $this->withToken($existingSessionToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.emailVerifiedAt', fn ($value) => is_string($value));
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame(64, strlen($query['login_code'] ?? ''));
+
+        $session = $this->postJson('/api/v1/auth/email/verification-session', [
+            'code' => $query['login_code'],
+        ])->assertOk()
+            ->assertJsonPath('user.id', (string) $user->id)
+            ->assertJsonPath('user.emailVerifiedAt', fn ($value) => $value !== null);
+
+        $this->withToken($session->json('token'))
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.id', (string) $user->id);
+
+        $this->postJson('/api/v1/auth/email/verification-session', [
+            'code' => $query['login_code'],
+        ])->assertUnprocessable();
+
+        $repeatResponse = $this->get($url);
+        parse_str((string) parse_url($repeatResponse->headers->get('Location'), PHP_URL_QUERY), $repeatQuery);
+        $this->assertSame('already_verified', $repeatQuery['status'] ?? null);
+        $this->assertSame((string) $user->id, $repeatQuery['verified_user_id'] ?? null);
+        $this->assertArrayNotHasKey('login_code', $repeatQuery);
+    }
+
+    #[Test]
+    public function expired_email_verification_handoff_cannot_start_a_session(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $response = $this->get($url);
+        parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->travel(6)->minutes();
+
+        $this->postJson('/api/v1/auth/email/verification-session', [
+            'code' => $query['login_code'],
+        ])->assertUnprocessable();
     }
 
     #[Test]

@@ -29,10 +29,17 @@ class AdminUserService
         $pageSize = in_array($pageSize, [20, 50, 100], true) ? $pageSize : 20;
         $search = trim((string) ($filters['search'] ?? ''));
         $status = (string) ($filters['status'] ?? 'all');
+        $verification = (string) ($filters['verification'] ?? 'all');
 
         $query = User::query()
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'super-admin'))
             ->with(['latestSubscription']);
+
+        if ($verification === 'verified') {
+            $query->whereNotNull('email_verified_at');
+        } elseif ($verification === 'unverified') {
+            $query->whereNull('email_verified_at');
+        }
 
         if ($status !== '' && $status !== 'all') {
             $this->applyStatusFilter($query, $status);
@@ -120,7 +127,8 @@ class AdminUserService
         $user = $this->findManagedUser($userId);
 
         $email = $data['email'] ?? null;
-        if (is_string($email) && $email !== $user->email) {
+        $emailChanged = is_string($email) && $email !== $user->email;
+        if ($emailChanged) {
             $exists = User::query()->where('email', $email)->where('id', '!=', $user->id)->exists();
             if ($exists) {
                 throw ValidationException::withMessages(['email' => ['Este correo ya está en uso.']]);
@@ -136,6 +144,9 @@ class AdminUserService
 
         if (! empty($data['password'])) {
             $user->password = $data['password'];
+        }
+        if ($emailChanged) {
+            $user->email_verified_at = null;
         }
 
         $user->save();
@@ -262,6 +273,7 @@ class AdminUserService
             'id' => (string) $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'emailVerifiedAt' => $user->email_verified_at?->toISOString(),
             'businessName' => $user->organization_name ?? $user->name,
             'businessType' => $user->business_sector ?? '',
             'planId' => $subscription?->plan_slug ?? '',

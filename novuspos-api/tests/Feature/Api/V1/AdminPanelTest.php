@@ -50,6 +50,40 @@ class AdminPanelTest extends TestCase
     }
 
     #[Test]
+    public function super_admin_can_filter_users_by_email_verification_state(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $verified = User::factory()->create(['email' => 'verified@example.com']);
+        $unverified = User::factory()->unverified()->create(['email' => 'unverified@example.com']);
+
+        $this->getJson('/api/v1/admin/users?verification=verified')
+            ->assertOk()
+            ->assertJsonPath('items.0.id', (string) $verified->id)
+            ->assertJsonPath('items.0.emailVerifiedAt', fn ($value) => $value !== null);
+
+        $this->getJson('/api/v1/admin/users?verification=unverified')
+            ->assertOk()
+            ->assertJsonPath('items.0.id', (string) $unverified->id)
+            ->assertJsonPath('items.0.emailVerifiedAt', null);
+    }
+
+    #[Test]
+    public function changing_a_users_email_clears_its_verified_state(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $user = User::factory()->create(['email' => 'before@example.com']);
+
+        $this->patchJson("/api/v1/admin/users/{$user->id}", [
+            'email' => 'after@example.com',
+        ])->assertOk()
+            ->assertJsonPath('email', 'after@example.com')
+            ->assertJsonPath('emailVerifiedAt', null);
+
+        $this->assertNull($user->fresh()->email_verified_at);
+    }
+
+    #[Test]
     public function super_admin_can_access_overview_and_lists(): void
     {
         Sanctum::actingAs($this->admin);
