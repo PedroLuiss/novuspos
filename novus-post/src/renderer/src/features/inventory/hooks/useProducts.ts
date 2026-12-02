@@ -67,14 +67,18 @@ export function useProducts(query?: ProductPageQuery, enabled = true): UseProduc
           setPage(1)
           setTotal(result.length)
           setTotalPages(1)
+          const stockTrackedProducts = result.filter((product) => product.trackStock !== false)
           setStats({
             total: result.length,
-            totalStock: result.reduce((sum, product) => sum + product.stock, 0),
-            totalValue: result.reduce((sum, product) => sum + product.stock * product.costPrice, 0),
-            lowStock: result.filter(
+            totalStock: stockTrackedProducts.reduce((sum, product) => sum + product.stock, 0),
+            totalValue: stockTrackedProducts.reduce(
+              (sum, product) => sum + product.stock * product.costPrice,
+              0
+            ),
+            lowStock: stockTrackedProducts.filter(
               (product) => product.stock > 0 && product.stock <= product.minStock
             ).length,
-            outOfStock: result.filter((product) => product.stock === 0).length
+            outOfStock: stockTrackedProducts.filter((product) => product.stock === 0).length
           })
           statsLoaded.current = true
         } else {

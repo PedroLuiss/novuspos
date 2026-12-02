@@ -100,14 +100,16 @@ const EFFECTIVE_STOCK = `CASE
   ELSE p.stock
 END`
 
+const TRACKS_STOCK = 'COALESCE(t.track_stock, 1)'
+
 const DELETE_IMPACT_STATS = `
   SELECT COUNT(*) AS total,
-    COALESCE(SUM(effective_stock), 0) AS totalStock,
-    COALESCE(SUM(effective_stock * cost_price), 0) AS totalValue,
-    COALESCE(SUM(CASE WHEN effective_stock > 0 AND effective_stock <= min_stock THEN 1 ELSE 0 END), 0) AS lowStock,
-    COALESCE(SUM(CASE WHEN effective_stock = 0 THEN 1 ELSE 0 END), 0) AS outOfStock
+    COALESCE(SUM(CASE WHEN tracks_stock = 1 THEN effective_stock ELSE 0 END), 0) AS totalStock,
+    COALESCE(SUM(CASE WHEN tracks_stock = 1 THEN effective_stock * cost_price ELSE 0 END), 0) AS totalValue,
+    COALESCE(SUM(CASE WHEN tracks_stock = 1 AND effective_stock > 0 AND effective_stock <= min_stock THEN 1 ELSE 0 END), 0) AS lowStock,
+    COALESCE(SUM(CASE WHEN tracks_stock = 1 AND effective_stock = 0 THEN 1 ELSE 0 END), 0) AS outOfStock
   FROM (
-    SELECT p.deleted, p.cost_price, p.min_stock,
+    SELECT p.deleted, p.cost_price, p.min_stock, ${TRACKS_STOCK} AS tracks_stock,
       CASE
         WHEN t.kind = 'combo' THEN COALESCE((
           SELECT MIN(CAST(cp.stock / ci.quantity AS INTEGER))
@@ -187,9 +189,11 @@ function buildPageWhere(query: ProductPageQuery): {
     )
   }
   if (query.stockFilter === 'LOW') {
-    clauses.push(`(${EFFECTIVE_STOCK}) > 0 AND (${EFFECTIVE_STOCK}) <= p.min_stock`)
+    clauses.push(
+      `${TRACKS_STOCK} = 1 AND (${EFFECTIVE_STOCK}) > 0 AND (${EFFECTIVE_STOCK}) <= p.min_stock`
+    )
   } else if (query.stockFilter === 'OUT') {
-    clauses.push(`(${EFFECTIVE_STOCK}) = 0`)
+    clauses.push(`${TRACKS_STOCK} = 1 AND (${EFFECTIVE_STOCK}) = 0`)
   }
 
   return { where: `WHERE ${clauses.join(' AND ')}`, params }
@@ -329,7 +333,7 @@ export class SqliteProductRepository implements ProductRepository {
              GROUP BY ci.combo_id
            ),
            effective_products AS (
-             SELECT p.cost_price, p.min_stock,
+             SELECT p.cost_price, p.min_stock, ${TRACKS_STOCK} AS tracks_stock,
                CASE
                  WHEN t.kind = 'combo' THEN COALESCE(cs.quantity, 0)
                  WHEN p.track_batches = 1 THEN COALESCE(bs.quantity, 0)
@@ -342,10 +346,10 @@ export class SqliteProductRepository implements ProductRepository {
              WHERE p.deleted = 0
            )
            SELECT COUNT(*) AS total,
-             COALESCE(SUM(effective_stock), 0) AS totalStock,
-             COALESCE(SUM(effective_stock * cost_price), 0) AS totalValue,
-             COALESCE(SUM(CASE WHEN effective_stock > 0 AND effective_stock <= min_stock THEN 1 ELSE 0 END), 0) AS lowStock,
-             COALESCE(SUM(CASE WHEN effective_stock = 0 THEN 1 ELSE 0 END), 0) AS outOfStock
+             COALESCE(SUM(CASE WHEN tracks_stock = 1 THEN effective_stock ELSE 0 END), 0) AS totalStock,
+             COALESCE(SUM(CASE WHEN tracks_stock = 1 THEN effective_stock * cost_price ELSE 0 END), 0) AS totalValue,
+             COALESCE(SUM(CASE WHEN tracks_stock = 1 AND effective_stock > 0 AND effective_stock <= min_stock THEN 1 ELSE 0 END), 0) AS lowStock,
+             COALESCE(SUM(CASE WHEN tracks_stock = 1 AND effective_stock = 0 THEN 1 ELSE 0 END), 0) AS outOfStock
            FROM effective_products`
         )
         .get() as ProductCatalogStats
