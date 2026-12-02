@@ -17,9 +17,9 @@ Flujo:
 1. **Registro en Landing Page Web:** El comercio se registra y adquiere su suscripción en la Landing Page (React Web + Laravel API).
 2. **Primer arranque:** `BootstrapView` pide credenciales de la landing, datos de empresa/bodega (los mismos campos de Ajustes) y clave de activación. Se valida `GET /panel/overview`, se sincronizan las credenciales del ADMIN local y se inicia su sesión sin volver a pedir la contraseña. La fecha de vencimiento (`dueAt`) se guarda localmente.
 3. **Aislamiento por cuenta:** cada cuenta usa `userData/accounts/<accountId>/novuspos.sqlite`. Si la clave no pertenece a la suscripción o está vencida, aparece `ActivationGateView` (pantalla bloqueante) que exige reactivación con internet.
-4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo, lo envía a Laravel, marca el equipo como desconectado en el portal y reinicia la app para vincular otra cuenta.
+4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo y exige subirlo a Laravel. Solo si la carga termina correctamente, elimina la carpeta local de la cuenta (SQLite, WAL/SHM y respaldos), la desvincula y reinicia el flujo de afiliación. Si falla el respaldo, conserva la afiliación y la base local.
 5. **Operación diaria:** el login local/PIN sigue siendo offline-first y no consulta Laravel.
-6. **Presencia del equipo:** mientras hay una cuenta activa, el escritorio envía un *heartbeat* cada 45 s a Laravel. El panel web considera el sistema «conectado» si el último latido tiene menos de 2 minutos y no se registró una desconexión; el indicador de la barra lateral muestra «Aplicación conectada» o «Aplicación desconectada». Al configurar/reactivar la cuenta se envía un latido inmediato.
+6. **Presencia del equipo:** mientras hay una cuenta activa, el escritorio envía un _heartbeat_ cada 45 s a Laravel. El panel web considera el sistema «conectado» si el último latido tiene menos de 2 minutos y no se registró una desconexión; el indicador de la barra lateral muestra «Aplicación conectada» o «Aplicación desconectada». Al configurar/reactivar la cuenta se envía un latido inmediato.
 
 > **Regla de oro:** La API de Laravel se consulta en el arranque (login remoto + licencia) y al activar/reactivan. El login diario del POS es 100% local contra la SQLite de la cuenta afiliada.
 
@@ -32,24 +32,18 @@ Flujo:
 ```text
 LoginInput (emailOrUsername + password)
       │
-      ├─ Paso 1: userRepository.findByEmailOrUsername(identifier)
-      │     ├─ Existe → compara passwordHash en SQLite
-      │     │     ├─ Correcto → sesión OK (sin red)
-      │     │     └─ Incorrecto → error "Contraseña incorrecta"
-      │     └─ No existe → Paso 2
-      │
-      └─ Paso 2: remoteAuth.login(input)  (Laravel)
-            ├─ success → userRepository.create({ role: 'ADMIN', password: scrypt(...), ... })
-            │             └─ Si colisiona (ya existe por usuario/correo) se reutiliza el registro
-            │                activo en lugar de bloquear el acceso
-            └─ fail / sin red → error de credenciales o de conexión
+      └─ userRepository.findByEmailOrUsername(identifier)
+            ├─ Existe en SQLite de la cuenta afiliada + contraseña válida → sesión OK (sin red)
+            └─ No existe / contraseña incorrecta → acceso rechazado
 ```
+
+El login diario no llama a `POST /auth/login` ni crea usuarios locales desde credenciales remotas. Ese endpoint se reserva exclusivamente al flujo `bootstrap:*`; tras afiliación, `syncAdminCredentials` materializa al dueño como ADMIN local. Los operadores creados dentro de esa base siguen pudiendo usar sus credenciales locales.
 
 ### 2.2 Login rápido por PIN (`auth:loginPin`)
 
-1. **SQLite primero:** `findByPin(pin)` con `active = 1` → sesión inmediata, sin red.
-2. **Laravel después:** solo si el PIN no existe localmente (cajeros creados únicamente en la nube).
-3. Sin conexión y sin PIN local → `PIN de cajero no reconocido.`
+1. `findByPin(pin)` con `active = 1` → sesión inmediata contra SQLite de la cuenta afiliada.
+2. No se consulta Laravel ni se aceptan PIN de una cuenta remota.
+3. Sin PIN local → `PIN no reconocido en la cuenta afiliada de este equipo.`
 
 ### 2.3 Sesión en memoria
 
@@ -57,6 +51,7 @@ LoginInput (emailOrUsername + password)
 - La estación/caja de los usuarios locales se toma del campo `users.station`; los valores enviados por la pantalla de login o por el operador anterior no pueden sobrescribir la asignación guardada. El cambio de operador por PIN carga la caja del usuario autenticado.
 - `UserService` usa esa sesión para autorizar todas las operaciones de usuarios (`role === 'ADMIN'`).
 - `logout()` limpia la sesión local y revoca el token remoto si existe; **nunca lanza excepción** al renderer.
+- La recuperación OTP puede modificar solo la contraseña del correo afiliado que ya existe como ADMIN local; la sesión devuelta por Laravel nunca se usa para saltar el login ni el vínculo activo.
 
 ### 2.4 Arranque por cuenta afiliada (`bootstrap:*`)
 
@@ -69,11 +64,11 @@ BootstrapGate
   │     └─ Sí → verifica /panel/overview (si hay red)
   │              ├─ key vigente + suscripción active + dueAt futuro → LoginView local
   │              └─ vencida / inactiva / key cambiada / sin verificación → ActivationGateView
-  └─ bootstrap:closeAccount → respaldo SQLite + upload + heartbeat de desconexión + cambio de base en el proceso
+  └─ bootstrap:closeAccount → respaldo SQLite + upload obligatorio + desvinculación + eliminación de SQLite local + heartbeat de desconexión
 ```
 
 - `bootstrap:login` consume `POST /auth/login` (respuesta **plana**: `{ token, user }`) y `GET /panel/overview`; no crea nada hasta `bootstrap:configure`. Además detecta si este equipo ya tiene la SQLite de esa cuenta (`hasLocalDatabase`) y devuelve su configuración de empresa (`existingCompany`) y vigencia local (`existingExpiresAt`).
-- `bootstrap:configure` valida la key contra `activationKey` de Laravel. Si la cuenta ya tenía SQLite en el equipo, la reutiliza con toda su información, precarga la empresa en la UI y solo exige la clave; si no existe, consulta `GET /backups/latest`, descarga `GET /backups/download` y restaura la copia de esa cuenta antes de continuar (si no hay copia o falla, arranca vacío). Luego aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal) y sincroniza siempre el ADMIN local con el correo, contraseña y PIN actuales. Son obligatorios: razón social o nombre comercial (al menos uno), tipo de documento válido, RIF salvo tipo `NONE`, correo de contacto válido, moneda soportada y PIN de 4 dígitos; los demás datos de empresa son opcionales. Los errores de validación regresan por campo para mostrarse junto al control. En ambos casos graba `novuspos-device.json`, publica una copia inicial en `POST /backups` y cambia la base activa sin relanzar ni recargar Electron; el renderer autentica al ADMIN antes de montar `AppContent` y pasa ese usuario como sesión inicial, evitando mostrar brevemente el login local.
+- `bootstrap:configure` valida la key contra `activationKey` de Laravel. Solo reutiliza una base local que siga registrada como la cuenta activa; después de cerrar afiliación limpia cualquier carpeta local residual. Para una afiliación nueva consulta `GET /backups/latest`: si Laravel confirma que no existe respaldo, prepara una base nueva; si hay respaldo, exige descargarlo y restaurarlo con éxito antes de continuar. Un error de red, checksum o restauración bloquea la configuración y no permite abrir una base vacía en lugar de los datos existentes. Luego aplica los datos de empresa/bodega con los mismos campos de Ajustes (identidad legal, propietario, contacto y domicilio fiscal) y sincroniza siempre el ADMIN local con el correo, contraseña y PIN actuales. Son obligatorios: razón social o nombre comercial (al menos uno), tipo de documento válido, RIF salvo tipo `NONE`, correo de contacto válido, moneda soportada y PIN de 4 dígitos; los demás datos de empresa son opcionales. Los errores de validación regresan por campo para mostrarse junto al control. En ambos casos graba `novuspos-device.json`, publica una copia inicial en `POST /backups` y cambia la base activa sin relanzar ni recargar Electron; el renderer autentica al ADMIN antes de montar `AppContent` y pasa ese usuario como sesión inicial, evitando mostrar brevemente el login local.
 - El login local usa `resources/logobanner.png`, igual que el header, sin fondo adicional ni footer. La afiliación inicial usa `resources/novuspos-logo-white.png` en el panel oscuro.
 - `bootstrap:activate` vuelve a consultar Laravel (internet obligatorio), compara la key y guarda el nuevo `expiresAt`. Sin internet solo se permite continuar si ya hubo una verificación previa y la fecha local no venció. Una respuesta de rechazo de Laravel (por ejemplo, token inválido o suscripción inactiva) bloquea aunque la fecha local todavía no haya vencido. La puerta de acceso revalida la licencia cada minuto, al volver a enfocar la app y al recuperar visibilidad; además, los handlers IPC del proceso principal rechazan las operaciones de negocio mientras la licencia esté vencida, inactiva o sin validar. En ese estado quedan disponibles la consulta, activación, cierre de cuenta afiliada y controles de ventana; el setup inicial solo se habilita cuando no existe una cuenta afiliada. Los errores al consultar la cuenta bloquean el POS y ofrecen reintentar.
 - El token Bearer se persiste en `novuspos-device.json` por cuenta (deuda de seguridad: migrar a `safeStorage`).
@@ -154,22 +149,22 @@ novus-post/src/
 
 ## 4. Catálogo de Endpoints de Laravel API
 
-| Método | Endpoint                       | Descripción                                                   | Payload Enviado                                                     |
-| :----: | :----------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------ |
-| `POST` | `/api/v1/auth/login`           | Login con credenciales principales (**solo bootstrap**)       | `{ email, password, station, device_name }`                         |
-| `POST` | `/api/v1/auth/pin-login`       | Login rápido de cajero (solo si el PIN no existe local)       | `{ pin, station, device_name }`                                     |
-| `POST` | `/api/v1/auth/logout`          | Revocación de Bearer Token (Sanctum)                          | Header `Authorization: Bearer <token>`                              |
-| `GET`  | `/api/v1/auth/me`              | Obtiene el perfil y licencia del usuario                      | Header `Authorization: Bearer <token>`                              |
-| `POST` | `/api/v1/auth/forgot-password` | Envía OTP de 6 dígitos al escritorio | `{ email }` + header `X-Client-Platform: NovusPOS-Desktop` |
-| `POST` | `/api/v1/auth/verify-otp`      | Valida OTP de escritorio, con vencimiento y límite de solicitudes | `{ email, code }` + el mismo header |
-| `POST` | `/api/v1/auth/reset-password`  | Actualiza la contraseña central; conserva el token web | `{ email, code, password, password_confirmation }` para escritorio |
-| `GET`  | `/api/v1/panel/overview`       | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus` | Header `Authorization: Bearer <token>`                              |
-| `GET`  | `/api/v1/backups/latest`       | Último respaldo de la cuenta                                  | Header `Authorization: Bearer <token>`                              |
-| `POST` | `/api/v1/backups`              | Sube SQLite al cerrar la cuenta                               | `multipart/form-data`: `database`, `created_at`, `sha256`, `source` |
-| `GET`  | `/api/v1/panel/desktop-device` | Presencia y datos del equipo vinculado                        | Header `Authorization: Bearer <token>`                              |
-| `POST` | `/api/v1/desktop-devices/heartbeat` | Latido periódico con datos del equipo                    | `{ device_id, hostname, platform, os_name, os_version, arch, cpu_model, cpu_cores, total_memory_bytes, app_version, packaged, locale, timezone, branch, station }` |
-| `POST` | `/api/v1/desktop-devices/disconnect` | Marca el equipo como desconectado (cierre o desvinculación) | `{ device_id }`                                                  |
-| `POST` | `/api/v1/support/tickets`      | Reporte de soporte desde el escritorio (`source: desktop`)    | `{ email, topic, subject, description, source }` + Bearer del equipo |
+| Método | Endpoint                             | Descripción                                                       | Payload Enviado                                                                                                                                                    |
+| :----: | :----------------------------------- | :---------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/v1/auth/login`                 | Login con credenciales principales (**solo bootstrap**)           | `{ email, password, station, device_name }`                                                                                                                        |
+| `POST` | `/api/v1/auth/pin-login`             | Login PIN remoto (no se usa en el login diario del escritorio)    | `{ pin, station, device_name }`                                                                                                                                    |
+| `POST` | `/api/v1/auth/logout`                | Revocación de Bearer Token (Sanctum)                              | Header `Authorization: Bearer <token>`                                                                                                                             |
+| `GET`  | `/api/v1/auth/me`                    | Obtiene el perfil y licencia del usuario                          | Header `Authorization: Bearer <token>`                                                                                                                             |
+| `POST` | `/api/v1/auth/forgot-password`       | Envía OTP de 6 dígitos al escritorio                              | `{ email }` + header `X-Client-Platform: NovusPOS-Desktop`                                                                                                         |
+| `POST` | `/api/v1/auth/verify-otp`            | Valida OTP de escritorio, con vencimiento y límite de solicitudes | `{ email, code }` + el mismo header                                                                                                                                |
+| `POST` | `/api/v1/auth/reset-password`        | Actualiza la contraseña central; conserva el token web            | `{ email, code, password, password_confirmation }` para escritorio                                                                                                 |
+| `GET`  | `/api/v1/panel/overview`             | Licencia real: `activationKey`, `dueAt`, `subscriptionStatus`     | Header `Authorization: Bearer <token>`                                                                                                                             |
+| `GET`  | `/api/v1/backups/latest`             | Último respaldo de la cuenta                                      | Header `Authorization: Bearer <token>`                                                                                                                             |
+| `POST` | `/api/v1/backups`                    | Sube SQLite al cerrar la cuenta                                   | `multipart/form-data`: `database`, `created_at`, `sha256`, `source`                                                                                                |
+| `GET`  | `/api/v1/panel/desktop-device`       | Presencia y datos del equipo vinculado                            | Header `Authorization: Bearer <token>`                                                                                                                             |
+| `POST` | `/api/v1/desktop-devices/heartbeat`  | Latido periódico con datos del equipo                             | `{ device_id, hostname, platform, os_name, os_version, arch, cpu_model, cpu_cores, total_memory_bytes, app_version, packaged, locale, timezone, branch, station }` |
+| `POST` | `/api/v1/desktop-devices/disconnect` | Marca el equipo como desconectado (cierre o desvinculación)       | `{ device_id }`                                                                                                                                                    |
+| `POST` | `/api/v1/support/tickets`            | Reporte de soporte desde el escritorio (`source: desktop`)        | `{ email, topic, subject, description, source }` + Bearer del equipo                                                                                               |
 
 > No existe `/license/validate` en Laravel. La clave se obtiene de `/panel/overview` y se valida localmente contra ese valor; no se modifica el backend.
 
@@ -190,7 +185,7 @@ novus-post/src/
 
 `GET /panel/overview` responde `{ organizationName, planName, subscriptionStatus, dueAt, activationKey, lastBackupAt }`.
 
-> Cualquier usuario que se autentique por primera vez contra Laravel se materializa localmente como **`ADMIN`** (es el dueño de la instalación y quien administra usuarios desde Ajustes).
+> Únicamente la identidad que completa `bootstrap:configure` se materializa como **`ADMIN`** local y queda asociada a la afiliación. El login normal no crea sesiones ni usuarios desde Laravel.
 
 ---
 
@@ -214,7 +209,8 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 
 ## 6. Modo Fallback / Desarrollo (Offline)
 
-- Si Laravel no está corriendo y el identificador **tampoco** existe localmente, el login devuelve un error de conexión claro (no hay bypass silencioso).
+- El login normal de credenciales/PIN solo usa SQLite; Laravel no puede crear sesiones en el login diario ni actuar como fallback.
+- Si Laravel no está disponible, afiliación, renovación de licencia y recuperación OTP no funcionan; los operadores locales pueden iniciar sesión mientras la suscripción siga validada.
 - Credenciales de demostración **solo en la SQLite global histórica** (no se siembran en cuentas nuevas):
   - **Admin:** `admin@novuspos.pe` / `Admin#2026` / PIN `9999`
   - **Cajero:** `cajero.central@novuspos.pe` / `SecurityKey#2026` / PIN `1234`

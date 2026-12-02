@@ -36,7 +36,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   const handleCloseAccount = async (): Promise<void> => {
     if (isClosingAccount) return
     const confirmed = window.confirm(
-      '¿Cerrar la cuenta afiliada? Se creará un respaldo con los últimos cambios y la aplicación reiniciará para vincular otra cuenta.'
+      '¿Cerrar la cuenta afiliada? NovusPOS subirá un respaldo actualizado y después eliminará de este equipo la base de datos y los respaldos locales de esta cuenta para permitir afiliar otra.'
     )
     if (!confirmed) return
 
@@ -91,7 +91,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   Iniciar Sesión en NovusPOS
                 </h1>
                 <p className="text-xs text-[#5C5C5C] max-w-sm mt-1">
-                  Ingrese sus credenciales de dominio o cuenta de operador para acceder al sistema.
+                  Ingrese las credenciales de un operador de la cuenta afiliada o acceda con su PIN.
                 </p>
                 {/* Connectivity Pill */}
                 {/* <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F5E9] text-[#107C41] font-mono text-[11px] font-semibold border border-[#C8E6C9]">

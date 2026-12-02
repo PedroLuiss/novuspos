@@ -134,9 +134,10 @@ export function registerIpcHandlers(): void {
   const cashRepository = new SqliteCashRepository(db)
   const reportsRepository = new SqliteReportsRepository(db)
   const transactionRunner = new SqliteTransactionRunner(db)
+  const deviceAccounts = new JsonDeviceAccountRepository()
   const authAdapter = new LaravelAuthAdapter()
   const passwordHasher = new ScryptPasswordHasher()
-  const authService = new AuthService(userRepository, passwordHasher, authAdapter)
+  const authService = new AuthService(userRepository, passwordHasher, authAdapter, deviceAccounts)
   const exchangeRateRepository = new SqliteExchangeRateRepository(db)
   const exchangeRateService = new ExchangeRateService(
     exchangeRateRepository,
@@ -259,7 +260,6 @@ export function registerIpcHandlers(): void {
 
   // Las copias se asocian a la cuenta afiliada, no a la sesión local por PIN:
   // el token Bearer vive en novuspos-device.json y se inyecta al reconstruir IPC.
-  const deviceAccounts = new JsonDeviceAccountRepository()
   const deviceConfig = deviceAccounts.load()
   const activeAccount = deviceConfig.accounts.find(
     (account) => account.id === deviceConfig.activeAccountId

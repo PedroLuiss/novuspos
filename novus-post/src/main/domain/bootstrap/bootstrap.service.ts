@@ -106,7 +106,10 @@ export class BootstrapService {
 
     const config = this.accounts.load()
     const existing = config.accounts.find((item) => item.id === identity.data.id)
-    const hasLocalDatabase = Boolean(existing && this.database.exists(existing.dbPath))
+    const isActiveAccount = config.activeAccountId === identity.data.id
+    const hasLocalDatabase = Boolean(
+      isActiveAccount && existing && this.database.exists(existing.dbPath)
+    )
 
     return {
       success: true,
@@ -148,7 +151,18 @@ export class BootstrapService {
     const licenseError = this.validateLicense(pending.overview, input.activationKey)
     if (licenseError) return { success: false, error: licenseError }
 
+    const config = this.accounts.load()
+    const existing = config.accounts.find((item) => item.id === pending.identity.id)
+    const isActiveAccount = config.activeAccountId === pending.identity.id
+    const dbPath = this.database.getPath(pending.identity.id)
+    const hasLocalDatabase = Boolean(isActiveAccount && existing && this.database.exists(dbPath))
+
     try {
+      if (!hasLocalDatabase) {
+        this.environment.removeAccountDatabase(dbPath)
+        await this.restoreCloudBackup(pending.identity, dbPath)
+      }
+
       const setup = this.database.setup(
         pending.identity.id,
         {
@@ -158,12 +172,6 @@ export class BootstrapService {
         },
         input.company
       )
-
-      // Un equipo nuevo arranca vacío salvo que la cuenta ya tenga un respaldo
-      // en la nube; en ese caso se restaura antes de mostrar el login local.
-      if (setup.created) {
-        await this.restoreCloudBackup(pending.identity, input.password, input.company, setup.dbPath)
-      }
       this.database.syncAdminCredentials(
         setup.dbPath,
         {
@@ -174,7 +182,6 @@ export class BootstrapService {
         input.company
       )
 
-      const config = this.accounts.load()
       const now = new Date().toISOString()
       const account: DeviceAccount = {
         id: pending.identity.id,
@@ -201,6 +208,16 @@ export class BootstrapService {
       this.environment.switchAccountDatabase(setup.dbPath, false)
       return { success: true }
     } catch (error) {
+      if (!hasLocalDatabase) {
+        try {
+          this.environment.removeAccountDatabase(dbPath)
+        } catch (cleanupError) {
+          console.error(
+            '[bootstrap] No se pudo limpiar la base parcial de la cuenta:',
+            cleanupError
+          )
+        }
+      }
       return { success: false, error: this.message(error) }
     }
   }
@@ -237,31 +254,64 @@ export class BootstrapService {
 
     try {
       const backup = await this.environment.createAccountBackup(account)
-      await this.cloud.uploadBackup(account.token, backup, backup.filePath).catch((error) => {
-        console.warn('[bootstrap] No se pudo subir el respaldo al cerrar la cuenta:', error)
-      })
+      await this.cloud.uploadBackup(account.token, backup, backup.filePath)
     } catch (error) {
-      return { success: false, error: `No se pudo generar el respaldo: ${this.message(error)}` }
+      this.presence.setEnabled(true)
+      return {
+        success: false,
+        error: `No se pudo asegurar el respaldo en la nube; la afiliación y la base local se conservaron. ${this.message(error)}`
+      }
     }
 
     await this.presence.disconnect(account)
-    this.accounts.save({ ...config, activeAccountId: null })
-    this.environment.switchAccountDatabase(null)
+    try {
+      this.accounts.save({
+        activeAccountId: null,
+        accounts: config.accounts.filter((item) => item.id !== account.id)
+      })
+    } catch (error) {
+      this.presence.setEnabled(true)
+      return {
+        success: false,
+        error: `No se pudo cerrar la afiliación; la base local se conservó. ${this.message(error)}`
+      }
+    }
+
+    try {
+      this.environment.removeAccountDatabase(account.dbPath)
+    } catch (error) {
+      let recoveryMessage = ''
+      try {
+        this.accounts.save(config)
+      } catch (restoreError) {
+        console.error('[bootstrap] No se pudo restaurar la afiliación local:', restoreError)
+        recoveryMessage = ' No se pudo restaurar el vínculo local; vuelva a afiliar la cuenta.'
+      }
+      if (!recoveryMessage) {
+        try {
+          this.environment.switchAccountDatabase(account.dbPath, false)
+        } catch (rebuildError) {
+          console.error('[bootstrap] No se pudo reabrir la base afiliada:', rebuildError)
+          recoveryMessage = ' No se pudo reabrir la base; reinicie la aplicación.'
+        }
+      }
+      this.presence.setEnabled(true)
+      return {
+        success: false,
+        error: `No se pudo eliminar la base local; se intentó conservar la afiliación. ${this.message(error)}${recoveryMessage}`
+      }
+    }
     return { success: true }
   }
 
   /**
-   * Restaura el respaldo de la cuenta desde la API cuando la SQLite local es nueva.
-   * Cualquier fallo (sin internet, 404, copia incompatible) deja la base vacía lista para usar.
+   * Restaura el respaldo de la cuenta cuando no hay una base local afiliada.
+   * Solo la ausencia confirmada de respaldos inicia una base limpia; fallos de descarga/restauración bloquean el alta.
    */
-  private async restoreCloudBackup(
-    identity: CloudIdentity,
-    password: string,
-    company: BootstrapCompanyInput,
-    dbPath: string
-  ): Promise<boolean> {
+  private async restoreCloudBackup(identity: CloudIdentity, dbPath: string): Promise<void> {
     const latest = await this.cloud.getLatestBackup(identity.token)
-    if (!latest.ok || !latest.data) return false
+    if (!latest.ok) throw new Error(latest.error)
+    if (!latest.data) return
 
     const destination = this.environment.getCloudBackupPath(dbPath)
     const downloaded = await this.cloud.downloadBackup(
@@ -270,20 +320,10 @@ export class BootstrapService {
       latest.data.sha256
     )
     if (!downloaded.ok) {
-      console.warn('[bootstrap] No se pudo descargar el respaldo de la cuenta:', downloaded.error)
-      return false
+      throw new Error(downloaded.error)
     }
 
-    try {
-      await this.environment.restoreAccountBackup(dbPath, downloaded.data.filePath)
-      const localIdentity = { email: identity.email, name: identity.name, password }
-      // Migraciones y datos de empresa de la configuración actual sobre la copia restaurada.
-      this.database.setup(identity.id, localIdentity, company)
-      return true
-    } catch (error) {
-      console.warn('[bootstrap] El respaldo remoto no se pudo restaurar:', error)
-      return false
-    }
+    await this.environment.restoreAccountBackup(dbPath, downloaded.data.filePath)
   }
 
   /** Publica una copia local en la API con el token de la cuenta afiliada. */

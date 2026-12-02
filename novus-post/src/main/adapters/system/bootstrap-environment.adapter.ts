@@ -1,10 +1,10 @@
-import { BrowserWindow } from 'electron'
+import { app, BrowserWindow } from 'electron'
 import Database from 'better-sqlite3'
-import { mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdirSync, rmSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { LATEST_MIGRATION_VERSION } from '../persistence/sqlite/migrations'
 import { SqliteDatabaseMaintenanceRepository } from '../persistence/sqlite/database-maintenance.sqlite'
-import { closeDatabase, getDatabase } from '../persistence/sqlite/database'
+import { closeDatabase, getDatabase, getDatabaseFilePath } from '../persistence/sqlite/database'
 import type { DeviceAccount } from '../../ports/device-account.repository'
 import type {
   BootstrapEnvironmentPort,
@@ -66,6 +66,29 @@ export class BootstrapEnvironmentAdapter implements BootstrapEnvironmentPort {
       closeDatabase
     )
     await repository.restoreBackupInto(sourcePath, dbPath, false)
+  }
+
+  removeAccountDatabase(dbPath: string): void {
+    const resolvedPath = resolve(dbPath)
+    const accountDirectory = dirname(resolvedPath)
+    const accountsDirectory = resolve(join(app.getPath('userData'), 'accounts'))
+    if (
+      basename(resolvedPath) !== 'novuspos.sqlite' ||
+      dirname(accountDirectory) !== accountsDirectory
+    ) {
+      throw new Error('La ruta de la base de datos de la cuenta no es válida.')
+    }
+
+    const isActiveDatabase = resolve(getDatabaseFilePath()) === resolvedPath
+    if (isActiveDatabase) closeDatabase()
+    try {
+      rmSync(accountDirectory, { recursive: true, force: true })
+    } catch (error) {
+      if (isActiveDatabase) this.rebuildHandlers()
+      throw error
+    }
+
+    if (isActiveDatabase) this.switchAccountDatabase(null)
   }
 
   switchAccountDatabase(dbPath: string | null, reloadWindow = true): void {

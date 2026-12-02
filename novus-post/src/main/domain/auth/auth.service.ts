@@ -11,6 +11,7 @@ import { ROLE_DEFAULT_PERMISSIONS, sanitizePermissionKeys } from '@shared/contra
 import type { UserRepository, UserWithSecret } from '../../ports/user.repository'
 import type { PasswordHasher } from '../../ports/password-hasher.port'
 import type { RemoteAuthPort } from '../../ports/remote-auth.port'
+import type { DeviceAccountRepository } from '../../ports/device-account.repository'
 
 /**
  * Convierte el registro persistido (que incluye el secreto) en un usuario de sesión
@@ -28,23 +29,16 @@ export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly passwordHasher: PasswordHasher,
-    private readonly remoteAuth?: RemoteAuthPort
+    private readonly remoteAuth: RemoteAuthPort | undefined,
+    private readonly deviceAccounts: DeviceAccountRepository
   ) {}
 
-  /**
-   * Inicio de sesión híbrido inteligente:
-   * 1. Verifica primero si el usuario ya existe en SQLite local. Si existe, valida directamente contra SQLite
-   *    (sin consumir la API de Laravel) garantizando velocidad y operación Offline-First.
-   * 2. Si NO existe localmente (primera instalación o nuevo equipo), consume la API de Laravel.
-   *    Si la API responde con éxito, crea automáticamente el usuario ADMIN en SQLite de una vez,
-   *    asegurando que en sesiones posteriores ya no sea necesario consumir el endpoint de Laravel.
-   */
+  /** El login diario solo autentica operadores de la base local de la cuenta afiliada. */
   async login(input: LoginInput): Promise<AuthResponse> {
     if (!input.emailOrUsername || !input.password) {
       return { success: false, error: 'Debe ingresar su usuario/correo y contraseña.' }
     }
 
-    // Paso 1: Verificar si el usuario ya existe en SQLite local
     const localUserWithSecret = this.userRepository.findByEmailOrUsername(input.emailOrUsername)
 
     if (localUserWithSecret) {
@@ -79,88 +73,18 @@ export class AuthService {
       }
     }
 
-    // Paso 2: Si NO existe localmente (primer inicio de sesión tras instalar la app), consumir API de Laravel
-    if (this.remoteAuth) {
-      try {
-        const remoteRes = await this.remoteAuth.login(input)
-        if (remoteRes.success && remoteRes.user) {
-          // Acceso exitoso en Laravel: Crear el usuario ADMIN en SQLite de una vez.
-          // Se persiste la misma contraseña usada en el login remoto para que los
-          // siguientes inicios de sesión se resuelvan 100% offline contra SQLite.
-          const email = (remoteRes.user.email || input.emailOrUsername).trim().toLowerCase()
-          const username = (remoteRes.user.username || email.split('@')[0] || 'admin')
-            .trim()
-            .toLowerCase()
-
-          try {
-            const adminUser = this.userRepository.create({
-              username,
-              email,
-              name: remoteRes.user.name || 'Administrador',
-              password: this.passwordHasher.hash(input.password),
-              pin: remoteRes.user.pin || '9999',
-              role: 'ADMIN',
-              permissions: [...ROLE_DEFAULT_PERMISSIONS.ADMIN],
-              branch: input.branch ?? 'Sucursal Central',
-              station: input.station ?? 'CAJA-01'
-            })
-
-            this.currentUser = adminUser
-            return {
-              success: true,
-              user: adminUser
-            }
-          } catch (createError: unknown) {
-            // Si el registro ya existe (por usuario o correo) se reutiliza para no bloquear el acceso.
-            const existing =
-              this.userRepository.findByEmail(email) ?? this.userRepository.findByUsername(username)
-
-            if (existing && existing.active) {
-              const user = toSessionUser(existing)
-              this.currentUser = {
-                ...user,
-                branch: input.branch ?? user.branch,
-                station: user.station ?? input.station
-              }
-              return { success: true, user: this.currentUser }
-            }
-
-            const detail = createError instanceof Error ? ` ${createError.message}` : ''
-            return {
-              success: false,
-              error: `No se pudo registrar el administrador local en SQLite.${detail}`
-            }
-          }
-        }
-
-        if (remoteRes.error) {
-          return remoteRes
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error de red'
-        return {
-          success: false,
-          error: `No se pudo conectar con el servidor principal: ${msg}`
-        }
-      }
-    }
-
     return {
       success: false,
-      error: 'Usuario no registrado. Inicia sesión con la cuenta con la que descargaste el sistema.'
+      error: 'Este usuario no está registrado en la cuenta afiliada de este equipo.'
     }
   }
 
-  /**
-   * Login rápido con PIN de 4 dígitos.
-   * Offline-First: SQLite local primero; la API de Laravel solo se consulta si el PIN no existe localmente.
-   */
+  /** El PIN también se valida exclusivamente contra los operadores locales de la cuenta afiliada. */
   async loginWithPin(input: PinLoginInput): Promise<AuthResponse> {
-    if (!input.pin || input.pin.length < 4) {
+    if (!/^\d{4}$/.test(input.pin)) {
       return { success: false, error: 'Ingrese un PIN válido de 4 dígitos.' }
     }
 
-    // Intento 1: SQLite Local (respuesta inmediata, sin red)
     const localUser = this.userRepository.findByPin(input.pin)
     if (localUser) {
       const sessionUser: User = {
@@ -171,27 +95,7 @@ export class AuthService {
       return { success: true, user: sessionUser }
     }
 
-    // Intento 2: API de Laravel (cajeros creados solo en la nube)
-    if (this.remoteAuth) {
-      try {
-        const remoteRes = await this.remoteAuth.loginWithPin(input)
-        if (remoteRes.success && remoteRes.user) {
-          this.currentUser = remoteRes.user
-          return remoteRes
-        }
-        if (
-          remoteRes.error &&
-          !remoteRes.error.includes('No se pudo conectar') &&
-          !remoteRes.error.includes('Tiempo de espera')
-        ) {
-          return remoteRes
-        }
-      } catch {
-        // Sin red: se mantiene el fallback local
-      }
-    }
-
-    return { success: false, error: 'PIN de cajero no reconocido.' }
+    return { success: false, error: 'PIN no reconocido en la cuenta afiliada de este equipo.' }
   }
 
   /** Sesión en memoria actual (acceso sincrónico para guardias de permisos en IPC). */
@@ -224,17 +128,7 @@ export class AuthService {
   }
 
   async getCurrentUser(): Promise<User | null> {
-    if (this.currentUser) return this.currentUser
-
-    if (this.remoteAuth) {
-      const remoteUser = await this.remoteAuth.getCurrentUser().catch(() => null)
-      if (remoteUser) {
-        this.currentUser = remoteUser
-        return remoteUser
-      }
-    }
-
-    return null
+    return this.currentUser
   }
 
   async sendOtp(email: string): Promise<{ success: boolean; error?: string }> {
@@ -288,6 +182,26 @@ export class AuthService {
       }
     }
 
+    const config = this.deviceAccounts.load()
+    const affiliatedAccount = config.accounts.find(
+      (account) => account.id === config.activeAccountId
+    )
+    if (!affiliatedAccount || cleanEmail !== affiliatedAccount.email.trim().toLowerCase()) {
+      return {
+        success: false,
+        error:
+          'La recuperación por correo solo está disponible para la cuenta afiliada a este equipo.'
+      }
+    }
+
+    const localUser = this.userRepository.findByEmailOrUsername(cleanEmail)
+    if (!localUser || !localUser.active) {
+      return {
+        success: false,
+        error: 'La cuenta no pertenece a los usuarios locales de la afiliación activa.'
+      }
+    }
+
     let remoteResponse: AuthResponse
     try {
       remoteResponse = await this.remoteAuth.resetPassword({
@@ -300,27 +214,38 @@ export class AuthService {
     }
 
     if (remoteResponse.success && remoteResponse.user) {
-      const localUser = this.userRepository.findByEmailOrUsername(cleanEmail)
-      if (localUser) {
-        try {
-          this.userRepository.updatePassword(
-            localUser.id,
-            this.passwordHasher.hash(input.newPassword)
-          )
-        } catch {
-          return {
-            success: false,
-            error: 'La contraseña remota se actualizó, pero no se pudo sincronizar en este equipo.'
-          }
-        }
-        const updatedLocalUser = this.userRepository.findByEmailOrUsername(cleanEmail)
-        if (updatedLocalUser) {
-          this.currentUser = toSessionUser(updatedLocalUser)
-          return { success: true, user: this.currentUser }
+      if (remoteResponse.user.email.trim().toLowerCase() !== cleanEmail) {
+        await this.remoteAuth.logout().catch(() => {})
+        return {
+          success: false,
+          error: 'La cuenta autenticada no coincide con el usuario local de esta afiliación.'
         }
       }
-      this.currentUser = remoteResponse.user
-      return remoteResponse
+
+      try {
+        this.userRepository.updatePassword(
+          localUser.id,
+          this.passwordHasher.hash(input.newPassword)
+        )
+      } catch {
+        await this.remoteAuth.logout().catch(() => {})
+        return {
+          success: false,
+          error: 'La contraseña remota se actualizó, pero no se pudo sincronizar en este equipo.'
+        }
+      }
+      const updatedLocalUser = this.userRepository.findByEmailOrUsername(cleanEmail)
+      if (!updatedLocalUser) {
+        await this.remoteAuth.logout().catch(() => {})
+        return {
+          success: false,
+          error:
+            'La contraseña se actualizó, pero no se encontró el usuario local para iniciar sesión.'
+        }
+      }
+      await this.remoteAuth.logout().catch(() => {})
+      this.currentUser = toSessionUser(updatedLocalUser)
+      return { success: true, user: this.currentUser }
     }
 
     return remoteResponse.success

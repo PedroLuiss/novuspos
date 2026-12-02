@@ -23,6 +23,10 @@ export function getAccountDatabasePath(accountId: string): string {
 
 /** Adaptador SQLite que crea o reutiliza la base exclusiva de una cuenta. */
 export class SqliteAccountDatabaseAdapter implements AccountDatabasePort {
+  getPath(accountId: string): string {
+    return getAccountDatabasePath(accountId)
+  }
+
   setup(
     accountId: string,
     identity: { email: string; name: string; password: string },

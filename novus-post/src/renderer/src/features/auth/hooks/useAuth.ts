@@ -108,7 +108,7 @@ export function useAuth(onLoginSuccess?: (user: User) => void): UseAuthReturn {
     setIsLoading(true)
     setErrorMessage(null)
     try {
-      showToast('Autenticando credenciales corporativas en Active Directory...', 'info')
+      showToast('Validando las credenciales de esta cuenta afiliada...', 'info')
       const res = await loginApi(credentials)
       if (res.success && res.user) {
         resetSessionAutoRestoreBlock()

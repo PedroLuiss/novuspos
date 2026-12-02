@@ -16,6 +16,8 @@ export interface BootstrapEnvironmentPort {
   getCloudBackupPath(dbPath: string): string
   /** Restaura un respaldo validado dentro de la SQLite de la cuenta. */
   restoreAccountBackup(dbPath: string, sourcePath: string): Promise<void>
+  /** Elimina de forma segura la base y respaldos locales de una cuenta. */
+  removeAccountDatabase(dbPath: string): void
   /**
    * Cierra la conexión actual, apunta el proceso al SQLite indicado (o a la base
    * por defecto si es `null`) y reconstruye los handlers IPC. La recarga se puede
