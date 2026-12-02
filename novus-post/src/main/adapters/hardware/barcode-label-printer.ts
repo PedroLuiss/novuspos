@@ -1,7 +1,11 @@
 import { BrowserWindow, dialog } from 'electron'
+import type { WebContents } from 'electron'
 import bwipjs from 'bwip-js/node'
-import type { BarcodeFormat } from '@shared/contracts'
-import { getProductBarcodeValidationError } from '@shared/lib/product-barcode'
+import type { BarcodeFormat, BarcodePrinterOption } from '@shared/contracts'
+import {
+  getBarcodeLabelTypography,
+  getProductBarcodeValidationError
+} from '@shared/lib/product-barcode'
 
 export interface BarcodeLabelContent {
   productCode: string
@@ -9,10 +13,12 @@ export interface BarcodeLabelContent {
   salePrice: number
   barcode: string
   format: BarcodeFormat
+  printerName?: string
   copies: number
   widthMm: number
   heightMm: number
   marginMm: number
+  includeProductName: boolean
   includePrice: boolean
 }
 
@@ -20,9 +26,17 @@ const BWIP_FORMAT: Record<BarcodeFormat, string> = {
   'EAN-13': 'ean13',
   'EAN-8': 'ean8',
   'UPC-A': 'upca',
+  'UPC-E': 'upce',
   Code128: 'code128',
   Code39: 'code39',
+  Code93: 'code93',
+  Codabar: 'rationalizedCodabar',
+  ITF: 'interleaved2of5',
   'ITF-14': 'itf14',
+  MSI: 'msi',
+  'QR Code': 'qrcode',
+  'Data Matrix': 'datamatrix',
+  PDF417: 'pdf417',
   OTRO: 'code128'
 }
 
@@ -59,9 +73,7 @@ function createBarcodeSvg(barcode: string, format: BarcodeFormat): string {
     text: value,
     scale: 2,
     height: 12,
-    includetext: true,
-    textxalign: 'center',
-    textsize: 10,
+    includetext: false,
     padding: 0,
     backgroundcolor: 'FFFFFF'
   })
@@ -79,19 +91,30 @@ function escapeHtml(value: string): string {
 function createLabelHtml(content: BarcodeLabelContent): string {
   validateLabelContent(content)
   const barcode = content.barcode.trim()
-  const barcodeData = Buffer.from(createBarcodeSvg(barcode, content.format)).toString(
-    'base64'
-  )
+  const barcodeData = Buffer.from(createBarcodeSvg(barcode, content.format)).toString('base64')
   const productName = escapeHtml(content.productName)
   const productCode = escapeHtml(barcode)
+  const typography = getBarcodeLabelTypography(
+    content.productName,
+    content.widthMm,
+    content.heightMm,
+    content.marginMm
+  )
+  const maxBarcodeHeightMm = Math.max(1, (content.heightMm - content.marginMm * 2) * 0.62)
+  const productNameElement = content.includeProductName
+    ? `<div class="name" style="font-size:${typography.productNamePt}pt">
+        <span class="name-text">${productName}</span>
+      </div>`
+    : ''
   const price = content.salePrice.toFixed(2)
   const labels = Array.from({ length: content.copies }, (_, index) => {
     const priceElement = content.includePrice
-      ? `<div class="price">$${price}</div>`
+      ? `<div class="price" style="font-size:${typography.pricePt}pt">$${price}</div>`
       : ''
     return `<article class="label${index === content.copies - 1 ? ' last' : ''}">
-      <div class="name">${productName}</div>
-      <img class="barcode" src="data:image/svg+xml;base64,${barcodeData}" alt="Código ${productCode}">
+      ${productNameElement}
+      <img class="barcode" style="max-height:${maxBarcodeHeightMm}mm" src="data:image/svg+xml;base64,${barcodeData}" alt="Código ${productCode}">
+      <div class="barcode-text" style="font-size:${typography.barcodeValuePt}pt">${productCode}</div>
       ${priceElement}
     </article>`
   }).join('')
@@ -105,15 +128,19 @@ function createLabelHtml(content: BarcodeLabelContent): string {
       .label {
         width: ${content.widthMm}mm; height: ${content.heightMm}mm;
         padding: ${content.marginMm}mm; display: flex; flex-direction: column;
-        align-items: center; justify-content: space-between; overflow: hidden;
+        align-items: center; justify-content: center; gap: ${0.4 * typography.scale}mm; overflow: hidden;
         page-break-after: always; break-after: page;
       }
       .label.last { page-break-after: auto; break-after: auto; }
-      .name { width: 100%; max-height: 25%; overflow: hidden; text-align: center;
-        font-size: 9pt; font-weight: 700; line-height: 1.15; }
-      .barcode { display: block; width: 100%; height: auto; max-height: 62%;
+      .name { flex: 0 0 auto; width: 100%; max-height: 20%; overflow: hidden;
+        text-align: center; font-weight: 700; line-height: 1; }
+      .name-text { display: block; width: 100%; overflow-wrap: anywhere; }
+      .barcode { flex: 0 0 auto; display: block; width: 100%; height: auto; max-height: 62%;
         object-fit: contain; }
-      .price { font-size: 10pt; font-weight: 700; line-height: 1; }
+      .barcode-text { flex: 0 0 auto; max-width: 100%; max-height: 2em; overflow: hidden;
+        align-self: center; font-family: monospace; line-height: 1;
+        overflow-wrap: anywhere; text-align: center; }
+      .price { flex: 0 0 auto; font-weight: 700; line-height: 1; }
     </style></head><body>${labels}</body></html>`
 }
 
@@ -141,6 +168,15 @@ function createPrintWindow(show: boolean): BrowserWindow {
 }
 
 export class BarcodeLabelPrinter {
+  async listPrinters(webContents: WebContents): Promise<BarcodePrinterOption[]> {
+    const printers = await webContents.getPrintersAsync()
+    return printers.map(({ name, displayName, description }) => ({
+      name,
+      displayName,
+      description
+    }))
+  }
+
   preview(barcode: string, format: BarcodeFormat): string {
     return createBarcodeSvg(barcode.trim(), format)
   }
@@ -153,7 +189,12 @@ export class BarcodeLabelPrinter {
       )
       await new Promise<void>((resolve, reject) => {
         printWindow.webContents.print(
-          { silent: false, printBackground: true, pageSize: pageSize(content) },
+          {
+            silent: Boolean(content.printerName),
+            printBackground: true,
+            pageSize: pageSize(content),
+            ...(content.printerName ? { deviceName: content.printerName } : {})
+          },
           (success, failureReason) => {
             if (success) resolve()
             else reject(new Error(failureReason || 'La impresión fue cancelada o falló.'))

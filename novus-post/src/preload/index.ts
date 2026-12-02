@@ -43,6 +43,7 @@ import type {
   ProductBarcodeFilter,
   ProductBarcodePreviewInput,
   ProductBarcodeLabelInput,
+  BarcodePrinterOption,
   ProductPriceTier,
   ProductPriceTierInput,
   ProductPriceTierFilter,
@@ -122,6 +123,10 @@ const api: NovusApi = {
     toggleStatus: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.productBarcodes.toggleStatus, id),
     previewLabel: (input: ProductBarcodePreviewInput) =>
       ipcRenderer.invoke(IPC_CHANNELS.productBarcodes.previewLabel, input),
+    listPrinters: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.productBarcodes.listPrinters) as Promise<
+        BarcodePrinterOption[]
+      >,
     printLabels: (input: ProductBarcodeLabelInput) =>
       ipcRenderer.invoke(IPC_CHANNELS.productBarcodes.printLabels, input),
     downloadLabelsPdf: (input: ProductBarcodeLabelInput) =>

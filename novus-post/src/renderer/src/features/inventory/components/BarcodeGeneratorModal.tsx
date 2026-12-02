@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import type { Product, ProductBarcode, ProductBarcodeLabelInput } from '@shared/contracts'
+import type {
+  BarcodeFormat,
+  Product,
+  ProductBarcode,
+  ProductBarcodeLabelInput
+} from '@shared/contracts'
 import { getProductBarcodeValidationError } from '@shared/lib/product-barcode'
-import { Barcode, X } from '../../../shared/icons/Icons'
 import ProductSearchSelect from './ProductSearchSelect'
+import BarcodeLabelHeader from './BarcodeLabelHeader'
 import BarcodeLabelControls from './BarcodeLabelControls'
 import BarcodeLabelActions from './BarcodeLabelActions'
 import BarcodeLabelPreview from './BarcodeLabelPreview'
@@ -29,7 +34,10 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
   const [heightMm, setHeightMm] = useState<number>(30)
   const [marginMm, setMarginMm] = useState<number>(3)
   const [copies, setCopies] = useState<number>(10)
+  const [includeProductName, setIncludeProductName] = useState<boolean>(true)
   const [includePrice, setIncludePrice] = useState<boolean>(true)
+  const [barcodeFormatOverride, setBarcodeFormatOverride] = useState<BarcodeFormat | null>(null)
+  const [printerName, setPrinterName] = useState('')
   const [barcodeLoad, setBarcodeLoad] = useState<{
     productId: string
     barcodes: ProductBarcode[]
@@ -55,11 +63,9 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
   const isLoadingBarcodes = Boolean(
     isOpen && selectedProductId && barcodeLoad?.productId !== selectedProductId
   )
-  const barcodeLoadError =
-    barcodeLoad?.productId === selectedProductId ? barcodeLoad.error : null
+  const barcodeLoadError = barcodeLoad?.productId === selectedProductId ? barcodeLoad.error : null
   const activeBarcodes = productBarcodes.filter(
-    (barcode) =>
-      barcode.productId === selectedProduct?.id && barcode.active && !barcode.deleted
+    (barcode) => barcode.productId === selectedProduct?.id && barcode.active && !barcode.deleted
   )
   const selectedBarcode =
     activeBarcodes.find((barcode) => barcode.id === selectedBarcodeIdValue) ??
@@ -67,8 +73,12 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
     activeBarcodes[0]
   const barcodeValue = selectedBarcode?.barcode ?? selectedProduct?.code ?? ''
   const barcodeFormat = selectedBarcode?.format ?? 'Code128'
-  const barcodeValidationError = getProductBarcodeValidationError(barcodeValue, barcodeFormat)
-  const barcodePreviewKey = `${barcodeFormat}:${barcodeValue}`
+  const effectiveBarcodeFormat = barcodeFormatOverride ?? barcodeFormat
+  const barcodeValidationError = getProductBarcodeValidationError(
+    barcodeValue,
+    effectiveBarcodeFormat
+  )
+  const barcodePreviewKey = `${effectiveBarcodeFormat}:${barcodeValue}`
   const barcodeSvg =
     barcodeValidationError || barcodePreview.key !== barcodePreviewKey ? '' : barcodePreview.svg
   const barcodePreviewError =
@@ -90,9 +100,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
             productId: selectedProductId,
             barcodes: [],
             error:
-              err instanceof Error
-                ? err.message
-                : 'No se pudieron cargar los códigos de barras.'
+              err instanceof Error ? err.message : 'No se pudieron cargar los códigos de barras.'
           })
         }
       })
@@ -107,7 +115,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
 
     let active = true
     void window.api.productBarcodes
-      .previewLabel({ barcode: barcodeValue, format: barcodeFormat })
+      .previewLabel({ barcode: barcodeValue, format: effectiveBarcodeFormat })
       .then((svg) => {
         if (active) setBarcodePreview({ key: barcodePreviewKey, svg, error: null })
       })
@@ -117,9 +125,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
             key: barcodePreviewKey,
             svg: '',
             error:
-              err instanceof Error
-                ? err.message
-                : 'No se pudo generar la vista previa del código.'
+              err instanceof Error ? err.message : 'No se pudo generar la vista previa del código.'
           })
         }
       })
@@ -127,7 +133,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
       active = false
     }
   }, [
-    barcodeFormat,
+    effectiveBarcodeFormat,
     barcodePreviewKey,
     barcodeValidationError,
     barcodeValue,
@@ -140,10 +146,13 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
   const labelInput = (): ProductBarcodeLabelInput => ({
     productId: selectedProduct?.id ?? '',
     barcodeId: selectedBarcode?.id,
+    format: effectiveBarcodeFormat,
+    printerName: printerName || undefined,
     copies,
     widthMm,
     heightMm,
     marginMm,
+    includeProductName,
     includePrice
   })
 
@@ -154,7 +163,11 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
     setIsPrinting(true)
     try {
       await window.api.productBarcodes.printLabels(labelInput())
-      setActionMessage('La etiqueta se envió al diálogo de impresión de Windows.')
+      setActionMessage(
+        printerName
+          ? `Las etiquetas se enviaron a la impresora ${printerName}.`
+          : 'La etiqueta se envió al diálogo de impresión de Windows.'
+      )
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'No se pudieron imprimir las etiquetas.')
     } finally {
@@ -180,32 +193,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-2 sm:p-4 bg-black/40 backdrop-blur-sm animate-backdrop">
       <div className="w-full max-w-2xl max-h-[calc(100vh-1rem)] sm:max-h-[calc(100vh-2rem)] bg-white rounded-[8px] shadow-[0_16px_32px_rgba(0,0,0,0.14)] border border-[#D1D1D1] overflow-hidden animate-modal flex flex-col">
-        {/* Header */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-[#F9F9F9] border-b border-[#E5E5E5] select-none">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="shrink-0 w-8 h-8 rounded-[4px] bg-[#0067C0]/10 text-[#0067C0] flex items-center justify-center">
-              <Barcode size={18} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-[#1B1B1B] tracking-tight">
-                Generador de Etiquetas y Códigos de Barras
-              </h2>
-              <p className="text-[11px] text-[#717783]">
-                Configuración de dimensiones térmicas para impresoras de etiquetas (Zebra /
-                Xprinter)
-              </p>
-            </div>
-          </div>
-          <div className="shrink-0 flex items-center gap-2">
-            <span className="kbd-badge">ESC</span>
-            <button
-              onClick={onClose}
-              className="text-[#717783] hover:text-[#C42B1C] hover:bg-[#F3F3F3] p-1 rounded transition-colors cursor-pointer"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
+        <BarcodeLabelHeader onClose={onClose} />
 
         {/* Content: 2 Columns (Config Left, Preview Right) */}
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -221,6 +209,7 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
                 onChange={(id, product) => {
                   setSelectedProductId(id)
                   setSelectedProductOption(product ?? null)
+                  setBarcodeFormatOverride(null)
                 }}
                 label="Seleccionar producto"
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-sm focus:border-[#0078D4]"
@@ -231,19 +220,29 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
               productCode={selectedProduct?.code}
               barcodes={activeBarcodes}
               selectedBarcodeId={selectedBarcode?.id}
-              barcodeFormat={barcodeFormat}
+              barcodeFormat={effectiveBarcodeFormat}
+              printerName={printerName}
               widthMm={widthMm}
               heightMm={heightMm}
               marginMm={marginMm}
               copies={copies}
+              includeProductName={includeProductName}
               includePrice={includePrice}
               isLoading={isLoadingBarcodes}
               loadError={barcodeLoadError}
-              onBarcodeChange={setSelectedBarcodeId}
+              onBarcodeChange={(id) => {
+                setSelectedBarcodeId(id)
+                setBarcodeFormatOverride(null)
+              }}
+              onBarcodeFormatChange={(format) =>
+                setBarcodeFormatOverride(format === barcodeFormat ? null : format)
+              }
+              onPrinterChange={setPrinterName}
               onWidthChange={setWidthMm}
               onHeightChange={setHeightMm}
               onMarginChange={setMarginMm}
               onCopiesChange={setCopies}
+              onIncludeProductNameChange={setIncludeProductName}
               onIncludePriceChange={setIncludePrice}
             />
           </div>
@@ -253,9 +252,11 @@ export const BarcodeGeneratorModal: React.FC<BarcodeGeneratorModalProps> = ({
             salePrice={selectedProduct?.salePrice}
             barcodeValue={barcodeValue}
             barcodeSvg={barcodeSvg}
-            barcodeFormat={barcodeFormat}
+            barcodeFormat={effectiveBarcodeFormat}
             widthMm={widthMm}
             heightMm={heightMm}
+            marginMm={marginMm}
+            includeProductName={includeProductName}
             includePrice={includePrice}
             isLoading={isLoadingBarcodes}
             error={barcodePreviewError}

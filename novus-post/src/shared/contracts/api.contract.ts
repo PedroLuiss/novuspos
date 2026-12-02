@@ -15,7 +15,8 @@ import type {
   ProductBarcodeInput,
   ProductBarcodeFilter,
   ProductBarcodePreviewInput,
-  ProductBarcodeLabelInput
+  ProductBarcodeLabelInput,
+  BarcodePrinterOption
 } from './product-barcode.contract'
 import type {
   ProductPriceTier,
@@ -97,6 +98,7 @@ export const IPC_CHANNELS = {
     softDelete: 'productBarcodes:softDelete',
     toggleStatus: 'productBarcodes:toggleStatus',
     previewLabel: 'productBarcodes:previewLabel',
+    listPrinters: 'productBarcodes:listPrinters',
     printLabels: 'productBarcodes:printLabels',
     downloadLabelsPdf: 'productBarcodes:downloadLabelsPdf'
   },
@@ -260,6 +262,7 @@ export interface ProductBarcodesApi {
   softDelete(id: string): Promise<void>
   toggleStatus(id: string): Promise<ProductBarcode>
   previewLabel(input: ProductBarcodePreviewInput): Promise<string>
+  listPrinters(): Promise<BarcodePrinterOption[]>
   printLabels(input: ProductBarcodeLabelInput): Promise<void>
   downloadLabelsPdf(input: ProductBarcodeLabelInput): Promise<boolean>
 }

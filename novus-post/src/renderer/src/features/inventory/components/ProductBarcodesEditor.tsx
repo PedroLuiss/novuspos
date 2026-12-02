@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import type { BarcodeFormat, ProductBarcode, ProductBarcodeInput } from '@shared/contracts'
-import { detectBarcodeFormat, getProductBarcodeValidationError } from '@shared/lib/product-barcode'
+import {
+  detectBarcodeFormat,
+  getProductBarcodeValidationError,
+  PRODUCT_BARCODE_FORMATS
+} from '@shared/lib/product-barcode'
 import { useProductBarcodes } from '../../../shared/hooks/useProductBarcodes'
 import { useBarcodeScanner } from '../../../shared/hooks/useBarcodeScanner'
 import {
@@ -23,7 +27,6 @@ interface ProductBarcodesEditorProps {
   productId?: string
 }
 
-const FORMATS = ['EAN-13', 'EAN-8', 'UPC-A', 'Code128', 'Code39', 'ITF-14', 'OTRO']
 const inputClass =
   'w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-[4px] focus:border-[#0067C0] focus:ring-1 focus:ring-[#0067C0]'
 
@@ -365,7 +368,7 @@ export const ProductBarcodesEditor: React.FC<ProductBarcodesEditorProps> = ({ pr
                 onChange={(e) => setDraft({ ...draft, format: e.target.value })}
                 className={inputClass}
               >
-                {FORMATS.map((f) => (
+                {PRODUCT_BARCODE_FORMATS.map((f) => (
                   <option key={f} value={f}>
                     {f}
                   </option>

@@ -21,9 +21,8 @@ export function registerProductBarcodeIpc(
   products: ProductService,
   labelPrinter: BarcodeLabelPrinter
 ): void {
-  ipcMain.handle(
-    IPC_CHANNELS.productBarcodes.list,
-    (_event, filter?: ProductBarcodeFilter) => barcodes.list(filter)
+  ipcMain.handle(IPC_CHANNELS.productBarcodes.list, (_event, filter?: ProductBarcodeFilter) =>
+    barcodes.list(filter)
   )
 
   ipcMain.handle(IPC_CHANNELS.productBarcodes.create, (_event, input: ProductBarcodeInput) =>
@@ -44,8 +43,11 @@ export function registerProductBarcodeIpc(
 
   ipcMain.handle(
     IPC_CHANNELS.productBarcodes.previewLabel,
-    (_event, input: ProductBarcodePreviewInput) =>
-      labelPrinter.preview(input.barcode, input.format)
+    (_event, input: ProductBarcodePreviewInput) => labelPrinter.preview(input.barcode, input.format)
+  )
+
+  ipcMain.handle(IPC_CHANNELS.productBarcodes.listPrinters, (event) =>
+    labelPrinter.listPrinters(event.sender)
   )
 
   const resolveLabel = (input: ProductBarcodeLabelInput): BarcodeLabelContent => {
@@ -57,7 +59,7 @@ export function registerProductBarcodeIpc(
       .filter((barcode) => barcode.active && !barcode.deleted)
     const barcode = input.barcodeId
       ? activeBarcodes.find((item) => item.id === input.barcodeId)
-      : activeBarcodes.find((item) => item.isPrimary) ?? activeBarcodes[0]
+      : (activeBarcodes.find((item) => item.isPrimary) ?? activeBarcodes[0])
     if (input.barcodeId && !barcode) {
       throw new ValidationError('El código seleccionado no está activo para este producto.')
     }
@@ -67,17 +69,31 @@ export function registerProductBarcodeIpc(
       productName: product.name,
       salePrice: product.salePrice,
       barcode: barcode?.barcode ?? product.code,
-      format: barcode?.format ?? 'Code128',
+      format: input.format ?? barcode?.format ?? 'Code128',
+      printerName: input.printerName,
       copies: input.copies,
       widthMm: input.widthMm,
       heightMm: input.heightMm,
       marginMm: input.marginMm,
+      includeProductName: input.includeProductName,
       includePrice: input.includePrice
     }
   }
 
-  ipcMain.handle(IPC_CHANNELS.productBarcodes.printLabels, (_event, input: ProductBarcodeLabelInput) =>
-    labelPrinter.print(resolveLabel(input))
+  ipcMain.handle(
+    IPC_CHANNELS.productBarcodes.printLabels,
+    async (event, input: ProductBarcodeLabelInput) => {
+      const content = resolveLabel(input)
+      if (
+        content.printerName &&
+        !(await labelPrinter.listPrinters(event.sender)).some(
+          (printer) => printer.name === content.printerName
+        )
+      ) {
+        throw new ValidationError('La impresora seleccionada ya no está disponible.')
+      }
+      return labelPrinter.print(content)
+    }
   )
 
   ipcMain.handle(

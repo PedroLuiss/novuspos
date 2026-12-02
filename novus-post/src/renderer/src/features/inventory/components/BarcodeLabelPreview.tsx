@@ -1,5 +1,6 @@
 import React from 'react'
 import type { BarcodeFormat } from '@shared/contracts'
+import { getBarcodeLabelTypography } from '@shared/lib/product-barcode'
 import { useBusinessConfig } from '../../../shared/hooks/useBusinessConfig'
 import { formatCurrency } from '../../../shared/lib/currency'
 
@@ -11,6 +12,8 @@ interface BarcodeLabelPreviewProps {
   barcodeFormat: BarcodeFormat
   widthMm: number
   heightMm: number
+  marginMm: number
+  includeProductName: boolean
   includePrice: boolean
   isLoading: boolean
   error: string | null
@@ -24,71 +27,87 @@ export const BarcodeLabelPreview: React.FC<BarcodeLabelPreviewProps> = ({
   barcodeFormat,
   widthMm,
   heightMm,
+  marginMm,
+  includeProductName,
   includePrice,
   isLoading,
   error
 }) => {
   const { config } = useBusinessConfig()
+  const typography = getBarcodeLabelTypography(productName ?? '', widthMm, heightMm, marginMm)
+  const barcodePreviewHeight = Math.min(120, Math.max(24, heightMm * 4.5 * 0.62))
   return (
-  <div className="flex flex-col items-center justify-center p-5 bg-slate-100 border border-dashed border-slate-300 rounded">
-    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
-      Vista previa de etiqueta ({widthMm} × {heightMm} mm)
-    </span>
-    <div
-      className="bg-white border-2 border-slate-300 shadow-md p-3 flex flex-col items-center justify-between text-center select-none"
-      style={{
-        width: `${Math.min(240, widthMm * 4.5)}px`,
-        minHeight: `${Math.min(150, heightMm * 4.5)}px`
-      }}
-    >
-      <div className="text-[11px] font-bold text-slate-800 line-clamp-2 uppercase">
-        {productName}
-      </div>
-      <div className="my-2 flex flex-col items-center">
-        {isLoading ? (
-          <div className="h-12 w-36 flex items-center justify-center gap-1 animate-pulse">
-            {Array.from({ length: 16 }, (_, i) => (
-              <div
-                key={i}
-                className="bg-slate-300 h-10 rounded-[1px]"
-                style={{ width: i % 3 === 0 ? '4px' : '2px' }}
-              />
-            ))}
+    <div className="flex flex-col items-center justify-center p-5 bg-slate-100 border border-dashed border-slate-300 rounded">
+      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
+        Vista previa de etiqueta ({widthMm} × {heightMm} mm)
+      </span>
+      <div
+        className="bg-white border-2 border-slate-300 shadow-md p-3 flex flex-col items-center justify-start gap-1 text-center select-none"
+        style={{
+          width: `${Math.min(240, widthMm * 4.5)}px`,
+          minHeight: `${Math.min(150, heightMm * 4.5)}px`
+        }}
+      >
+        {includeProductName && (
+          <div
+            className="leading-tight font-bold text-slate-800 line-clamp-3 break-words uppercase"
+            style={{ fontSize: `${typography.productNamePt * (4 / 3)}px` }}
+          >
+            {productName}
           </div>
-        ) : barcodeSvg ? (
-          <img
-            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(barcodeSvg)}`}
-            alt={`Código de barras ${barcodeValue}`}
-            className="max-w-full h-12 object-contain"
-          />
-        ) : (
-          <span className="h-12 flex items-center text-[10px] text-slate-400">
-            Vista previa no disponible
-          </span>
         )}
-        <span className="font-mono text-[10px] tracking-widest text-slate-800 mt-1">
+        <div className="flex w-full flex-col items-center">
           {isLoading ? (
-            <span className="inline-block w-24 h-2.5 bg-slate-200 rounded-[2px] animate-pulse" />
+            <div className="h-12 w-36 flex items-center justify-center gap-1 animate-pulse">
+              {Array.from({ length: 16 }, (_, i) => (
+                <div
+                  key={i}
+                  className="bg-slate-300 h-10 rounded-[1px]"
+                  style={{ width: i % 3 === 0 ? '4px' : '2px' }}
+                />
+              ))}
+            </div>
+          ) : barcodeSvg ? (
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(barcodeSvg)}`}
+              alt={`Código de barras ${barcodeValue}`}
+              className="block w-full object-contain"
+              style={{ height: `${barcodePreviewHeight}px` }}
+            />
           ) : (
-            barcodeValue
+            <span className="h-12 flex items-center text-[10px] text-slate-400">
+              Vista previa no disponible
+            </span>
           )}
-        </span>
-      </div>
-      {includePrice && (
-        <div className="text-sm font-extrabold font-tabular text-[#0078D4]">
-          {salePrice === undefined ? '' : formatCurrency(salePrice, config.currency)}
+          <span
+            className="mt-0.5 font-mono tracking-widest text-slate-800"
+            style={{ fontSize: `${typography.barcodeValuePt * (4 / 3)}px` }}
+          >
+            {isLoading ? (
+              <span className="inline-block w-24 h-2.5 bg-slate-200 rounded-[2px] animate-pulse" />
+            ) : (
+              barcodeValue
+            )}
+          </span>
         </div>
+        {includePrice && (
+          <div
+            className="mt-1 font-extrabold font-tabular text-[#0078D4]"
+            style={{ fontSize: `${typography.pricePt * (4 / 3)}px` }}
+          >
+            {salePrice === undefined ? '' : formatCurrency(salePrice, config.currency)}
+          </div>
+        )}
+      </div>
+      <span className="text-[10px] text-slate-400 mt-3 font-mono">
+        Código real · {widthMm} × {heightMm} mm · {barcodeFormat}
+      </span>
+      {error && (
+        <span className="mt-2 text-[10px] text-red-600" role="alert">
+          {error}
+        </span>
       )}
     </div>
-    <span className="text-[10px] text-slate-400 mt-3 font-mono">
-      Código real · {widthMm} × {heightMm} mm · {barcodeFormat}
-    </span>
-    {error && (
-      <span className="mt-2 text-[10px] text-red-600" role="alert">
-        {error}
-      </span>
-    )}
-  </div>
   )
 }
 

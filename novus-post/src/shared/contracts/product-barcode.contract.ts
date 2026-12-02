@@ -5,7 +5,28 @@
  * Fuente única de verdad entre `main`, `preload` y `renderer`.
  * No debe importar Electron, SQLite ni nada de React.
  */
-export type BarcodeFormat = 'EAN-13' | 'EAN-8' | 'UPC-A' | 'Code128' | 'Code39' | 'ITF-14' | 'OTRO'
+export type BarcodeFormat =
+  | 'EAN-13'
+  | 'EAN-8'
+  | 'UPC-A'
+  | 'UPC-E'
+  | 'Code128'
+  | 'Code39'
+  | 'Code93'
+  | 'Codabar'
+  | 'ITF'
+  | 'ITF-14'
+  | 'MSI'
+  | 'QR Code'
+  | 'Data Matrix'
+  | 'PDF417'
+  | 'OTRO'
+
+export interface BarcodePrinterOption {
+  name: string
+  displayName: string
+  description: string
+}
 
 export interface ProductBarcode {
   id: string
@@ -24,10 +45,7 @@ export interface ProductBarcode {
 }
 
 /** Datos de entrada para crear un código de barras (el id y timestamps los genera el backend). */
-export type ProductBarcodeInput = Omit<
-  ProductBarcode,
-  'id' | 'createdAt' | 'updatedAt' | 'deleted'
->
+export type ProductBarcodeInput = Omit<ProductBarcode, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>
 
 export interface ProductBarcodeFilter {
   productId?: string
@@ -44,9 +62,12 @@ export interface ProductBarcodePreviewInput {
 export interface ProductBarcodeLabelInput {
   productId: string
   barcodeId?: string
+  format?: BarcodeFormat
+  printerName?: string
   copies: number
   widthMm: number
   heightMm: number
   marginMm: number
+  includeProductName: boolean
   includePrice: boolean
 }

@@ -4,11 +4,54 @@ export const PRODUCT_BARCODE_FORMATS: readonly BarcodeFormat[] = [
   'EAN-13',
   'EAN-8',
   'UPC-A',
+  'UPC-E',
   'Code128',
   'Code39',
+  'Code93',
+  'Codabar',
+  'ITF',
   'ITF-14',
+  'MSI',
+  'QR Code',
+  'Data Matrix',
+  'PDF417',
   'OTRO'
 ]
+
+export interface BarcodeLabelTypography {
+  scale: number
+  productNamePt: number
+  barcodeValuePt: number
+  pricePt: number
+}
+
+export function getBarcodeLabelTypography(
+  productName: string,
+  widthMm: number,
+  heightMm: number,
+  marginMm: number
+): BarcodeLabelTypography {
+  const scale = Math.max(0.55, Math.min(2.4, Math.sqrt((widthMm / 50) * (heightMm / 30))))
+  const productNameBasePt = 7 * scale
+  const printableWidthMm = Math.max(8, widthMm - marginMm * 2)
+  const printableHeightMm = Math.max(1, heightMm - marginMm * 2)
+  const charactersPerLine = Math.max(8, Math.floor(printableWidthMm * (5.4 / productNameBasePt)))
+  const estimatedLines = Math.max(1, Math.ceil(Array.from(productName).length / charactersPerLine))
+  const maximumLines = Math.max(
+    1,
+    Math.floor((printableHeightMm * 0.25) / (productNameBasePt * 0.3528))
+  )
+
+  return {
+    scale,
+    productNamePt: Math.max(
+      2 * scale,
+      Math.min(productNameBasePt, (maximumLines / estimatedLines) * productNameBasePt)
+    ),
+    barcodeValuePt: 9 * scale,
+    pricePt: 12 * scale
+  }
+}
 
 const BARCODE_RE = /^[0-9A-Za-z-]+$/
 
@@ -22,13 +65,44 @@ function hasValidGs1CheckDigit(value: string): boolean {
   return (10 - (sum % 10)) % 10 === Number(value.at(-1))
 }
 
+function hasValidUpceCheckDigit(value: string): boolean {
+  if (!/^[01]\d{7}$/.test(value)) return false
+
+  const [numberSystem, first, second, third, fourth, fifth, last, checkDigit] = value
+  let upcaData: string
+  if (last === '0' || last === '1' || last === '2') {
+    upcaData = `${numberSystem}${first}${second}${last}0000${third}${fourth}${fifth}`
+  } else if (last === '3') {
+    upcaData = `${numberSystem}${first}${second}${third}00000${fourth}${fifth}`
+  } else if (last === '4') {
+    upcaData = `${numberSystem}${first}${second}${third}${fourth}00000${fifth}`
+  } else {
+    upcaData = `${numberSystem}${first}${second}${third}${fourth}${fifth}0000${last}`
+  }
+  return hasValidGs1CheckDigit(`${upcaData}${checkDigit}`)
+}
+
 function isValidFormatValue(value: string, format: BarcodeFormat): boolean {
   if (format === 'EAN-13') return /^\d{13}$/.test(value) && hasValidGs1CheckDigit(value)
   if (format === 'EAN-8') return /^\d{8}$/.test(value) && hasValidGs1CheckDigit(value)
   if (format === 'UPC-A') return /^\d{12}$/.test(value) && hasValidGs1CheckDigit(value)
+  if (format === 'UPC-E') return hasValidUpceCheckDigit(value)
   if (format === 'ITF-14') return /^\d{14}$/.test(value) && hasValidGs1CheckDigit(value)
   if (format === 'Code39') return /^[0-9A-Z.$/+% -]+$/.test(value)
+  if (format === 'Code93') return /^[0-9A-Z.$/+% -]+$/.test(value)
+  if (format === 'Codabar') return /^[ABCD][0-9$+./:-]+[ABCD]$/.test(value)
+  if (format === 'ITF') return /^\d{2,}$/.test(value) && value.length % 2 === 0
+  if (format === 'MSI') return /^\d+$/.test(value)
   if (format === 'Code128') return /^[\x20-\x7E]+$/.test(value)
+  if (format === 'QR Code' || format === 'Data Matrix' || format === 'PDF417') {
+    return (
+      value.length <= 2048 &&
+      Array.from(value).every((character) => {
+        const codePoint = character.codePointAt(0) ?? 0
+        return codePoint >= 0x20 && codePoint !== 0x7f
+      })
+    )
+  }
   return BARCODE_RE.test(value)
 }
 
@@ -49,7 +123,13 @@ export function getProductBarcodeValidationError(
 }
 
 function isGs1Format(format: BarcodeFormat): boolean {
-  return format === 'EAN-13' || format === 'EAN-8' || format === 'UPC-A' || format === 'ITF-14'
+  return (
+    format === 'EAN-13' ||
+    format === 'EAN-8' ||
+    format === 'UPC-A' ||
+    format === 'UPC-E' ||
+    format === 'ITF-14'
+  )
 }
 
 /**
