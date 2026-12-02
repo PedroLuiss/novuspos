@@ -24,7 +24,14 @@ class DesktopPasswordResetCode extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.desktop-password-reset-code');
+        return new Content(
+            view: 'emails.desktop-password-reset-code',
+            text: 'emails.desktop-password-reset-code-text',
+            with: [
+                'title' => 'Código de recuperación',
+                'preheader' => 'Usa este código para cambiar la contraseña local de NovusPOS.',
+            ],
+        );
     }
 
     public function attachments(): array

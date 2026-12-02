@@ -259,6 +259,10 @@ El modal permite declarar uno o varios pagos parciales en un solo envío. Cada c
 
 Laravel persiste una fila padre en `payments` y sus partes en `payment_parts` dentro de una transacción. La bandeja del Panel maestro lista y busca las referencias parciales, muestra cada importe y comprobante, y aprobar o rechazar actúa una sola vez sobre el pago padre y la suscripción. El grupo limita el tamaño agregado de las imágenes para no exceder el tamaño habitual de solicitudes HTTP. El método de cobro solo puede seleccionarse cuando contiene al menos un dato de cuenta configurado.
 
+## Correos de recuperación y verificación
+
+La landing debe ejecutarse con `VITE_AUTH_MODE=api` y `VITE_API_URL` apuntando a Laravel para que `/auth/recuperar` solicite el correo real. El API construye el enlace de reset hacia `FRONTEND_URL/auth/restablecer` y mantiene el token del broker de Laravel (15 minutos). La interfaz confirma la solicitud sin revelar si el correo está registrado; el enlace se envía únicamente a una cuenta existente. La notificación de verificación usa la URL firmada del API y redirige al frontend con el estado. Ambas plantillas HTML comparten `resources/views/emails/layouts/novuspos.blade.php`, incrustan `public/images/novuspos-logo.png` y proporcionan versión de texto; SMTP se configura solo en el `.env` local del API.
+
 ---
 
 ## 7. Verificación obligatoria

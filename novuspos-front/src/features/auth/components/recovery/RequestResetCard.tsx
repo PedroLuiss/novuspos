@@ -28,8 +28,8 @@ export function RequestResetCard() {
           ¿Olvidaste tu contraseña?
         </h1>
         <p className="font-body-md text-body-md text-on-surface-variant max-w-sm mx-auto leading-relaxed">
-          No te preocupes. Ingresa el correo con el que accedes a tu cuenta y te enviaremos un enlace para crear una nueva
-          contraseña.
+          No te preocupes. Ingresa el correo con el que accedes a tu cuenta. Si está registrado, te enviaremos un enlace
+          para crear una nueva contraseña.
         </p>
       </div>
 
@@ -105,9 +105,10 @@ export function RequestResetCard() {
           <div className="flex items-start gap-space-sm">
             <MS name="check_circle" filled className="text-secondary text-2xl flex-shrink-0" />
             <div className="flex flex-col gap-0.5">
-              <span className="font-label-md text-label-md font-bold text-on-secondary-fixed">¡Enlace enviado!</span>
+              <span className="font-label-md text-label-md font-bold text-on-secondary-fixed">Solicitud recibida</span>
               <span className="font-body-sm text-body-sm">
-                Revisa tu correo (también la carpeta de spam) y sigue las instrucciones para crear tu nueva contraseña.
+                Si encontramos una cuenta con ese correo, enviaremos un enlace. Revisa tu bandeja y spam; si no llega,
+                confirma que usaste el correo registrado.
               </span>
               {IS_DEMO_AUTH && (
                 <a
