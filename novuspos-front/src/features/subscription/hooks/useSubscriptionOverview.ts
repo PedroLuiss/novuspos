@@ -3,9 +3,9 @@ import { subscriptionService } from '../services/subscriptionService'
 import type { BillingOverview } from '../services/subscriptionGateway'
 
 /** Carga planes, suscripción e historial; el pago se reporta, pero la evaluación la hace el super admin. */
-export function useSubscriptionOverview() {
+export function useSubscriptionOverview(enabled = true) {
   const [overview, setOverview] = useState<BillingOverview | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
@@ -19,9 +19,11 @@ export function useSubscriptionOverview() {
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
+
     // Diferir la carga mantiene el primer render sin actualizaciones de estado.
     void Promise.resolve().then(() => void refresh())
-  }, [refresh])
+  }, [enabled, refresh])
 
   return { overview, isLoading, error, refresh }
 }

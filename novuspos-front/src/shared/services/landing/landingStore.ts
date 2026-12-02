@@ -290,7 +290,10 @@ export function normalizeLandingConfig(value: unknown): LandingConfig {
         description: text(footer.description, defaults.footer.description),
         legal: text(footer.legal, defaults.footer.legal),
         status: text(footer.status, defaults.footer.status),
-        currency: text(footer.currency, defaults.footer.currency),
+        currency: text(footer.currency, defaults.footer.currency)
+          .replace(/\s*\([^)]*\)/g, (group) => (/\$|\d/.test(group) ? '' : group))
+          .replace(/\s+\$?\d+(?:[.,]\d+)?\s*\/\s*(?:mes|month|año|year)\b/gi, '')
+          .trim(),
         columns: list(footer.columns, defaults.footer.columns, columnOf),
       },
     },

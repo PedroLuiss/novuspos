@@ -1,6 +1,6 @@
-import { usePlans } from '@/shared/hooks/usePlans'
-import { plansService } from '@/shared/services/plans/plansService'
+import { Skeleton, SkeletonLines } from '@/shared/ui/Skeleton'
 import type { PlanOption } from '@/shared/services/plans/types'
+import { formatPlanPrice } from '@/shared/services/plans/formatPlanPrice'
 import type { LandingCopy } from '@/shared/services/landing/types'
 import { MS } from './HeroHeader'
 
@@ -15,6 +15,8 @@ interface PlanPriceProps {
   onSale?: boolean
   compatibility: string
   benefits: PlanBenefits
+  purchaseHref?: string
+  purchaseLabel: string
 }
 
 /** Tarjeta de precio reutilizable; los planes vienen del catálogo del dueño. */
@@ -26,7 +28,9 @@ function PlanPriceCard({
   ribbon,
   onSale,
   compatibility,
-  benefits
+  benefits,
+  purchaseHref,
+  purchaseLabel
 }: PlanPriceProps) {
   return (
     <article
@@ -64,23 +68,59 @@ function PlanPriceCard({
           </div>
         ))}
       </div>
+
+      {purchaseHref && (
+        <a
+          href={purchaseHref}
+          className="mt-space-lg inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-space-md py-2.5 font-label-md text-label-md font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <MS name="payments" className="text-[20px]" />
+          {purchaseLabel}
+        </a>
+      )}
     </article>
   )
 }
 
-function priceLabel(plan: PlanOption): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: plan.currency || 'USD',
-    minimumFractionDigits: 2,
-  }).format(plan.price)
+interface PricingProps {
+  section: LandingCopy['pricing']
+  plans: PlanOption[]
+  isLoading: boolean
+  error: string | null
+  onRetryPlans: () => void
+  getPurchaseHref?: (planId: string) => string
+  purchaseLabel?: string
+  purchaseStatusMessage?: string
+  onRetrySubscription?: () => void
 }
 
-/** Sección de precios con los planes y textos que configura el dueño. */
-export function Pricing({ section }: { section: LandingCopy['pricing'] }) {
-  const { plans } = usePlans()
-  const visiblePlans = plans.length > 0 ? plans : plansService.readCached()
+function LoadingPlanCards() {
+  return (
+    <div className="grid w-full grid-cols-1 md:grid-cols-2 gap-space-md" role="status" aria-label="Cargando planes">
+      {Array.from({ length: 2 }, (_, index) => (
+        <article key={index} className="flex flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-xl ring-1 ring-outline-variant">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-10 w-32" />
+          <SkeletonLines widths={['92%', '80%', '86%', '74%']} />
+          <Skeleton className="mt-space-sm h-11 w-full rounded-xl" />
+        </article>
+      ))}
+    </div>
+  )
+}
 
+/** Sección de precios con los planes publicados desde el panel administrativo. */
+export function Pricing({
+  section,
+  plans,
+  isLoading,
+  error,
+  onRetryPlans,
+  getPurchaseHref,
+  purchaseLabel = 'Adquirir plan',
+  purchaseStatusMessage,
+  onRetrySubscription,
+}: PricingProps) {
   return (
     <section id="precios" className="w-full bg-surface-container-low py-space-xl">
       <div className="px-margin max-w-6xl mx-auto flex flex-col items-center">
@@ -92,24 +132,65 @@ export function Pricing({ section }: { section: LandingCopy['pricing'] }) {
           <p className="font-body-md text-body-md text-on-surface-variant">{section.description}</p>
         </div>
 
-        <div className="grid w-full grid-cols-1 md:grid-cols-2 gap-space-md items-stretch">
-          {visiblePlans.map((plan) => {
-            const monthly = plan.interval === 'month'
-            return (
-              <PlanPriceCard
-                key={plan.id}
-                name={plan.name}
-                price={priceLabel(plan)}
-                period={monthly ? 'mes' : 'año'}
-                note={monthly ? plan.description : 'Un solo pago al año, sin mensualidades'}
-                ribbon={plan.highlighted ? 'RECOMENDADO' : undefined}
-                onSale={plan.highlighted === true}
-                compatibility={section.compatibility}
-                benefits={section.benefits}
-              />
-            )
-          })}
-        </div>
+        {isLoading ? (
+          <LoadingPlanCards />
+        ) : plans.length > 0 ? (
+          <div className="grid w-full grid-cols-1 md:grid-cols-2 gap-space-md items-stretch">
+            {plans.map((plan) => {
+              const monthly = plan.interval === 'month'
+              return (
+                <PlanPriceCard
+                  key={plan.id}
+                  name={plan.name}
+                  price={formatPlanPrice(plan)}
+                  period={monthly ? 'mes' : 'año'}
+                  note={monthly ? plan.description : 'Un solo pago al año, sin mensualidades'}
+                  ribbon={plan.highlighted ? 'RECOMENDADO' : undefined}
+                  onSale={plan.highlighted === true}
+                  compatibility={section.compatibility}
+                  benefits={section.benefits}
+                  purchaseHref={getPurchaseHref?.(plan.id)}
+                  purchaseLabel={purchaseLabel}
+                />
+              )
+            })}
+          </div>
+        ) : (
+          <div className="w-full rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-lg text-center">
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              {error ?? 'No hay planes disponibles en este momento.'}
+            </p>
+            {error && (
+              <button
+                type="button"
+                onClick={onRetryPlans}
+                className="mt-space-sm rounded-lg px-space-md py-2 font-label-md text-label-md font-semibold text-primary hover:bg-primary/5"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
+        {error && plans.length > 0 && (
+          <p role="status" className="mt-space-sm font-body-sm text-body-sm text-on-surface-variant">
+            {error}
+          </p>
+        )}
+        {purchaseStatusMessage && (
+          <div role={onRetrySubscription ? 'alert' : 'status'} className="mt-space-sm text-center font-body-sm text-body-sm text-on-surface-variant">
+            <span>{purchaseStatusMessage}</span>
+            {onRetrySubscription && (
+              <button
+                type="button"
+                onClick={onRetrySubscription}
+                className="ml-2 font-semibold text-primary hover:underline"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
 
         <p className="font-body-sm text-body-sm text-on-surface-variant text-center mt-space-md">{section.footnote}</p>
       </div>

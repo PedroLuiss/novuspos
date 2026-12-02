@@ -128,7 +128,7 @@ const defaultComparisonRows: LandingComparisonRow[] = [
   },
   {
     capacity: 'Precio de la suscripción',
-    novuspos: 'Mensual $4.99 USD o anual $59.99 USD (1er mes gratis)',
+    novuspos: 'Consulta los planes disponibles en la sección de precios.',
     web: '$29 a $79 USD / mes + cobros por terminal',
   },
 ]
@@ -359,7 +359,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
         'Diseñado para crecer contigo. Software de punto de venta para comercios que quieren vender, controlar su inventario y cerrar el día con confianza.',
       legal: '© 2026 NovusPOS Technologies Ltd. Todos los derechos reservados.',
       status: 'Tu negocio, siempre disponible',
-      currency: 'Moneda: USD ($4.99/mes)',
+      currency: 'Moneda: USD',
       columns: [
         { title: 'Producto', links: ['Punto de Venta', 'Venta por peso', 'Cobro rápido', 'Planes y precios'] },
         { title: 'Ayuda', links: ['Guía de uso', 'Centro de ayuda', 'Novedades', 'Preguntas frecuentes'] },

@@ -25,6 +25,13 @@ export function canSwitchPlan(subscription: Subscription): boolean {
   return isSubscriptionExpired(subscription) || isTrialSubscription(subscription)
 }
 
+/** Solo se puede iniciar una compra sin plan asignado, durante la prueba o al vencer. */
+export function canAcquireSubscriptionPlan(subscription: Subscription | null | undefined): boolean {
+  if (!subscription) return true
+  if (subscription.status === 'pending_review' || subscription.status === 'inactive') return false
+  return !subscription.planId || canSwitchPlan(subscription)
+}
+
 /** Plan que debe aparecer seleccionado (el del pago en revisión, si lo hay). */
 export function selectedPlanId(subscription: Subscription, payments: PaymentRecord[] = []): string {
   const pending = payments.find((payment) => payment.status === 'pending_review' && payment.planId)

@@ -4,7 +4,7 @@ import type { PlanOption } from '../services/plans/types'
 
 /** Catálogo público de suscripciones, con respaldo local si falla la API. */
 export function usePlans() {
-  const [plans, setPlans] = useState<PlanOption[]>(() => plansService.readCached())
+  const [plans, setPlans] = useState<PlanOption[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -15,8 +15,7 @@ export function usePlans() {
       .list()
       .then(setPlans)
       .catch(() => {
-        setPlans(plansService.readCached())
-        setError('No pudimos actualizar las suscripciones. Mostramos las disponibles.')
+        setError('No pudimos cargar las suscripciones. Inténtalo de nuevo.')
       })
       .finally(() => setIsLoading(false))
   }, [])

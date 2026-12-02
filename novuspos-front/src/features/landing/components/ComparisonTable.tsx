@@ -9,7 +9,13 @@ const ROW_TONES = ['secondary', 'primary', 'on-surface', 'on-surface', 'secondar
 const ROW_WRAPS = [true, false, true, true, false]
 
 /** Tabla comparativa configurable: NovusPOS frente a un POS en navegador. */
-export function ComparisonTable({ section }: { section: LandingCopy['comparison'] }) {
+export function ComparisonTable({
+  section,
+  planPriceSummary,
+}: {
+  section: LandingCopy['comparison']
+  planPriceSummary: string
+}) {
   return (
     <section className="w-full px-margin py-space-xl max-w-7xl mx-auto">
       <div className="text-center max-w-3xl mx-auto mb-space-xl">
@@ -30,15 +36,24 @@ export function ComparisonTable({ section }: { section: LandingCopy['comparison'
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-container-low text-on-surface">
-            {section.rows.map((row, index) => (
-              <tr key={`${row.capacity}-${index}`} className="hover:bg-surface-container-low/50">
-                <td className="p-space-md font-semibold">{row.capacity}</td>
-                <td className={`p-space-md bg-primary-fixed/10 font-bold ${novusposToneClass[ROW_TONES[index] ?? 'on-surface']}`}>
-                  {ROW_WRAPS[index] ? <span className="inline-flex items-center gap-space-xs">{row.novuspos}</span> : row.novuspos}
-                </td>
-                <td className="p-space-md text-on-surface-variant">{row.web}</td>
-              </tr>
-            ))}
+            {section.rows.map((row, index) => {
+              const isPlanPriceRow =
+                /precio|suscrip/i.test(row.capacity)
+                || /\$\s*\d[\d.,]*/.test(row.novuspos)
+              const novusposValue = isPlanPriceRow
+                ? planPriceSummary
+                : row.novuspos
+
+              return (
+                <tr key={`${row.capacity}-${index}`} className="hover:bg-surface-container-low/50">
+                  <td className="p-space-md font-semibold">{row.capacity}</td>
+                  <td className={`p-space-md bg-primary-fixed/10 font-bold ${novusposToneClass[ROW_TONES[index] ?? 'on-surface']}`}>
+                    {ROW_WRAPS[index] ? <span className="inline-flex items-center gap-space-xs">{novusposValue}</span> : novusposValue}
+                  </td>
+                  <td className="p-space-md text-on-surface-variant">{row.web}</td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

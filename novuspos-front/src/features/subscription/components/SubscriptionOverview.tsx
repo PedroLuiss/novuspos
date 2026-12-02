@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePaymentMethods } from '@/shared/hooks/usePaymentMethods'
+import { navigate } from '@/shared/router/navigation'
+import { useSearch } from '@/shared/router/useRouter'
 import { paymentMethodLabels } from '@/shared/services/payment-methods/paymentMethodLabels'
 import { MS } from '@/shared/ui/MS'
 import { useSubscriptionOverview } from '../hooks/useSubscriptionOverview'
@@ -14,6 +16,8 @@ import { SubscriptionSkeleton } from './SubscriptionSkeleton'
 /** Contenedor del módulo de suscripciones: coordina catálogo, tarjeta de estado y pagos. */
 export function SubscriptionOverview() {
   const { overview, isLoading, error, refresh } = useSubscriptionOverview()
+  const search = useSearch()
+  const requestedPlanId = new URLSearchParams(search).get('plan')
   const { methods } = usePaymentMethods()
   const methodLabels = useMemo(() => paymentMethodLabels(methods), [methods])
   const [isPayOpen, setIsPayOpen] = useState(false)
@@ -30,6 +34,9 @@ export function SubscriptionOverview() {
       ? ''
       : selectedPlanId(overview.subscription, overview.payments)
     : ''
+  const requestedPlan = overview?.plans.find((item) => item.id === requestedPlanId)
+  const autoSelectedPlan = canSwitch ? requestedPlan : undefined
+  const isPaymentOpen = isPayOpen || Boolean(autoSelectedPlan)
 
   const openPayment = (plan: Plan) => {
     if (!overview || !canSwitch) return
@@ -39,6 +46,7 @@ export function SubscriptionOverview() {
   const closePayment = () => {
     setIsPayOpen(false)
     setSelectedPlan(null)
+    if (requestedPlanId) navigate('/panel/suscripcion', { replace: true })
   }
   const handleSubscriptionAction = () => {
     if (isTrial) {
@@ -162,10 +170,10 @@ export function SubscriptionOverview() {
         methodLabels={methodLabels}
       />
 
-      {isPayOpen && (selectedPlan ?? plan) && (
+      {isPaymentOpen && (selectedPlan ?? autoSelectedPlan ?? plan) && (
         <PaySubscriptionModal
           subscription={overview.subscription}
-          plan={(selectedPlan ?? plan)!}
+          plan={(selectedPlan ?? autoSelectedPlan ?? plan)!}
           onClose={closePayment}
           onPaid={() => void refresh()}
         />
