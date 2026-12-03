@@ -32,7 +32,7 @@ interface LaravelOverviewResponse {
   planName?: string
   subscriptionStatus?: string
   dueAt?: string | null
-  activationKey?: string
+  activationKey?: string | null
   activationKeyRenewsAt?: string | null
   lastBackupAt?: string | null
 }
@@ -83,8 +83,12 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
     if (!result.ok) return result
 
     const payload = result.data
-    if (!payload.activationKey) {
-      return { ok: false, error: 'La cuenta no tiene una clave de activación disponible.' }
+    const subscriptionStatus = payload.subscriptionStatus ?? 'inactive'
+    if (!payload.activationKey && subscriptionStatus === 'pending_review') {
+      return { ok: false, error: 'El pago está en revisión, pero Laravel no devolvió la KEY provisional.' }
+    }
+    if (!payload.activationKey && subscriptionStatus === 'active') {
+      return { ok: false, error: 'La suscripción activa no tiene una KEY disponible en Laravel.' }
     }
 
     return {
@@ -92,9 +96,9 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
       data: {
         organizationName: payload.organizationName ?? '',
         planName: payload.planName ?? 'NovusPOS',
-        subscriptionStatus: payload.subscriptionStatus ?? 'inactive',
+        subscriptionStatus,
         dueAt: payload.dueAt ?? null,
-        activationKey: payload.activationKey,
+        activationKey: payload.activationKey ?? null,
         activationKeyRenewsAt: payload.activationKeyRenewsAt ?? null,
         lastBackupAt: payload.lastBackupAt ?? null
       }

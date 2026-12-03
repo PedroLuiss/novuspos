@@ -11,7 +11,7 @@ export interface CloudOverview {
   planName: string
   subscriptionStatus: string
   dueAt: string | null
-  activationKey: string
+  activationKey: string | null
   activationKeyRenewsAt?: string | null
   lastBackupAt?: string | null
 }

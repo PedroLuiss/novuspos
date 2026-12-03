@@ -15,7 +15,8 @@ export function registerBootstrapIpc(bootstrap: BootstrapService): void {
     setSubscriptionAccess(
       hasAffiliatedAccount && !state.account?.needsReactivation,
       state.account?.expiresAt ?? null,
-      !hasAffiliatedAccount
+      !hasAffiliatedAccount,
+      state.account?.subscriptionStatus === 'pending_review' && !state.account.offline
     )
     return state
   }

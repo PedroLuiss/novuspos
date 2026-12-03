@@ -66,10 +66,16 @@ export function AccessCard({ summary }: Props) {
                 </span>
               </div>
               <span className="text-xs text-on-surface-variant mt-0.5">
-                Cada renovación aprobada genera una clave nueva. Vigente hasta:{' '}
-                <strong className="font-semibold text-on-surface font-mono">
-                  {formatPanelDate(summary.activationKeyRenewsAt)}
-                </strong>
+                {summary.subscriptionStatus === 'pending_review'
+                  ? 'KEY provisional activa hasta que el administrador decida sobre el comprobante.'
+                  : (
+                    <>
+                      Cada renovación aprobada genera una clave nueva. Vigente hasta:{' '}
+                      <strong className="font-semibold text-on-surface font-mono">
+                        {formatPanelDate(summary.activationKeyRenewsAt)}
+                      </strong>
+                    </>
+                  )}
               </span>
             </div>
             <button
@@ -91,10 +97,20 @@ export function AccessCard({ summary }: Props) {
               <strong className="font-semibold text-sky-950 dark:text-sky-100">¿Cómo activar el sistema?</strong> Abre NovusPOS, inicia sesión con la cuenta afiliada y pega esta clave durante la configuración inicial o en la pantalla de reactivación.
             </p>
           </div>
+          {summary.subscriptionStatus === 'pending_review' && (
+            <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/30 p-3.5 border border-amber-200/90 dark:border-amber-800/60 flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100">
+              <MS name="warning" className="text-amber-600 dark:text-amber-400 text-[18px] shrink-0 mt-0.5" />
+              <p>
+                Tu pago está en revisión. Puedes usar esta KEY provisional; si el pago es rechazado, la KEY se desactivará y NovusPOS de escritorio quedará bloqueado hasta que registres otro pago válido.
+              </p>
+            </div>
+          )}
         </>
       ) : (
         <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 p-4 border border-amber-200/90 dark:border-amber-800/50 text-sm text-amber-950 dark:text-amber-100">
-          La clave se habilita con una suscripción activa. Al vencer o no tener un plan vigente, renueva tu suscripción para obtener una nueva clave.
+          {summary.subscriptionStatus === 'pending_review'
+            ? 'El pago está en revisión, pero la API no devolvió la KEY provisional. Actualiza el panel o contacta a soporte antes de usar NovusPOS de escritorio.'
+            : 'La clave se habilita con una suscripción activa. Al vencer o no tener un plan vigente, renueva tu suscripción para obtener una nueva clave.'}
         </div>
       )}
 
@@ -105,7 +121,7 @@ export function AccessCard({ summary }: Props) {
             : unpaid
             ? 'Tu suscripción se encuentra pausada por falta de pago. Registra tu pago para reactivar de inmediato tu clave.'
             : summary.subscriptionStatus === 'pending_review'
-              ? 'Estamos revisando el comprobante de tu último pago. Tu clave se reactivará en cuanto sea aprobado.'
+              ? 'Estamos revisando el comprobante. Tu KEY provisional está disponible mientras se toma una decisión.'
               : `Plan ${summary.planName} al día. Próxima fecha límite de pago: ${formatPanelDate(summary.dueAt)}.`}
         </p>
         {summary.subscriptionStatus !== 'active' && (
@@ -114,7 +130,13 @@ export function AccessCard({ summary }: Props) {
             className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
           >
             <MS name="payments" className="text-[18px]" />
-            <span>{needsSubscription ? 'Elegir un plan' : 'Pagar Suscripción'}</span>
+            <span>
+              {summary.subscriptionStatus === 'pending_review'
+                ? 'Ver estado del pago'
+                : needsSubscription
+                  ? 'Elegir un plan'
+                  : 'Renovar suscripción'}
+            </span>
           </a>
         )}
       </div>

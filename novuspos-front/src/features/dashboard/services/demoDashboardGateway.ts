@@ -14,6 +14,7 @@ interface DemoBillingLite {
     planId?: string
     startedAt?: string
     renewsAt?: string
+    activationKey?: string | null
   }
 }
 
@@ -33,7 +34,7 @@ function planNameFor(planId: string | undefined, fallback: string): string {
   return fallback
 }
 
-function statusOf(status: string | undefined, renewsAt: string | undefined): DashboardSubscriptionStatus {
+function statusOf(status: string | undefined, renewsAt: string | null | undefined): DashboardSubscriptionStatus {
   if (status === 'pending_review') return 'pending_review'
   if (status === 'cancelled') return 'cancelled'
   if (status === 'expired' || status === 'inactive' || status === 'unpaid') return 'inactive'
@@ -59,9 +60,9 @@ export const demoDashboardGateway: DashboardGateway = {
       organizationName: fallback.organizationName,
       planName: planNameFor(subscription.planId, fallback.planName),
       subscriptionStatus: statusOf(subscription.status, dueAt),
-      dueAt,
-      activationKey: demoActivationKey(seed),
-      activationKeyRenewsAt: dueAt,
+      dueAt: subscription.status === 'pending_review' ? null : dueAt,
+      activationKey: subscription.activationKey ?? demoActivationKey(seed),
+      activationKeyRenewsAt: subscription.status === 'pending_review' ? null : dueAt,
       lastBackupAt: readDemoBackupDate(),
       desktop: createDemoDesktopDevice(),
     }

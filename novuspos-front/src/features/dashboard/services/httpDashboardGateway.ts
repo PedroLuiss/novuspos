@@ -35,14 +35,18 @@ function normalize(payload: unknown): DashboardSummary {
   const raw = isRecord(payload) ? payload : {}
   const plan = isRecord(raw.plan) ? raw.plan : {}
   const lastBackup = isRecord(raw.lastBackup) ? raw.lastBackup : {}
+  const subscriptionStatus = statusOf(raw.subscriptionStatus ?? raw.status)
   const dueAt = firstText(raw, ['dueAt', 'renewsAt', 'currentPeriodEnd', 'nextPaymentAt'])
   return {
     organizationName: firstText(raw, ['organizationName', 'organization', 'companyName'], 'tu negocio'),
     planName: firstText(raw, ['planName'], text(plan.name, 'NovusPOS Mensual')),
-    subscriptionStatus: statusOf(raw.subscriptionStatus ?? raw.status),
-    dueAt,
+    subscriptionStatus,
+    dueAt: subscriptionStatus === 'pending_review' ? null : dueAt || null,
     activationKey: firstText(raw, ['activationKey', 'licenseKey', 'key']) || null,
-    activationKeyRenewsAt: firstText(raw, ['activationKeyRenewsAt', 'keyRenewsAt'], dueAt),
+    activationKeyRenewsAt:
+      subscriptionStatus === 'pending_review'
+        ? null
+        : firstText(raw, ['activationKeyRenewsAt', 'keyRenewsAt'], dueAt) || null,
     lastBackupAt:
       firstText(raw, ['lastBackupAt', 'lastBackupDate']) || firstText(lastBackup, ['createdAt']) || null,
     desktop: normalizeDesktopDevice(raw.desktop),

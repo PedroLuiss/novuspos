@@ -2,6 +2,7 @@ import { statusLabels } from '../data/subscription-data'
 import { formatDate, formatMoney } from '../lib/formatters'
 import type { Plan, Subscription } from '../types'
 import { MS } from '@/shared/ui/MS'
+import { ProvisionalActivationKey } from './ProvisionalActivationKey'
 
 interface Props {
   subscription: Subscription
@@ -89,12 +90,7 @@ export function SubscriptionCard({ subscription, plan, isTrial = false, canPay, 
       </div>
 
       {pending && (
-        <div className="flex items-start gap-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-800/60 p-4 text-xs font-medium text-amber-900 dark:text-amber-100 shadow-xs">
-          <MS name="pending_actions" className="text-amber-600 dark:text-amber-400 text-[20px] shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            Hemos recibido el comprobante de tu pago. Tan pronto como nuestro equipo valide la transacción con la entidad bancaria, tu membresía se actualizará a estado Activo.
-          </p>
-        </div>
+        <ProvisionalActivationKey activationKey={subscription.activationKey} />
       )}
 
       {inactive && (

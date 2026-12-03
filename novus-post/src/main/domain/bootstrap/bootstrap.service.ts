@@ -55,10 +55,11 @@ export class BootstrapService {
     if (remote.ok) {
       account.activationKey = remote.data.activationKey
       account.expiresAt = remote.data.dueAt
+      account.subscriptionStatus = remote.data.subscriptionStatus
       account.planName = remote.data.planName
       account.organizationName = remote.data.organizationName || account.organizationName
       account.lastVerifiedAt = now.toISOString()
-      if (remote.data.subscriptionStatus !== 'active') {
+      if (!['active', 'pending_review'].includes(remote.data.subscriptionStatus)) {
         reason = 'La suscripción no está activa en la landing.'
       }
     } else {
@@ -68,8 +69,12 @@ export class BootstrapService {
     }
     this.accounts.save(config)
 
-    const expired = !account.expiresAt || new Date(`${account.expiresAt}T23:59:59`) < now
-    const remotelyInactive = remote.ok && remote.data.subscriptionStatus !== 'active'
+    const pendingReview = remote.ok && remote.data.subscriptionStatus === 'pending_review'
+    const expired =
+      !pendingReview &&
+      (!account.expiresAt || new Date(`${account.expiresAt}T23:59:59`) < now)
+    const remotelyInactive =
+      remote.ok && !['active', 'pending_review'].includes(remote.data.subscriptionStatus)
     const neverVerified = !account.lastVerifiedAt
     const needsReactivation =
       expired ||
@@ -141,14 +146,23 @@ export class BootstrapService {
       }
     }
 
-    const pending =
-      this.pending && this.pending.identity.email === input.email.trim().toLowerCase()
-        ? this.pending
-        : await this.resolveRemote(input)
+    let pending: PendingLogin | null
+    if (this.pending && this.pending.identity.email === input.email.trim().toLowerCase()) {
+      const overview = await this.cloud.getOverview(this.pending.identity.token)
+      if (!overview.ok) return { success: false, error: overview.error }
+      pending = { identity: this.pending.identity, overview: overview.data }
+    } else {
+      pending = await this.resolveRemote(input)
+    }
 
     if (!pending) return { success: false, error: 'No se pudo validar la cuenta con la landing.' }
+    this.pending = pending
 
-    const licenseError = this.validateLicense(pending.overview, input.activationKey)
+    const activationKey =
+      pending.overview.subscriptionStatus === 'pending_review'
+        ? pending.overview.activationKey ?? ''
+        : input.activationKey
+    const licenseError = this.validateLicense(pending.overview, activationKey)
     if (licenseError) return { success: false, error: licenseError }
 
     const config = this.accounts.load()
@@ -191,8 +205,9 @@ export class BootstrapService {
         planName: pending.overview.planName,
         dbPath: setup.dbPath,
         token: pending.identity.token,
-        activationKey: input.activationKey.trim().toUpperCase(),
+        activationKey: activationKey.trim().toUpperCase(),
         expiresAt: pending.overview.dueAt,
+        subscriptionStatus: pending.overview.subscriptionStatus,
         activatedAt: now,
         lastVerifiedAt: now,
         company: input.company
@@ -232,12 +247,17 @@ export class BootstrapService {
       return { success: false, error: `Se requiere internet para activar: ${remote.error}` }
     }
 
-    const licenseError = this.validateLicense(remote.data, input.activationKey)
+    const activationKey =
+      remote.data.subscriptionStatus === 'pending_review'
+        ? remote.data.activationKey ?? ''
+        : input.activationKey
+    const licenseError = this.validateLicense(remote.data, activationKey)
     if (licenseError) return { success: false, error: licenseError }
 
     const now = new Date().toISOString()
-    account.activationKey = input.activationKey.trim().toUpperCase()
+    account.activationKey = activationKey.trim().toUpperCase()
     account.expiresAt = remote.data.dueAt
+    account.subscriptionStatus = remote.data.subscriptionStatus
     account.planName = remote.data.planName
     account.activatedAt = now
     account.lastVerifiedAt = now
@@ -368,14 +388,18 @@ export class BootstrapService {
   }
 
   private validateLicense(overview: CloudOverview, enteredKey: string): string | null {
-    const expected = overview.activationKey.trim().toUpperCase()
+    const expected = overview.activationKey?.trim().toUpperCase()
     const actual = enteredKey.trim().toUpperCase()
     if (!actual) return 'Ingrese la clave de activación.'
+    if (!expected) return 'La suscripción no tiene una KEY activa. Registre un pago válido en la landing.'
     if (actual !== expected) return 'La clave de activación no pertenece a esta suscripción.'
-    if (overview.subscriptionStatus !== 'active') {
+    if (!['active', 'pending_review'].includes(overview.subscriptionStatus)) {
       return 'La suscripción no está activa. Regularícela en la landing e intente nuevamente.'
     }
-    if (!overview.dueAt || new Date(`${overview.dueAt}T23:59:59`) < new Date()) {
+    if (
+      overview.subscriptionStatus === 'active' &&
+      (!overview.dueAt || new Date(`${overview.dueAt}T23:59:59`) < new Date())
+    ) {
       return 'La suscripción está vencida. Renuévela en la landing para continuar.'
     }
     return null
@@ -393,6 +417,7 @@ export class BootstrapService {
       name: account.name,
       organizationName: account.organizationName,
       expiresAt: account.expiresAt,
+      subscriptionStatus: account.subscriptionStatus ?? null,
       activated: Boolean(account.activatedAt),
       needsReactivation,
       lastVerifiedAt: account.lastVerifiedAt,

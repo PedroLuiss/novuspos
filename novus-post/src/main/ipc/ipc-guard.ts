@@ -14,18 +14,23 @@ const setupChannels = new Set<string>([
 
 let subscriptionAccessAllowed = false
 let subscriptionExpiresAt: number | null = null
+let provisionalAccessAllowed = false
 let bootstrapSetupAllowed = false
 
 export function setSubscriptionAccess(
   allowed: boolean,
   expiresAt: string | null = null,
-  allowSetup = false
+  allowSetup = false,
+  allowWithoutExpiry = false
 ): void {
   const expiration = expiresAt ? new Date(`${expiresAt}T23:59:59`).getTime() : Number.NaN
   subscriptionExpiresAt = Number.isFinite(expiration) ? expiration : null
+  provisionalAccessAllowed = allowWithoutExpiry && subscriptionExpiresAt === null
   bootstrapSetupAllowed = allowSetup
   subscriptionAccessAllowed =
-    allowed && subscriptionExpiresAt !== null && subscriptionExpiresAt >= Date.now()
+    allowed &&
+    (provisionalAccessAllowed ||
+      (subscriptionExpiresAt !== null && subscriptionExpiresAt >= Date.now()))
 }
 
 export const guardedIpcMain: Pick<typeof electronIpcMain, 'handle'> = {
@@ -33,8 +38,8 @@ export const guardedIpcMain: Pick<typeof electronIpcMain, 'handle'> = {
     electronIpcMain.handle(channel, (event, ...args) => {
       const licenseIsCurrent =
         subscriptionAccessAllowed &&
-        subscriptionExpiresAt !== null &&
-        subscriptionExpiresAt >= Date.now()
+        (provisionalAccessAllowed ||
+          (subscriptionExpiresAt !== null && subscriptionExpiresAt >= Date.now()))
 
       if (
         !licenseIsCurrent &&

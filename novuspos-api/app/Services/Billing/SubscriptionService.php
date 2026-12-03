@@ -26,6 +26,7 @@ class SubscriptionService
         private readonly AdminActivityNotificationService $activityNotifications,
         private readonly AdminSettingsService $adminSettings,
         private readonly ExchangeRateService $exchangeRates,
+        private readonly ActivationKeyService $activationKeys,
     ) {}
 
     /**
@@ -132,7 +133,7 @@ class SubscriptionService
             }
         }
 
-        $payment = DB::transaction(function () use ($data, $firstPart, $firstBank, $parts, $subscription, $user, $plan): Payment {
+        $result = DB::transaction(function () use ($data, $firstPart, $firstBank, $parts, $subscription, $user, $plan): array {
             $payment = $this->paymentRepository->create([
                 'subscription_id' => $subscription->id,
                 'user_id' => $user->id,
@@ -165,9 +166,12 @@ class SubscriptionService
             }
 
             $this->subscriptionRepository->update($subscription, ['status' => 'pending_review']);
+            $activationKey = $this->activationKeys->rotate($subscription->fresh());
 
-            return $payment;
+            return ['payment' => $payment, 'activationKey' => $activationKey];
         });
+        /** @var Payment $payment */
+        $payment = $result['payment'];
 
         $this->activityNotifications->notify(AdminNotificationActions::SUBSCRIPTION_PAID, [
             'name' => $user->name,
@@ -177,7 +181,10 @@ class SubscriptionService
             'reference' => $firstPart['reference'],
         ], (int) $user->id);
 
-        return $this->paymentToArray($payment->fresh(['parts']));
+        return [
+            ...$this->paymentToArray($payment->fresh(['parts'])),
+            'activationKey' => $result['activationKey'],
+        ];
     }
 
     public function ensureSubscription(User $user): Subscription
@@ -296,6 +303,9 @@ class SubscriptionService
             'id' => (string) $subscription->id,
             'planId' => $subscription->plan_slug,
             'status' => $status,
+            'activationKey' => in_array($status, ['active', 'pending_review'], true)
+                ? $this->activationKeys->currentOrIssue($subscription)
+                : null,
             'startedAt' => $subscription->started_at?->toDateString(),
             'renewsAt' => $subscription->renews_at?->toDateString(),
             'amount' => (float) $subscription->amount,

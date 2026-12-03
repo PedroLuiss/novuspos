@@ -10,11 +10,11 @@ export interface DashboardSummary {
   /** Estado efectivo enviado por la API; en demo se deriva de la fecha de pago. */
   subscriptionStatus: DashboardSubscriptionStatus
   /** Fecha en la que corresponde el próximo pago. */
-  dueAt: string
+  dueAt: string | null
   /** Clave completa que activa el sistema de escritorio; cambia con cada pago. */
   activationKey: string | null
   /** Fecha en la que se renueva la clave con el siguiente pago. */
-  activationKeyRenewsAt: string
+  activationKeyRenewsAt: string | null
   lastBackupAt: string | null
   /** Estado del equipo donde está instalado y activado NovusPOS. */
   desktop: DesktopDeviceSummary

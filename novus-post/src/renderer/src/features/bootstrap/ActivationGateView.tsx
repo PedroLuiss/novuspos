@@ -84,7 +84,11 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
             {account.offline && (
               <div className="flex items-start gap-1.5 text-[#C42B1C]">
                 <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                <span>Conéctese a internet para validar la clave y renovar la fecha.</span>
+                <span>
+                  {account.subscriptionStatus === 'pending_review'
+                    ? 'Conéctese a internet para validar la KEY provisional; el acceso durante la revisión requiere conexión.'
+                    : 'Conéctese a internet para validar la clave y renovar la fecha.'}
+                </span>
               </div>
             )}
             {account.reason && !account.offline && (
@@ -125,9 +129,9 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
             </button>
           </form>
           <p className="text-[10px] text-[#717783] text-center">
-            Renueve la suscripción desde el sitio oficial. La clave nueva solo se acepta cuando el
-            pago está aprobado y la cuenta tiene una vigencia activa; se requiere internet para
-            verificarla.
+            {account.subscriptionStatus === 'pending_review'
+              ? 'La KEY provisional activa NovusPOS mientras se revisa el comprobante. Si el pago es rechazado, el sistema se bloqueará hasta registrar un pago válido. Se requiere internet para verificarla.'
+              : 'Renueve la suscripción desde el sitio oficial e ingrese la KEY disponible en el panel. Las claves se verifican en línea.'}
           </p>
           <button
             type="button"

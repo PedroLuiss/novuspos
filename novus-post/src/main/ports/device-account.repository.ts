@@ -9,8 +9,9 @@ export interface DeviceAccount {
   planName: string
   dbPath: string
   token: string
-  activationKey: string
+  activationKey: string | null
   expiresAt: string | null
+  subscriptionStatus?: string | null
   activatedAt: string | null
   lastVerifiedAt: string | null
   company: BootstrapCompanyInput

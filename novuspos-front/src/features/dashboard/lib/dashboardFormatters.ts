@@ -14,13 +14,15 @@ export function lastBackupLabel(iso: string | null): string {
   return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(date)
 }
 
-export function formatPanelDate(iso: string): string {
+export function formatPanelDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
   return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
 }
 
-export function isOverdue(iso: string): boolean {
+export function isOverdue(iso: string | null): boolean {
+  if (!iso) return false
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return false
   const today = new Date()

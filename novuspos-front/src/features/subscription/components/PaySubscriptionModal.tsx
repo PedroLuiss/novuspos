@@ -14,6 +14,7 @@ import { PaymentPartsEditor } from './PaymentPartsEditor'
 import { PaymentRateCard } from './PaymentRateCard'
 import { PaymentSteps } from './PaymentSteps'
 import { PaymentSummary } from './PaymentSummary'
+import { ProvisionalActivationKey } from './ProvisionalActivationKey'
 
 interface Props {
   subscription: Subscription
@@ -161,8 +162,14 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
             <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
               Guardamos {submitted.parts?.length ?? 1} comprobante(s) por un total de{' '}
               <strong className="font-mono">{submitted.amountBsTotal ? formatBolivares(submitted.amountBsTotal) : amount}</strong>.
-              Tu suscripción quedó pendiente de evaluación y se activará cuando se confirme el pago.
+              Tu acceso de escritorio queda habilitado provisionalmente mientras se revisa el pago.
             </p>
+            <ProvisionalActivationKey activationKey={submitted.activationKey} />
+            {!submitted.activationKey && (
+              <p className="max-w-md rounded-lg bg-error-container px-3 py-2 text-left text-xs text-on-error-container" role="alert">
+                El servidor recibió el pago, pero no devolvió la KEY provisional. Actualiza el panel y contacta a soporte antes de usar el escritorio.
+              </p>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -260,17 +267,20 @@ export function PaySubscriptionModal({ subscription, plan, onClose, onPaid }: Pr
               )}
 
               {step === 3 && account && (
-                <PaymentSummary
-                  planName={plan.name}
-                  account={account}
-                  draft={draft}
-                  amount={amount}
-                  intervalLabel={intervalLabel}
-                  rateLabel={rateLabel}
-                  totalLabel={totalLabel}
-                  onEditMethod={() => setStep(1)}
-                  onEditProof={() => setStep(2)}
-                />
+                <>
+                  <PaymentSummary
+                    planName={plan.name}
+                    account={account}
+                    draft={draft}
+                    amount={amount}
+                    intervalLabel={intervalLabel}
+                    rateLabel={rateLabel}
+                    totalLabel={totalLabel}
+                    onEditMethod={() => setStep(1)}
+                    onEditProof={() => setStep(2)}
+                  />
+                  <ProvisionalActivationKey />
+                </>
               )}
             </div>
           </>

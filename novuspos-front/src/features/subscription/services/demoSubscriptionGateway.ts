@@ -109,6 +109,7 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
       amount: plan.price,
       currency: plan.currency,
       status: 'pending_review',
+      activationKey: `NVUS-DEMO-${Date.now().toString(36).toUpperCase()}`,
       proofName: request.proofName,
       proofDataUrl: request.proofDataUrl,
       exchangeRate: request.exchangeRate,
@@ -123,7 +124,11 @@ export const demoSubscriptionGateway: SubscriptionGateway = {
     }
 
     state.payments = [payment, ...state.payments]
-    state.subscription = { ...state.subscription, status: 'pending_review' }
+    state.subscription = {
+      ...state.subscription,
+      status: 'pending_review',
+      activationKey: payment.activationKey,
+    }
     writeState(state)
     return payment
   },

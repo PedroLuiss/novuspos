@@ -17,6 +17,8 @@ export interface Subscription {
   renewsAt: string
   amount: number
   currency: string
+  /** KEY provisional mientras el comprobante está pendiente de revisión. */
+  activationKey?: string | null
   /** No hay pagos aprobados y la fecha de prueba aún no venció. */
   isTrial?: boolean
 }
@@ -59,6 +61,8 @@ export interface PaymentRecord {
   amount: number
   currency: string
   status: PaymentStatus
+  /** Solo se devuelve al registrar un pago pendiente de revisión. */
+  activationKey?: string | null
   proofName?: string
   proofDataUrl?: string
   exchangeRate?: number | null

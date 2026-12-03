@@ -78,9 +78,11 @@ class SubscriptionPlanSelectionTest extends TestCase
             ->assertJsonPath('subscription.isTrial', false);
         $this->getJson('/api/v1/panel/overview')->assertOk()->assertJsonPath('activationKey', null);
 
-        $payment = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscription->id, 'novus-anual', '100008'))
+        $paymentResponse = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscription->id, 'novus-anual', '100008'))
             ->assertCreated()
-            ->json('id');
+            ->assertJsonStructure(['activationKey']);
+        $provisionalKey = $paymentResponse->json('activationKey');
+        $payment = $paymentResponse->json('id');
 
         $admin = User::factory()->create();
         $admin->assignRole('super-admin');
@@ -97,6 +99,7 @@ class SubscriptionPlanSelectionTest extends TestCase
         $dashboard = $this->getJson('/api/v1/panel/overview')->assertOk();
         $this->assertSame('active', $dashboard->json('subscriptionStatus'));
         $this->assertNotEmpty($dashboard->json('activationKey'));
+        $this->assertNotSame($provisionalKey, $dashboard->json('activationKey'));
     }
 
     public function test_registration_uses_zero_trial_days_saved_through_admin_settings_api(): void
@@ -149,12 +152,47 @@ class SubscriptionPlanSelectionTest extends TestCase
 
         $response = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($overview->json('subscription.id'), 'novus-anual', '100001'));
 
-        $response->assertCreated()->assertJsonPath('status', 'pending_review');
+        $response->assertCreated()
+            ->assertJsonPath('status', 'pending_review')
+            ->assertJsonStructure(['activationKey']);
+        $provisionalKey = $response->json('activationKey');
+        $this->assertNotEmpty($provisionalKey);
+        $this->getJson('/api/v1/billing/subscription')
+            ->assertOk()
+            ->assertJsonPath('subscription.status', 'pending_review')
+            ->assertJsonPath('subscription.activationKey', $provisionalKey);
+        $this->getJson('/api/v1/panel/overview')
+            ->assertOk()
+            ->assertJsonPath('subscriptionStatus', 'pending_review')
+            ->assertJsonPath('dueAt', null)
+            ->assertJsonPath('activationKey', $provisionalKey);
         $this->assertDatabaseHas('payments', [
             'user_id' => $user->id,
             'plan_slug' => 'novus-anual',
             'status' => 'pending_review',
         ]);
+    }
+
+    public function test_rejected_payment_removes_provisional_key_from_desktop_overview(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $subscriptionId = $this->getJson('/api/v1/billing/subscription')->assertOk()->json('subscription.id');
+        $payment = $this->postJson('/api/v1/billing/payments', $this->paymentPayload($subscriptionId, 'novus-anual', '100009'))
+            ->assertCreated()
+            ->assertJsonStructure(['activationKey'])
+            ->json('id');
+
+        Sanctum::actingAs(User::query()->where('email', 'admin@novuspos.com')->firstOrFail());
+        $this->patchJson("/api/v1/admin/payments/{$payment}/review", ['approved' => false])
+            ->assertOk()
+            ->assertJsonPath('status', 'rejected');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/v1/panel/overview')
+            ->assertOk()
+            ->assertJsonPath('subscriptionStatus', 'inactive')
+            ->assertJsonPath('activationKey', null);
     }
 
     public function test_other_plans_are_blocked_while_payment_is_under_review(): void

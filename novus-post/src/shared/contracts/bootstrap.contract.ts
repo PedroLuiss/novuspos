@@ -58,7 +58,7 @@ export interface CloudAccountPreview {
   planName: string
   subscriptionStatus: string
   dueAt: string | null
-  activationKey: string
+  activationKey: string | null
   lastBackupAt: string | null
   online: boolean
   /** `true` si este equipo ya tiene la SQLite de esta cuenta (revinculación). */
@@ -79,6 +79,7 @@ export interface DeviceAccountSummary {
   name: string
   organizationName: string
   expiresAt: string | null
+  subscriptionStatus?: string | null
   activated: boolean
   needsReactivation: boolean
   lastVerifiedAt: string | null

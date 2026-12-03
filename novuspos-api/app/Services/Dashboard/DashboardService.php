@@ -34,8 +34,15 @@ class DashboardService
         }
         $isTrial = $this->subscriptionService->isTrial($user, $subscription);
         $hasApprovedPayment = $this->subscriptionService->hasApprovedPayment($user);
+        $pendingPayment = $subscription->payments()
+            ->where('status', 'pending_review')
+            ->latest()
+            ->first();
+        $pendingPlanName = $pendingPayment?->plan_slug
+            ? $this->planRepository->findBySlug($pendingPayment->plan_slug)?->name
+            : null;
 
-        $activationKey = $status === 'active'
+        $activationKey = in_array($status, ['active', 'pending_review'], true)
             ? $this->activationKeys->currentOrIssue($subscription)
             : null;
 
@@ -43,11 +50,13 @@ class DashboardService
             'organizationName' => $user->organization_name ?? $user->name,
             'planName' => $isTrial
                 ? 'Plan de prueba'
-                : ($hasApprovedPayment ? ($plan?->name ?? 'NovusPOS Mensual') : 'Sin plan'),
+                : ($status === 'pending_review'
+                    ? ($pendingPlanName ?? $plan?->name ?? 'NovusPOS')
+                    : ($hasApprovedPayment ? ($plan?->name ?? 'NovusPOS Mensual') : 'Sin plan')),
             'subscriptionStatus' => $status === 'expired' ? 'inactive' : $status,
-            'dueAt' => $subscription->renews_at?->toDateString(),
+            'dueAt' => $status === 'pending_review' ? null : $subscription->renews_at?->toDateString(),
             'activationKey' => $activationKey,
-            'activationKeyRenewsAt' => $subscription->renews_at?->toDateString(),
+            'activationKeyRenewsAt' => $status === 'pending_review' ? null : $subscription->renews_at?->toDateString(),
             'lastBackupAt' => $backup?->backup_created_at?->toISOString() ?? $backup?->created_at?->toISOString(),
             'desktop' => $this->desktopDeviceService->summaryForUser($user),
         ];

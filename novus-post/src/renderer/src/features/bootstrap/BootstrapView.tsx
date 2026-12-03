@@ -75,6 +75,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
         return
       }
       setPreview(result.preview)
+      setActivationKey(result.preview.activationKey ?? '')
       if (result.preview.existingCompany) {
         setCompany({
           ...initialCompany,
@@ -219,6 +220,16 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
                   </span>
                 </div>
 
+                {preview?.subscriptionStatus === 'pending_review' && (
+                  <div className="flex items-start gap-2 p-3 rounded-md bg-[#FFF7E0] border border-[#F2D28B] text-xs text-[#694B00]">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">
+                      El pago está en revisión. La KEY provisional ya está cargada y permite activar el escritorio
+                      mientras se decide; si el pago se rechaza, NovusPOS se bloqueará hasta registrar un pago válido.
+                    </span>
+                  </div>
+                )}
+
                 {isReconnect && (
                   <div className="flex items-start gap-2 p-3 rounded-md bg-[#EFF6FC] border border-[#CDE3F5] text-xs text-[#0F548C]">
                     <DatabaseBackup size={16} className="shrink-0 mt-0.5" />
@@ -232,14 +243,21 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
                 )}
 
                 <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Clave de activación (obtenida en la landing) *
+                  {preview?.subscriptionStatus === 'pending_review'
+                    ? 'KEY provisional (pago en revisión)'
+                    : 'Clave de activación (obtenida en la landing) *'}
                   <div className="relative flex items-center">
                     <KeyRound size={16} className="absolute left-3 text-[#717783]" />
                     <input
-                      required
+                      required={preview?.subscriptionStatus !== 'pending_review'}
+                      readOnly={preview?.subscriptionStatus === 'pending_review'}
                       value={activationKey}
                       onChange={(event) => setActivationKey(event.target.value.toUpperCase())}
-                      placeholder="NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                      placeholder={
+                        preview?.subscriptionStatus === 'pending_review'
+                          ? 'KEY provisional cargada desde la landing'
+                          : 'NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX'
+                      }
                       className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs font-mono outline-none focus:shadow-[0_0_0_2px_#0067C0]"
                     />
                   </div>
