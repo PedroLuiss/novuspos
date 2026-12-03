@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { CashRegisterData } from '@shared/contracts'
 import { formatCurrency, formatCurrencyTotals } from '../../../shared/lib/currency'
+import { isWithinDateRange, matchesDifference } from '../cashShiftHistoryFilters'
+import {
+  CashShiftHistoryFilters,
+  type CashShiftHistoryDateRange,
+  type CashShiftHistoryDifferenceFilter
+} from './CashShiftHistoryFilters'
+import { CashShiftHistoryMetric } from './CashShiftHistoryMetric'
+import { CashShiftHistoryPagination } from './CashShiftHistoryPagination'
 
 interface CashShiftHistoryPanelProps {
   options: CashRegisterData['shiftOptions']
@@ -10,8 +18,6 @@ interface CashShiftHistoryPanelProps {
   onRefresh: () => void
   onClose: () => void
 }
-
-type DateRange = 'ALL' | 'TODAY' | '7D' | '30D'
 
 const formatDate = (date: string | undefined): string =>
   date ? new Date(date).toLocaleString('es-VE') : '—'
@@ -30,20 +36,6 @@ function formatDuration(openedAt: string, closedAt?: string): string {
   return `${minutes} min`
 }
 
-function isWithinDateRange(date: string | undefined, range: DateRange): boolean {
-  if (range === 'ALL') return true
-  if (!date) return false
-
-  const timestamp = new Date(date).getTime()
-  if (!Number.isFinite(timestamp)) return false
-
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  if (range === '7D') start.setDate(start.getDate() - 6)
-  if (range === '30D') start.setDate(start.getDate() - 29)
-  return timestamp >= start.getTime()
-}
-
 export function CashShiftHistoryPanel({
   options,
   selectedShiftId,
@@ -53,15 +45,41 @@ export function CashShiftHistoryPanel({
   onClose
 }: CashShiftHistoryPanelProps): React.JSX.Element {
   const [cashierFilter, setCashierFilter] = useState('')
-  const [dateRange, setDateRange] = useState<DateRange>('ALL')
-  const closedShifts = useMemo(() => options.filter((option) => option.closedAt), [options])
-  const filteredShifts = closedShifts.filter(
-    (option) =>
-      `${option.cashierName} ${option.stationName}`
-        .toLocaleLowerCase()
-        .includes(cashierFilter.trim().toLocaleLowerCase()) &&
-      isWithinDateRange(option.closedAt, dateRange)
+  const [dateRange, setDateRange] = useState<CashShiftHistoryDateRange>('ALL')
+  const [differenceFilter, setDifferenceFilter] = useState<CashShiftHistoryDifferenceFilter>('ALL')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const closedShifts = useMemo(
+    () =>
+      options
+        .filter((option) => option.closedAt)
+        .sort((left, right) => {
+          const leftDate = new Date(left.closedAt ?? '').getTime()
+          const rightDate = new Date(right.closedAt ?? '').getTime()
+          return (
+            (Number.isFinite(rightDate) ? rightDate : 0) -
+            (Number.isFinite(leftDate) ? leftDate : 0)
+          )
+        }),
+    [options]
   )
+  const filteredShifts = useMemo(
+    () =>
+      closedShifts.filter(
+        (option) =>
+          `${option.cashierName} ${option.stationName} ${option.id}`
+            .toLocaleLowerCase()
+            .includes(cashierFilter.trim().toLocaleLowerCase()) &&
+          isWithinDateRange(option.closedAt, dateRange) &&
+          matchesDifference(option.difference, differenceFilter)
+      ),
+    [cashierFilter, closedShifts, dateRange, differenceFilter]
+  )
+  const totalPages = Math.max(1, Math.ceil(filteredShifts.length / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const visibleShifts = filteredShifts.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const hasActiveFilters =
+    Boolean(cashierFilter.trim()) || dateRange !== 'ALL' || differenceFilter !== 'ALL'
   const balancedCount = filteredShifts.filter((shift) => shift.difference === 0).length
   const shortfalls = filteredShifts.filter((shift) => (shift.difference ?? 0) < 0)
   const surpluses = filteredShifts.filter((shift) => (shift.difference ?? 0) > 0)
@@ -86,56 +104,51 @@ export function CashShiftHistoryPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#5C5C5C]">
-              Cajero
-              <input
-                type="search"
-                value={cashierFilter}
-                onChange={(event) => setCashierFilter(event.target.value)}
-                placeholder="Nombre del cajero o caja"
-                className="rounded border border-[#D1D1D1] bg-white px-2 py-1.5 font-normal text-[#1B1B1B]"
-              />
-            </label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#5C5C5C]">
-              Cierre
-              <select
-                value={dateRange}
-                onChange={(event) => setDateRange(event.target.value as DateRange)}
-                className="rounded border border-[#D1D1D1] bg-white px-2 py-1.5 font-normal text-[#1B1B1B]"
-              >
-                <option value="ALL">Todo el historial</option>
-                <option value="TODAY">Hoy</option>
-                <option value="7D">Últimos 7 días</option>
-                <option value="30D">Últimos 30 días</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={onRefresh}
+            <CashShiftHistoryFilters
+              cashierFilter={cashierFilter}
+              dateRange={dateRange}
+              differenceFilter={differenceFilter}
+              hasActiveFilters={hasActiveFilters}
               disabled={disabled}
-              className="rounded border border-[#D1D1D1] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#F3F3F3] disabled:opacity-50"
-            >
-              {disabled ? 'Actualizando…' : 'Actualizar'}
-            </button>
+              onCashierFilterChange={(value) => {
+                setCashierFilter(value)
+                setPage(1)
+              }}
+              onDateRangeChange={(value) => {
+                setDateRange(value)
+                setPage(1)
+              }}
+              onDifferenceFilterChange={(value) => {
+                setDifferenceFilter(value)
+                setPage(1)
+              }}
+              onReset={() => {
+                setCashierFilter('')
+                setDateRange('ALL')
+                setDifferenceFilter('ALL')
+                setPage(1)
+              }}
+              onRefresh={onRefresh}
+            />
           </div>
         </header>
         <div className="grid gap-2 border-b border-[#E5E5E5] bg-[#F9F9F9] p-3 sm:grid-cols-2 xl:grid-cols-4">
-          <HistoryMetric
+          <CashShiftHistoryMetric
             label="Turnos cerrados"
             value={filteredShifts.length.toLocaleString('es-VE')}
           />
-          <HistoryMetric
+          <CashShiftHistoryMetric
             label="Cuadre exacto"
             value={balancedCount.toLocaleString('es-VE')}
             detail={`${filteredShifts.length ? ((balancedCount / filteredShifts.length) * 100).toFixed(0) : 0}% de los resultados`}
           />
-          <HistoryMetric
+          <CashShiftHistoryMetric
             label="Faltantes acumulados"
             value={shortfallTotal || '—'}
             detail={`${shortfalls.length} turnos con diferencia`}
             tone="danger"
           />
-          <HistoryMetric
+          <CashShiftHistoryMetric
             label="Sobrantes acumulados"
             value={surplusTotal || '—'}
             detail={`${surpluses.length} turnos con diferencia`}
@@ -167,7 +180,7 @@ export function CashShiftHistoryPanel({
                   </td>
                 </tr>
               ) : (
-                filteredShifts.map((shift) => (
+                visibleShifts.map((shift) => (
                   <tr
                     key={shift.id}
                     className={
@@ -250,6 +263,17 @@ export function CashShiftHistoryPanel({
             </tbody>
           </table>
         </div>
+        <CashShiftHistoryPagination
+          page={currentPage}
+          pageSize={pageSize}
+          totalItems={filteredShifts.length}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size)
+            setPage(1)
+          }}
+        />
         <footer className="flex justify-end border-t border-[#E5E5E5] bg-[#F9F9F9] px-4 py-3">
           <button
             type="button"
@@ -261,28 +285,5 @@ export function CashShiftHistoryPanel({
         </footer>
       </section>
     </div>
-  )
-}
-
-function HistoryMetric({
-  label,
-  value,
-  detail,
-  tone = 'default'
-}: {
-  label: string
-  value: string
-  detail?: string
-  tone?: 'default' | 'danger' | 'warning'
-}): React.JSX.Element {
-  const valueColor =
-    tone === 'danger' ? 'text-[#C42B1C]' : tone === 'warning' ? 'text-amber-700' : 'text-[#1B1B1B]'
-
-  return (
-    <article className="rounded border border-[#E5E5E5] bg-white px-3 py-2.5">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-[#5C5C5C]">{label}</p>
-      <p className={`mt-1 font-mono text-lg font-bold ${valueColor}`}>{value}</p>
-      {detail && <p className="mt-0.5 text-[10px] text-[#717783]">{detail}</p>}
-    </article>
   )
 }

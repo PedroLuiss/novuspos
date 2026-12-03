@@ -26,7 +26,7 @@ export function SiteHeader({
           {visible('features') && <a className={linkClass} href="#caracteristicas">{header.features}</a>}
           {visible('products') && <a className={linkClass} href="#productos">{header.products}</a>}
           {visible('pricing') && <a className={linkClass} href="#precios">{header.pricing}</a>}
-          <a className={linkClass} href="#inicio">{header.docs}</a>
+          {visible('faq') && <a className={linkClass} href="#preguntas-frecuentes">{header.docs}</a>}
         </nav>
         {isAuthenticated ? (
           <div className="flex items-center gap-space-xs">

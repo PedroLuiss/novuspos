@@ -11,7 +11,7 @@ const iconToneClass: Record<string, string> = {
 /** Preguntas frecuentes editables; los iconos se conservan por posición. */
 export function HardwareFaq({ section }: { section: LandingCopy['faq'] }) {
   return (
-    <section className="w-full px-margin py-space-xl max-w-5xl mx-auto">
+    <section id="preguntas-frecuentes" className="w-full px-margin py-space-xl max-w-5xl mx-auto">
       <div className="text-center max-w-2xl mx-auto mb-space-xl">
         <span className="font-label-sm text-label-sm text-primary uppercase font-bold tracking-widest block mb-space-xs">
           {section.eyebrow}

@@ -90,7 +90,7 @@ export const httpAdminGateway: AdminGateway = {
   getSettings: () => apiClient.get<AdminSettings>(ADMIN_ENDPOINTS.settings, { headers: authHeaders() }),
   saveSettings: (settings) => apiClient.put<AdminSettings>(ADMIN_ENDPOINTS.settings, settings, { headers: authHeaders() }),
   async getLanding(): Promise<LandingConfig> {
-    const payload = await apiClient.get<unknown>(ADMIN_ENDPOINTS.landing, { headers: authHeaders() })
+    const payload = await apiClient.get<unknown>(ADMIN_ENDPOINTS.landing, { headers: authHeaders(), cache: 'no-store' })
     const data = payload && typeof payload === 'object' && !Array.isArray(payload)
       ? (payload as Record<string, unknown>).config ?? payload
       : payload

@@ -27,6 +27,23 @@ export function LandingBuilderPage() {
 
   if (editor.isLoading) return <LandingSkeleton />
 
+  if (editor.loadError) {
+    return (
+      <div className="flex flex-col gap-5">
+        <AdminPageHeader
+          eyebrow="Sitio Web Público"
+          title="Constructor de la Landing Page"
+          description="La configuración publicada no está disponible en este momento."
+        />
+        <AdminAlert tone="error">{editor.error}</AdminAlert>
+        <button type="button" onClick={() => void editor.retryLoad()} className={adminSecondaryButton}>
+          <MS name="refresh" className="text-[16px]" />
+          Reintentar carga
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <AdminPageHeader

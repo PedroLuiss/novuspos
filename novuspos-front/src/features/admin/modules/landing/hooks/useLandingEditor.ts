@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LANDING_DEFAULTS } from '@/shared/services/landing/defaults'
-import { landingStore, normalizeLandingConfig } from '@/shared/services/landing/landingStore'
+import { normalizeLandingConfig } from '@/shared/services/landing/landingStore'
 import type {
   LandingBranding,
   LandingConfig,
@@ -13,6 +13,7 @@ import type {
 } from '@/shared/services/landing/types'
 import { adminService } from '@/features/admin/core/services/adminService'
 import { saveBlob } from '@/shared/services/landing/desktopDownload'
+import { notifyLandingPublished } from '@/shared/services/landing/landingUpdates'
 
 const initial = normalizeLandingConfig(LANDING_DEFAULTS)
 
@@ -21,6 +22,7 @@ export function useLandingEditor() {
   const [draft, setDraft] = useState<LandingConfig>(initial)
   const [savedSnapshot, setSavedSnapshot] = useState(JSON.stringify(initial))
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingDownload, setIsUploadingDownload] = useState(false)
   const [downloadProgress, setDownloadProgress] = useState(0)
@@ -29,14 +31,18 @@ export function useLandingEditor() {
 
   const load = useCallback(() => {
     setIsLoading(true)
+    setLoadError(false)
     setError(null)
     return adminService
       .getLanding()
-      .catch(() => landingStore.read())
       .then((config) => {
         const normalized = normalizeLandingConfig(config)
         setDraft(normalized)
         setSavedSnapshot(JSON.stringify(normalized))
+      })
+      .catch(() => {
+        setLoadError(true)
+        setError('No se pudo cargar la configuración publicada. Revisa tu conexión y vuelve a intentarlo; no publicaremos valores locales sobre el sitio.')
       })
       .finally(() => setIsLoading(false))
   }, [])
@@ -156,6 +162,7 @@ export function useLandingEditor() {
   }, [mutate])
 
   const save = useCallback(async () => {
+    if (loadError) return false
     setIsSaving(true)
     setSaved(false)
     setError(null)
@@ -164,6 +171,7 @@ export function useLandingEditor() {
       setDraft(updated)
       setSavedSnapshot(JSON.stringify(updated))
       setSaved(true)
+      notifyLandingPublished()
       return true
     } catch (cause) {
       const withoutSpace = cause instanceof DOMException && (cause.name === 'QuotaExceededError' || cause.code === 22)
@@ -176,7 +184,7 @@ export function useLandingEditor() {
     } finally {
       setIsSaving(false)
     }
-  }, [draft])
+  }, [draft, loadError])
 
   const reset = useCallback(() => {
     setDraft(JSON.parse(savedSnapshot) as LandingConfig)
@@ -188,6 +196,7 @@ export function useLandingEditor() {
     draft,
     isDirty: JSON.stringify(draft) !== savedSnapshot,
     isLoading,
+    loadError,
     isSaving,
     isUploadingDownload,
     downloadProgress,
@@ -207,5 +216,6 @@ export function useLandingEditor() {
     restoreDefaults,
     save,
     reset,
+    retryLoad: load,
   }
 }

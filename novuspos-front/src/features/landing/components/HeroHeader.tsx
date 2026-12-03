@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { TRUST_BADGE_ICONS } from '@/shared/services/landing/defaults'
-import { requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
+import { continueToPlans, requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
 import type { LandingCopy, LandingDownload } from '@/shared/services/landing/types'
 import { MS } from '@/shared/ui/MS'
 
@@ -12,7 +12,7 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
 
   const handleDownload = () => {
     if (!download?.url) {
-      document.getElementById('descargar')?.scrollIntoView({ behavior: 'smooth' })
+      continueToPlans()
       return
     }
     setIsDownloading(true)
@@ -45,8 +45,10 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
             >
               <MS name={isDownloading ? 'progress_activity' : 'download'} className={`text-[24px] transition-transform ${isDownloading ? 'animate-spin' : 'cta-download-icon'}`} />
               <span className="flex flex-col text-left">
-                <span>{isDownloading ? 'Preparando descarga…' : hero.primaryCta}</span>
-                <span className="font-label-sm text-label-sm text-on-primary/80 font-normal">{hero.primaryCtaNote}</span>
+                <span>{isDownloading ? 'Preparando descarga…' : download ? hero.primaryCta : 'Ver planes disponibles'}</span>
+                <span className="font-label-sm text-label-sm text-on-primary/80 font-normal">
+                  {download ? hero.primaryCtaNote : 'Consulta precios y condiciones vigentes'}
+                </span>
               </span>
             </button>
             <a

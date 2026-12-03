@@ -7,7 +7,7 @@ import type { LandingGateway } from './landingGateway'
 /** La landing pública no exige token; el panel maestro envía el suyo por inyección. */
 export const httpLandingGateway: LandingGateway = {
   async getLanding() {
-    const payload = await apiClient.get<unknown>(LANDING_ENDPOINTS.config, { auth: false })
+    const payload = await apiClient.get<unknown>(LANDING_ENDPOINTS.config, { auth: false, cache: 'no-store' })
     const data = payload && typeof payload === 'object' && !Array.isArray(payload)
       ? (payload as Record<string, unknown>).config ?? (payload as Record<string, unknown>).landing ?? payload
       : payload

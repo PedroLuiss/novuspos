@@ -113,8 +113,8 @@ const defaultComparisonRows: LandingComparisonRow[] = [
   },
   {
     capacity: 'Velocidad al buscar productos',
-    novuspos: '✓ Encuentra productos al instante en tu computadora',
-    web: '× Depende de la velocidad de la red',
+    novuspos: '✓ Busca por nombre, código o código de barras en el catálogo local',
+    web: 'La disponibilidad puede depender de la conexión y del servicio',
   },
   {
     capacity: 'Venta por peso',
@@ -129,7 +129,7 @@ const defaultComparisonRows: LandingComparisonRow[] = [
   {
     capacity: 'Precio de la suscripción',
     novuspos: 'Consulta los planes disponibles en la sección de precios.',
-    web: '$29 a $79 USD / mes + cobros por terminal',
+    web: 'Depende del proveedor y del plan seleccionado',
   },
 ]
 
@@ -137,8 +137,8 @@ const defaultProductGroups: LandingProductGroup[] = [
   {
     title: 'Lo de todos los días',
     description:
-      'Abarrotes, refrescos, lácteos, panadería, limpieza, cuidado personal, frutas y verduras. Las categorías más comunes ya están listas y también puedes crear las tuyas. Si le subes una foto al producto, aparece en la tabla; si no, el programa le pone una letra con su color.',
-    example: 'Arroz, aceite, gaseosas, leche, pan, detergente, shampoo, manzanas.',
+      'Abarrotes, refrescos, lácteos, panadería, limpieza, cuidado personal, frutas y hortalizas. Puedes crear las categorías de tu negocio y agregar productos con o sin foto.',
+    example: 'Arroz, aceite, gaseosas, queso blanco, pan canilla, detergente, champú, cambur.',
   },
   {
     title: 'Por pieza, por caja o por peso',
@@ -162,13 +162,13 @@ const defaultProductGroups: LandingProductGroup[] = [
 
 const defaultProductVarieties: LandingProductVariety[] = [
   { category: 'Bebidas', items: ['Gaseosa 600 ml', 'Agua mineral', 'Jugo de naranja', 'Cerveza 355 ml'] },
-  { category: 'Lácteos y huevos', items: ['Leche 1 L', 'Queso panela', 'Yogur griego', 'Huevo 12 piezas'] },
-  { category: 'Despensa', items: ['Arroz 1 kg', 'Frijol 1 kg', 'Aceite 850 ml', 'Atún 140 g', 'Pasta 200 g', 'Café soluble'] },
-  { category: 'Snacks y dulces', items: ['Papas fritas', 'Galletas Marías', 'Chocolate', 'Cacahuates'] },
-  { category: 'Panadería', items: ['Pan de caja', 'Pan integral', 'Medias noches', 'Donas', 'Pan tostado'] },
+  { category: 'Lácteos y huevos', items: ['Leche 1 L', 'Queso blanco', 'Yogur natural', 'Cartón de huevos'] },
+  { category: 'Despensa', items: ['Arroz 1 kg', 'Caraotas 1 kg', 'Harina de maíz 1 kg', 'Aceite 900 ml', 'Pasta 1 kg', 'Café molido'] },
+  { category: 'Snacks y dulces', items: ['Platanitos', 'Galletas', 'Chocolate', 'Maní tostado'] },
+  { category: 'Panadería', items: ['Pan canilla', 'Pan campesino', 'Cachitos', 'Golfeados', 'Pan de sándwich'] },
   { category: 'Limpieza', items: ['Detergente 1 kg', 'Suavizante', 'Cloro', 'Papel higiénico', 'Servilletas'] },
-  { category: 'Cuidado personal', items: ['Jabón de tocador', 'Shampoo 400 ml', 'Pasta dental', 'Desodorante', 'Rastrillos'] },
-  { category: 'Frutas y verduras', items: ['Manzana', 'Plátano', 'Jitomate', 'Aguacate', 'Limón'] },
+  { category: 'Cuidado personal', items: ['Jabón de baño', 'Champú 400 ml', 'Crema dental', 'Desodorante', 'Afeitadoras'] },
+  { category: 'Frutas y hortalizas', items: ['Cambur', 'Tomate', 'Aguacate', 'Limón', 'Cebolla'] },
 ]
 
 const defaultProductCapabilities: LandingProductCapability[] = [
@@ -203,7 +203,7 @@ const defaultFaqs: LandingFaq[] = [
     id: 'sin-internet',
     question: '¿Puedo seguir trabajando si no hay internet?',
     answer:
-      'Sí. Ventas, cobros y ajustes quedan registrados al momento y siguen disponibles cuando vuelves a abrir el programa. Puedes cobrar, consultar tu inventario y hacer tu corte sin depender de la conexión. Solo el acceso inicial, la recuperación de clave y las tasas de cambio necesitan internet.',
+      'Sí. Con una suscripción activa, las ventas, el inventario y la caja local siguen funcionando si se interrumpe internet. Necesitas conexión para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
   },
   {
     id: 'venta-por-peso',
@@ -216,6 +216,12 @@ const defaultFaqs: LandingFaq[] = [
     question: '¿Qué necesito para empezar?',
     answer:
       'NovusPOS funciona en Windows 10 y Windows 11 (en computadoras de 64 bits), así que no necesitas la versión más reciente para empezar. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px.',
+  },
+  {
+    id: 'suscripcion',
+    question: '¿Qué pasa si vence la suscripción o rechazan mi pago?',
+    answer:
+      'El sistema de escritorio se bloquea hasta que renueves la suscripción y actives una clave válida. Si tu pago está en revisión, puedes seguir usando NovusPOS mientras la clave provisional esté activa; si el pago se rechaza, tendrás que generar un nuevo pago y activar la clave correspondiente.',
   },
 ]
 
@@ -248,8 +254,8 @@ const defaultScreenshots: LandingScreenshot[] = [
 ]
 
 const defaultLogos: LandingBranding = {
-  header: { src: '/novuspos-logo.png', alt: 'NovusPOS Logo' },
-  footer: { src: '/novuspos-logo.png', alt: 'NovusPOS Logo' },
+  header: { src: '/novuspos-logo.png', alt: 'Logo de NovusPOS' },
+  footer: { src: '/novuspos-logo.png', alt: 'Logo de NovusPOS' },
 }
 
 /** Estado inicial completo; es inmutable y sirve para restaurar la landing original. */
@@ -270,32 +276,32 @@ export const LANDING_DEFAULTS: LandingConfig = {
       features: 'Características',
       products: 'Productos',
       pricing: 'Precios',
-      docs: 'Documentación',
+      docs: 'Preguntas frecuentes',
       login: 'Iniciar Sesión',
     },
     hero: {
       headlineLead: 'El punto de venta para Windows que tu negocio necesita: ',
       headlineAccent: 'rápido, confiable',
-      headlineTail: ' y siempre disponible',
+      headlineTail: ' para el trabajo diario',
       sloganLabel: 'Lema oficial:',
       slogan: 'NovusPOS — Diseñado para crecer contigo',
       description:
-        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.',
+        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, tus datos locales y el trabajo diario siguen disponibles aunque se interrumpa internet. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
       primaryCta: 'Descargar para Windows',
-      primaryCtaNote: 'Planes mensuales y anuales disponibles',
+      primaryCtaNote: 'Disponible después de iniciar sesión',
       secondaryCta: 'Ver capturas del sistema',
       trustBadges: [
         'Instalador para Windows',
-        'Tu información siempre disponible',
+        'Datos locales en tu equipo',
         'Trabaja sin internet',
-        'Condiciones de acceso transparentes',
+        'Requiere suscripción activa',
       ],
     },
     features: {
       eyebrow: 'PENSADO PARA TU DÍA A DÍA',
       title: 'Todo para vender, controlar tu inventario y cerrar el día con confianza',
       description:
-        'Olvídate de páginas lentas y de depender de la conexión para cobrar. NovusPOS trabaja desde tu computadora y te acompaña incluso cuando no hay internet.',
+        'NovusPOS trabaja desde tu computadora. Con una suscripción activa, puedes continuar las operaciones locales cuando se interrumpe internet.',
       items: defaultFeatures,
     },
     products: {
@@ -326,7 +332,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       eyebrow: 'PRECIO TRANSPARENTE • CERO SORPRESAS',
       title: 'Elige cómo quieres pagar',
       description:
-        'Mes a mes si prefieres empezar con calma, o un solo pago al año si ya sabes que NovusPOS es para ti. Sin límites de artículos, costos ocultos ni comisiones sobre tus ventas.',
+        'Elige un plan mensual o anual según las opciones vigentes. Consulta sus condiciones antes de pagar; NovusPOS no cobra comisiones sobre tus ventas.',
       compatibility: 'Para Windows 10 o Windows 11',
       benefits: [
         { strong: 'Instalación completa', rest: ' en tu computadora, lista para trabajar desde el primer día.' },
@@ -347,7 +353,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       items: defaultFaqs,
     },
     finalCta: {
-      eyebrow: 'COMIENZA HOY MISMO EN MENOS DE 2 MINUTOS',
+      eyebrow: 'EMPIEZA CUANDO ESTÉS LISTO',
       title: 'Descarga NovusPOS y lleva el control total de tu negocio',
       description:
         'Instala el programa, agrega tus productos desde Excel o empieza a vender de inmediato. Diseñado para crecer contigo.',
@@ -357,13 +363,37 @@ export const LANDING_DEFAULTS: LandingConfig = {
     footer: {
       description:
         'Diseñado para crecer contigo. Software de punto de venta para comercios que quieren vender, controlar su inventario y cerrar el día con confianza.',
-      legal: '© 2026 NovusPOS Technologies Ltd. Todos los derechos reservados.',
-      status: 'Tu negocio, siempre disponible',
-      currency: 'Moneda: USD',
+      legal: '© 2026 NovusPOS. Todos los derechos reservados.',
+      status: 'Tu operación local, bajo tu control',
+      currency: 'Moneda según cada plan',
       columns: [
-        { title: 'Producto', links: ['Punto de Venta', 'Venta por peso', 'Cobro rápido', 'Planes y precios'] },
-        { title: 'Ayuda', links: ['Guía de uso', 'Centro de ayuda', 'Novedades', 'Preguntas frecuentes'] },
-        { title: 'Legal', links: ['Política de Privacidad', 'Términos del Servicio', 'Licencia de uso', 'Protección de datos'] },
+        {
+          title: 'Producto',
+          links: [
+            { label: 'Punto de Venta', href: '#caracteristicas' },
+            { label: 'Venta por peso', href: '#caracteristicas' },
+            { label: 'Cobro rápido', href: '#caracteristicas' },
+            { label: 'Planes y precios', href: '#precios' },
+          ],
+        },
+        {
+          title: 'Ayuda',
+          links: [
+            { label: 'Guía de uso', href: '' },
+            { label: 'Centro de ayuda', href: '' },
+            { label: 'Novedades', href: '' },
+            { label: 'Preguntas frecuentes', href: '#preguntas-frecuentes' },
+          ],
+        },
+        {
+          title: 'Legal',
+          links: [
+            { label: 'Política de Privacidad', href: '' },
+            { label: 'Términos del Servicio', href: '' },
+            { label: 'Licencia de uso', href: '' },
+            { label: 'Protección de datos', href: '' },
+          ],
+        },
       ],
     },
   },

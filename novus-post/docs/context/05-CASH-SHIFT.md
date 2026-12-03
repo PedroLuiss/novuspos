@@ -24,7 +24,7 @@
 - Arqueo: `efectivo esperado = fondo inicial + suma(cash_effect)`. El cierre persiste el efectivo contado y la diferencia.
 - Los montos de apertura, cierre e ingresos/egresos manuales se redondean a centavos; el campo muestra dos decimales al perder el foco y admite coma o punto decimal.
 - El modal de cierre muestra el esperado de gaveta, el desglose de fondo inicial, efectivo de ventas, abonos, ingresos manuales, gastos y devoluciones en efectivo, además del número de tickets. Instruye excluir tarjeta/crédito del conteo y calcula sobrante/faltante en vivo al escribir el total contado; antes de ingresar el monto no muestra una diferencia engañosa.
-- El historial administrativo de cajas cerradas solo se muestra a usuarios `ADMIN`. La tabla incluye turnos de todos los cajeros, duración, fondo inicial, efectivo esperado/contado y estado de desviación; ofrece indicadores de cuadres, faltantes y sobrantes, filtros por cajero y fecha de cierre y actualización manual. `Ver detalle` abre el turno para consultar balance, pagos, movimientos y facturas.
+- El historial administrativo de cajas cerradas solo se muestra a usuarios `ADMIN`. La tabla incluye turnos de todos los cajeros, duración, fondo inicial, efectivo esperado/contado y estado de desviación; ofrece indicadores sobre todos los resultados filtrados y filtros por cajero/caja/ID, fecha de cierre (hoy, 7 o 30 días) y resultado (cuadre exacto, faltante, sobrante o sin dato). La tabla pagina en el renderer, ordena los cierres más recientes primero y permite elegir 10, 25, 50 o 100 filas; muestra el rango y la página actual, y reinicia a la primera página al cambiar filtros o tamaño. `Ver detalle` abre el turno para consultar balance, pagos, movimientos y facturas.
 - Los importes se presentan en la moneda snapshot de cada turno/ticket/movimiento. Los totales de historial y monitoreo se agrupan por moneda para no sumar montos incompatibles de turnos de distintas épocas.
 - `ADMIN` también dispone del selector **Cajas abiertas de cajeros**, que lista todos los usuarios CASHIER activos, incluso si todavía no abrieron turno. Las tarjetas sin turno muestran la caja asignada y el estado `SIN APERTURA`, sin habilitar la consulta; las tarjetas abiertas presentan ventas netas, tickets vigentes, fondo inicial, efectivo esperado, hora y duración. Los totales solo consideran turnos abiertos y excluyen tickets devueltos. Al seleccionar un turno se consulta el balance, movimientos y ventas; la vista aclara que no habilita acciones de modificación o cierre. Si un administrador no tiene una caja propia abierta, el registro carga inicialmente la caja de cajero abierta más reciente. El backend sigue limitando a cada usuario no administrador a sus propios turnos, también cuando se manipula el IPC.
 - El nombre asignado a la caja queda fijo por turno: el encabezado, monitoreo/historial, detalle de movimientos y facturas lo muestran junto al cajero. Los abonos a clientes exponen la caja desde su turno vinculado, por lo que un cambio futuro del nombre del usuario no altera la trazabilidad histórica. Usuarios CASHIER deben tener una asignación no vacía, validada tanto en el formulario de Ajustes como en `UserService`.
@@ -64,9 +64,13 @@ src/
 └── renderer/src/features/cash-shift/
     ├── CashShiftView.tsx
     ├── api/cash.api.ts
+    ├── cashShiftHistoryFilters.ts
     └── components/
         ├── CashTicketsPanel.tsx
         ├── CashShiftHistoryPanel.tsx
+        ├── CashShiftHistoryFilters.tsx
+        ├── CashShiftHistoryMetric.tsx
+        ├── CashShiftHistoryPagination.tsx
         ├── CashierOpenShiftsPanel.tsx
         ├── CashCloseSummary.tsx
         ├── CashShiftDialog.tsx

@@ -1,5 +1,6 @@
 import type { LandingCopy, LandingFeature, LandingFaq, LandingLinkColumn, SectionHeading } from '@/shared/services/landing/types'
 import { FieldGroup, LandingField } from './LandingField'
+import { LandingFooterLinksEditor } from './LandingFooterLinksEditor'
 import { LandingListEditor } from './LandingListEditor'
 import type { CopyPatch } from '../types'
 
@@ -34,7 +35,7 @@ export function HeaderPanel({ copy, patch }: PanelProps) {
       <LandingField label="Características" value={copy.header.features} onChange={(features) => patch('header', { features })} />
       <LandingField label="Productos" value={copy.header.products} onChange={(products) => patch('header', { products })} />
       <LandingField label="Precios" value={copy.header.pricing} onChange={(pricing) => patch('header', { pricing })} />
-      <LandingField label="Documentación" value={copy.header.docs} onChange={(docs) => patch('header', { docs })} />
+      <LandingField label="Preguntas frecuentes" value={copy.header.docs} onChange={(docs) => patch('header', { docs })} />
       <LandingField label="Acceso de clientes" value={copy.header.login} onChange={(login) => patch('header', { login })} />
     </FieldGroup>
   )
@@ -137,17 +138,29 @@ export function FooterPanel({ copy, patch }: PanelProps) {
         <LandingField label="Estado" value={footer.status} onChange={(status) => patch('footer', { status })} />
         <LandingField label="Moneda" value={footer.currency} onChange={(currency) => patch('footer', { currency })} />
       </FieldGroup>
-      <FieldGroup title="Columnas de enlaces" description="Separa los enlaces con comas.">
+      <FieldGroup title="Columnas de enlaces" description="Configura el texto y el destino de cada enlace.">
         <LandingListEditor
           items={footer.columns}
-          columns={[
-            { key: 'title', label: 'Título' },
-            { key: 'links', label: 'Enlaces', joined: true, multiline: true },
-          ]}
+          columns={[{ key: 'title', label: 'Título' }]}
           create={(): LandingLinkColumn => ({ title: 'Nueva columna', links: [] })}
           addLabel="Agregar columna"
-          onChange={(columns) => patch('footer', { columns })}
+          onChange={(columns) => patch('footer', {
+            columns: columns.map((column, index) => ({
+              ...column,
+              links: column.links ?? footer.columns[index]?.links ?? [],
+            })),
+          })}
         />
+        {footer.columns.map((column, index) => (
+          <FieldGroup key={`${column.title}-${index}`} title={`Enlaces: ${column.title || `columna ${index + 1}`}`}>
+            <LandingFooterLinksEditor
+              links={column.links}
+              onChange={(links) => patch('footer', {
+                columns: footer.columns.map((current, position) => position === index ? { ...current, links } : current),
+              })}
+            />
+          </FieldGroup>
+        ))}
       </FieldGroup>
     </div>
   )

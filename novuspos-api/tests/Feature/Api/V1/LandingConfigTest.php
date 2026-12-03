@@ -5,8 +5,10 @@ namespace Tests\Feature\Api\V1;
 use App\Models\LandingConfig;
 use App\Models\User;
 use App\Support\LandingDefaults;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class LandingConfigTest extends TestCase
@@ -21,7 +23,10 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.copy.header.login', 'Iniciar Sesión')
             ->assertJsonPath('config.theme.primary', '#003ec7')
             ->assertJsonPath('config.sections.0.id', 'features')
-            ->assertJsonCount(5, 'config.screenshots');
+            ->assertJsonCount(5, 'config.screenshots')
+            ->assertJsonPath('config.copy.comparison.rows.4.web', 'Depende del proveedor y del plan seleccionado')
+            ->assertJsonPath('config.copy.products.varieties.2.items.1', 'Caraotas 1 kg')
+            ->assertJsonPath('config.copy.faq.items.3.id', 'suscripcion');
     }
 
     public function test_it_returns_the_latest_stored_landing_config(): void
@@ -41,6 +46,42 @@ class LandingConfigTest extends TestCase
                 'config' => ['theme', 'sections', 'screenshots', 'logos', 'copy'],
                 'updatedAt',
             ]);
+    }
+
+    public function test_super_admin_publication_is_persisted_and_returned_by_the_public_endpoint(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::query()->where('email', 'admin@novuspos.com')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $config = LandingDefaults::config();
+        $config['copy']['hero']['headlineAccent'] = 'Publicación verificada desde la base de datos';
+
+        $this->putJson('/api/v1/admin/landing', ['config' => $config])
+            ->assertOk()
+            ->assertJsonPath('copy.hero.headlineAccent', 'Publicación verificada desde la base de datos');
+
+        $stored = LandingConfig::query()->latest('id')->firstOrFail();
+        $this->assertSame(
+            'Publicación verificada desde la base de datos',
+            $stored->config['copy']['hero']['headlineAccent'],
+        );
+
+        $this->getJson('/api/v1/landing/config')
+            ->assertOk()
+            ->assertJsonPath('config.copy.hero.headlineAccent', 'Publicación verificada desde la base de datos');
+    }
+
+    public function test_it_adds_subscription_policy_to_the_previous_default_faq(): void
+    {
+        $config = LandingDefaults::config();
+        array_pop($config['copy']['faq']['items']);
+        LandingConfig::query()->create(['config' => $config]);
+
+        $this->getJson('/api/v1/landing/config')
+            ->assertOk()
+            ->assertJsonPath('config.copy.faq.items.3.id', 'suscripcion')
+            ->assertJsonPath('config.copy.faq.items.3.question', '¿Qué pasa si vence la suscripción o rechazan mi pago?');
     }
 
     public function test_it_replaces_legacy_public_copy_without_changing_custom_copy(): void
@@ -78,7 +119,7 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.copy.hero.primaryCtaNote', 'El periodo de prueba depende de la configuración vigente.')
             ->assertJsonPath('config.copy.hero.headline', 'Prueba especial para tu negocio')
             ->assertJsonPath('config.copy.hero.description', 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.')
-            ->assertJsonPath('config.copy.hero.customNote', 'Cantidad por peso ingresada manualmente.')
+            ->assertJsonPath('config.copy.hero.customNote', 'Compatible con báscula Torrey y puerto COM3.')
             ->assertJsonPath('config.features.0.id', 'venta-por-peso')
             ->assertJsonPath('config.features.0.title', 'Venta por peso')
             ->assertJsonPath('config.copy.pricing.footnote', 'Consulta las condiciones de activación disponibles para tu cuenta.')

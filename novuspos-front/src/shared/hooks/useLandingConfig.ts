@@ -5,6 +5,7 @@ import {
   readPreviewConfig,
   subscribeToLandingPreview,
 } from '../services/landing/landingPreview'
+import { subscribeToLandingUpdates } from '../services/landing/landingUpdates'
 import type { LandingConfig } from '../services/landing/types'
 
 /** Configuración de la landing: en `/?preview=1` sigue al editor; en público, a la API/demo. */
@@ -19,12 +20,21 @@ export function useLandingConfig() {
     if (preview) return subscribeToLandingPreview(setConfig)
 
     let active = true
-    landingService
-      .list()
-      .then((next) => { if (active) setConfig(next) })
-      .catch(() => { if (active) setConfig(landingService.readCached()) })
-      .finally(() => { if (active) setIsLoading(false) })
-    return () => { active = false }
+    let requestId = 0
+    const refresh = () => {
+      const currentRequestId = ++requestId
+      landingService
+        .list()
+        .then((next) => { if (active && currentRequestId === requestId) setConfig(next) })
+        .catch(() => { if (active && currentRequestId === requestId) setConfig(landingService.readCached()) })
+        .finally(() => { if (active) setIsLoading(false) })
+    }
+    const unsubscribe = subscribeToLandingUpdates(refresh)
+    refresh()
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }, [preview])
 
   return { config, isLoading }

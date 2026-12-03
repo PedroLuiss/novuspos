@@ -98,6 +98,32 @@ class LandingConfigService
             '¿Puedo conectar mi báscula y tener mis tickets listos?' => '¿Puedo vender productos por peso?',
             'Sí. Puedes tomar el peso de básculas Torrey, Rhino y Dibal directamente en la venta, y descargar tus tickets en 80 mm, 58 mm o tamaño carta. Todo se configura desde la propia aplicación.' => 'Sí. Al agregar el producto, escribe la cantidad en el carrito. Se admiten fracciones para artículos vendidos por kilo o litro, y puedes descargar el ticket en 80 mm, 58 mm o tamaño carta.',
             'Básculas y periféricos' => 'Venta por peso',
+            '✓ Encuentra productos al instante en tu computadora' => '✓ Busca por nombre, código o código de barras en el catálogo local',
+            '× Depende de la velocidad de la red' => 'La disponibilidad puede depender de la conexión y del servicio',
+            '$29 a $79 USD / mes + cobros por terminal' => 'Depende del proveedor y del plan seleccionado',
+            'Mensual .99 USD o anual .99 USD (1er mes gratis)' => 'Consulta los planes disponibles en la sección de precios.',
+            'Sin límites de artículos, costos ocultos ni comisiones sobre tus ventas.' => 'Elige un plan mensual o anual según las opciones vigentes. Consulta sus condiciones antes de pagar; NovusPOS no cobra comisiones sobre tus ventas.',
+            ' y siempre disponible' => ' para el trabajo diario',
+            'Planes mensuales y anuales disponibles' => 'Disponible después de iniciar sesión',
+            'Tu información siempre disponible' => 'Datos locales en tu equipo',
+            'Condiciones de acceso transparentes' => 'Requiere suscripción activa',
+            'Olvídate de páginas lentas y de depender de la conexión para cobrar. NovusPOS trabaja desde tu computadora y te acompaña incluso cuando no hay internet.' => 'NovusPOS trabaja desde tu computadora. Con una suscripción activa, puedes continuar las operaciones locales cuando se interrumpe internet.',
+            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, tus datos locales y el trabajo diario siguen disponibles aunque se interrumpa internet. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
+            'Sí. Ventas, cobros y ajustes quedan registrados al momento y siguen disponibles cuando vuelves a abrir el programa. Puedes cobrar, consultar tu inventario y hacer tu corte sin depender de la conexión. Solo el acceso inicial, la recuperación de clave y las tasas de cambio necesitan internet.' => 'Sí. Con una suscripción activa, las ventas, el inventario y la caja local siguen funcionando si se interrumpe internet. Necesitas conexión para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
+            'COMIENZA HOY MISMO EN MENOS DE 2 MINUTOS' => 'EMPIEZA CUANDO ESTÉS LISTO',
+            '© 2026 NovusPOS Technologies Ltd. Todos los derechos reservados.' => '© 2026 NovusPOS. Todos los derechos reservados.',
+            'Tu negocio, siempre disponible' => 'Tu operación local, bajo tu control',
+            'Moneda: USD' => 'Moneda según cada plan',
+            'Moneda: USD (.99/mes)' => 'Moneda según cada plan',
+            'Queso panela' => 'Queso blanco',
+            'Frijol 1 kg' => 'Caraotas 1 kg',
+            'Galletas Marías' => 'Galletas',
+            'Cacahuates' => 'Maní tostado',
+            'Medias noches' => 'Pan canilla',
+            'Plátano' => 'Cambur',
+            'Jitomate' => 'Tomate',
+            'Rastrillos' => 'Afeitadoras',
+            'Frutas y verduras' => 'Frutas y hortalizas',
         ];
 
         array_walk_recursive($config, static function (&$value) use ($legacyCopy): void {
@@ -110,10 +136,24 @@ class LandingConfigService
 
             if (array_key_exists($value, $legacyCopy)) {
                 $value = $legacyCopy[$value];
-            } elseif (preg_match('/\b(?:b[aá]scula(?:s)?|balanza(?:s)?|RS[\s-]?232|COM[1-9])\b/iu', $value)) {
-                $value = 'Cantidad por peso ingresada manualmente.';
             }
         });
+
+        $faqItems = data_get($config, 'copy.faq.items');
+        if (is_array($faqItems)) {
+            $faqIds = array_column($faqItems, 'id');
+            $legacyFaqIds = ['sin-internet', 'venta-por-peso', 'requisitos'];
+            if (
+                count($faqItems) === count($legacyFaqIds)
+                && count(array_intersect($legacyFaqIds, $faqIds)) === count($legacyFaqIds)
+            ) {
+                $defaultFaqItems = data_get(LandingDefaults::config(), 'copy.faq.items', []);
+                $subscriptionFaq = collect($defaultFaqItems)->firstWhere('id', 'suscripcion');
+                if (is_array($subscriptionFaq)) {
+                    $config['copy']['faq']['items'][] = $subscriptionFaq;
+                }
+            }
+        }
 
         return $config;
     }

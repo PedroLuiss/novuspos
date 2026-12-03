@@ -7,6 +7,7 @@ import type {
   LandingDownload,
   LandingFeature,
   LandingFaq,
+  LandingFooterLink,
   LandingLinkColumn,
   LandingLogo,
   LandingProductCapability,
@@ -183,12 +184,37 @@ function varietyOf(item: unknown, index: number): LandingProductVariety {
   }
 }
 
+function footerHref(value: unknown, fallback: string): string {
+  const candidate = text(value, fallback).trim()
+  return /^(#[a-zA-Z0-9_-]+|\/(?!\/)\S*|https?:\/\/\S+|mailto:\S+|tel:\S+)$/i.test(candidate)
+    ? candidate
+    : fallback
+}
+
+function footerLinkOf(item: unknown, fallback: LandingFooterLink): LandingFooterLink {
+  if (typeof item === 'string') {
+    const rawLabel = item.trim()
+    const label = rawLabel || fallback.label
+    const knownLink = LANDING_DEFAULTS.copy.footer.columns
+      .flatMap((column) => column.links)
+      .find((link) => link.label.toLocaleLowerCase() === label.toLocaleLowerCase())
+    return { label, href: knownLink?.href ?? (rawLabel ? '' : fallback.href) }
+  }
+  const row = record(item)
+  return {
+    label: text(row.label, fallback.label),
+    href: footerHref(row.href, fallback.href),
+  }
+}
+
 function columnOf(item: unknown, index: number): LandingLinkColumn {
   const row = record(item)
   const fallback = LANDING_DEFAULTS.copy.footer.columns[index]
   return {
     title: text(row.title, fallback?.title ?? ''),
-    links: textList(row.links, fallback?.links ?? []),
+    links: list(row.links, fallback?.links ?? [], (link, linkIndex) =>
+      footerLinkOf(link, fallback?.links[linkIndex] ?? { label: '', href: '' }),
+    ),
   }
 }
 

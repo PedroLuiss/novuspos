@@ -96,7 +96,12 @@ export interface LandingDownload {
 
 export interface LandingLinkColumn {
   title: string
-  links: string[]
+  links: LandingFooterLink[]
+}
+
+export interface LandingFooterLink {
+  label: string
+  href: string
 }
 
 export interface LandingCopy {

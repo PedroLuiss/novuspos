@@ -132,7 +132,11 @@ export function LandingPage() {
           <Fragment key={section.id}>{renderSection(section.id, config, purchase, pricing)}</Fragment>
         ))}
       </main>
-      <Footer footer={config.copy.footer} logo={config.logos.footer} />
+      <Footer
+        footer={config.copy.footer}
+        logo={config.logos.footer}
+        visibleSections={visible.map((section) => section.id)}
+      />
     </div>
   )
 }

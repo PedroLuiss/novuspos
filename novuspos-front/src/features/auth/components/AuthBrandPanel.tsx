@@ -16,10 +16,10 @@ export function AuthBrandPanel() {
             <img alt="NovusPOS Logo" className="h-10 w-auto object-contain" src="/novuspos-logo-white.png" />
           </a>
         </div>
-        <span className="inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-on-primary/10 text-on-primary font-label-sm text-label-sm backdrop-blur-md">
+        {/* <span className="inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-on-primary/10 text-on-primary font-label-sm text-label-sm backdrop-blur-md">
           <span className="w-2 h-2 rounded-full bg-secondary-container animate-ping" />
           LISTO PARA WINDOWS · TRABAJA SIN INTERNET
-        </span>
+        </span> */}
         <h1 className="font-headline-lg text-headline-lg mt-space-md text-on-primary tracking-tight">
           Potencia tu caja registradora al instante.
         </h1>

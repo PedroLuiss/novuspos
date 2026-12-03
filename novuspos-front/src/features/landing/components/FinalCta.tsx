@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
+import { continueToPlans, requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
 import type { LandingCopy, LandingDownload } from '@/shared/services/landing/types'
 import { MS } from './HeroHeader'
 
@@ -8,7 +8,10 @@ export function FinalCta({ section, download }: { section: LandingCopy['finalCta
   const [isDownloading, setIsDownloading] = useState(false)
 
   const handleDownload = () => {
-    if (!download?.url) return
+    if (!download?.url) {
+      continueToPlans()
+      return
+    }
     setIsDownloading(true)
     void requestDesktopDownload(download.fileName).finally(() => setIsDownloading(false))
   }
@@ -20,8 +23,12 @@ export function FinalCta({ section, download }: { section: LandingCopy['finalCta
         <span className="font-label-sm text-label-sm text-secondary-fixed uppercase font-bold tracking-widest mb-space-xs">
           {section.eyebrow}
         </span>
-        <h2 className="font-headline-lg text-headline-lg font-bold tracking-tight mb-space-md max-w-2xl">{section.title}</h2>
-        <p className="font-body-lg text-body-lg text-primary-fixed max-w-xl mb-space-xl">{section.description}</p>
+        <h2 className="font-headline-lg text-headline-lg font-bold tracking-tight mb-space-md max-w-2xl">
+          {download ? section.title : 'Elige un plan para empezar'}
+        </h2>
+        <p className="font-body-lg text-body-lg text-primary-fixed max-w-xl mb-space-xl">
+          {download ? section.description : 'Consulta los planes y las condiciones vigentes para tu negocio.'}
+        </p>
         <div className="flex flex-col sm:flex-row items-center gap-space-md">
           <button
             type="button"
@@ -30,10 +37,10 @@ export function FinalCta({ section, download }: { section: LandingCopy['finalCta
             className="px-space-xl py-space-md rounded-lg bg-surface-container-lowest text-primary font-headline-sm font-bold shadow-xl cta-shimmer-btn group active:scale-95 inline-flex items-center gap-space-sm disabled:opacity-70"
           >
             <MS name={isDownloading ? 'progress_activity' : 'download'} className={`text-[26px] transition-transform ${isDownloading ? 'animate-spin' : 'cta-download-icon'}`} />
-            <span>{isDownloading ? 'Preparando descarga…' : section.button}</span>
+            <span>{isDownloading ? 'Preparando descarga…' : download ? section.button : 'Ver planes y condiciones'}</span>
           </button>
           <span className="font-label-sm text-label-sm text-primary-fixed font-mono">
-            {download ? `${section.note} · ${download.fileName}` : section.note}
+            {download ? `${section.note} · ${download.fileName}` : 'La descarga estará disponible cuando se publique el instalador.'}
           </span>
         </div>
       </div>
