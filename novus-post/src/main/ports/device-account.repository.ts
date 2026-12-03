@@ -14,6 +14,7 @@ export interface DeviceAccount {
   subscriptionStatus?: string | null
   activatedAt: string | null
   lastVerifiedAt: string | null
+  requiresReauthentication?: boolean
   company: BootstrapCompanyInput
 }
 

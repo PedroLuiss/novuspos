@@ -50,6 +50,8 @@ interface LaravelBackupResponse {
 export class LaravelCloudAccountAdapter implements CloudAccountPort {
   private readonly baseUrl = API_CONFIG.baseUrl.replace(/\/+$/, '')
 
+  constructor(private readonly onTokenRejected?: (token: string) => void) {}
+
   async login(email: string, password: string): Promise<CloudResult<CloudIdentity>> {
     const result = await this.request<LaravelLoginResponse>(API_CONFIG.endpoints.login, {
       method: 'POST',
@@ -147,10 +149,12 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
       if (response.status === 404) {
         return { ok: false, error: 'La cuenta aún no tiene un respaldo en la nube.' }
       }
+      if (response.status === 401) this.onTokenRejected?.(token)
       if (!response.ok || !response.body) {
         return {
           ok: false,
-          error: `La API respondió HTTP ${response.status} al descargar el respaldo.`
+          error: `La API respondió HTTP ${response.status} al descargar el respaldo.`,
+          authRejected: response.status === 401
         }
       }
 
@@ -219,6 +223,7 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
         signal: controller.signal
       })
       if (!response.ok) {
+        if (response.status === 401) this.onTokenRejected?.(token)
         throw new Error(`Laravel respondió con HTTP ${response.status} al subir el respaldo.`)
       }
     } finally {
@@ -265,10 +270,14 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
 
       if (!response.ok) {
         const firstError = json?.errors ? Object.values(json.errors)[0]?.[0] : undefined
+        if (response.status === 401 && options.token) {
+          this.onTokenRejected?.(options.token)
+        }
         return {
           ok: false,
           error: firstError ?? json?.message ?? `Error HTTP ${response.status} de la API.`,
-          isNetworkError: false
+          isNetworkError: false,
+          authRejected: response.status === 401 && Boolean(options.token)
         }
       }
       if (json === null && options.allowNull) return { ok: true, data: null as T }

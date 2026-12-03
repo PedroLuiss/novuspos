@@ -21,7 +21,10 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
   private bearerToken: string | null = null
   private baseUrl: string
 
-  constructor(customBaseUrl?: string) {
+  constructor(
+    customBaseUrl?: string,
+    private readonly onTokenRejected?: (token: string) => void
+  ) {
     this.baseUrl = customBaseUrl || API_CONFIG.baseUrl
   }
 
@@ -57,6 +60,7 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
     | { ok: false; error: string; statusCode?: number; isNetworkError?: boolean }
   > {
     const url = `${this.baseUrl}${endpoint}`
+    const requestToken = options.authenticated ? this.bearerToken : null
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'Content-Type': 'application/json',
@@ -64,8 +68,8 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
       'X-Client-Version': '2.4.0'
     }
 
-    if (options.authenticated && this.bearerToken) {
-      headers.Authorization = `Bearer ${this.bearerToken}`
+    if (requestToken) {
+      headers.Authorization = `Bearer ${requestToken}`
     }
 
     const controller = new AbortController()
@@ -90,6 +94,9 @@ export class LaravelAuthAdapter implements RemoteAuthPort {
       // Manejo de errores de validación de Laravel (422) o de autenticación (401, 403)
       const errorJson = (await response.json().catch(() => null)) as
         LaravelValidationErrorResponse | { message?: string; error?: string } | null
+      if (response.status === 401 && requestToken) {
+        this.onTokenRejected?.(requestToken)
+      }
 
       let errorMsg = 'Error en el servidor de autenticación.'
       if (errorJson?.message) {

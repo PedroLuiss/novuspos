@@ -20,6 +20,7 @@ Flujo:
 4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo y exige subirlo a Laravel. Solo si la carga termina correctamente, elimina la carpeta local de la cuenta (SQLite, WAL/SHM y respaldos), la desvincula y reinicia el flujo de afiliación. Si falla el respaldo, conserva la afiliación y la base local.
 5. **Operación diaria:** el login local/PIN sigue siendo offline-first y no consulta Laravel.
 6. **Presencia del equipo:** mientras hay una cuenta activa, el escritorio envía un _heartbeat_ cada 45 s a Laravel. El panel web considera el sistema «conectado» si el último latido tiene menos de 2 minutos y no se registró una desconexión; el indicador de la barra lateral muestra «Aplicación conectada» o «Aplicación desconectada». Al configurar/reactivar la cuenta se envía un latido inmediato.
+7. **Token afiliado rechazado:** un HTTP 401 en cualquier endpoint autenticado de la cuenta afiliada pausa el heartbeat, bloquea el POS y marca la cuenta para reautenticación. `BootstrapView` solicita iniciar sesión otra vez; al validar la misma cuenta se reutiliza su SQLite local. No se ejecuta «Cerrar cuenta afiliada» ni se elimina información. Los HTTP 403 por permisos no disparan este flujo.
 
 > **Regla de oro:** La API de Laravel se consulta en el arranque (login remoto + licencia) y al activar/reactivan. El login diario del POS es 100% local contra la SQLite de la cuenta afiliada.
 

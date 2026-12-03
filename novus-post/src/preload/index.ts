@@ -268,7 +268,13 @@ const api: NovusApi = {
       ipcRenderer.invoke(IPC_CHANNELS.bootstrap.configure, input),
     activate: (input: { activationKey: string }) =>
       ipcRenderer.invoke(IPC_CHANNELS.bootstrap.activate, input),
-    closeAccount: () => ipcRenderer.invoke(IPC_CHANNELS.bootstrap.closeAccount)
+    closeAccount: () => ipcRenderer.invoke(IPC_CHANNELS.bootstrap.closeAccount),
+    onReauthenticationRequired: (callback: () => void) => {
+      const listener = (): void => callback()
+      ipcRenderer.on(IPC_CHANNELS.bootstrap.reauthenticationRequired, listener)
+      return () =>
+        ipcRenderer.removeListener(IPC_CHANNELS.bootstrap.reauthenticationRequired, listener)
+    }
   }
 }
 

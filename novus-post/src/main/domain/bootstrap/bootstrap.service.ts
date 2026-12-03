@@ -39,6 +39,14 @@ export class BootstrapService {
       this.presence.setEnabled(false)
       return { needsBootstrap: true, account: null }
     }
+    if (account.requiresReauthentication) {
+      this.presence.setEnabled(false)
+      return {
+        needsBootstrap: true,
+        account: this.toSummary(account, false, false),
+        reauthenticationRequired: true
+      }
+    }
 
     let remote: Awaited<ReturnType<CloudAccountPort['getOverview']>>
     try {
@@ -47,12 +55,21 @@ export class BootstrapService {
       this.presence.setEnabled(false)
       throw error
     }
+    if (!remote.ok && remote.authRejected) {
+      this.presence.setEnabled(false)
+      return {
+        needsBootstrap: true,
+        account: this.toSummary(account, false, false, remote.error),
+        reauthenticationRequired: true
+      }
+    }
     const now = new Date()
     let offline = false
     let remoteAccessDenied = false
     let reason: string | undefined
 
     if (remote.ok) {
+      this.presence.allowToken(account.token)
       account.activationKey = remote.data.activationKey
       account.expiresAt = remote.data.dueAt
       account.subscriptionStatus = remote.data.subscriptionStatus
@@ -214,6 +231,7 @@ export class BootstrapService {
       }
       const accounts = [...config.accounts.filter((item) => item.id !== account.id), account]
       this.accounts.save({ activeAccountId: account.id, accounts })
+      this.presence.allowToken(account.token)
 
       // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
       await this.publishBackup(account)
@@ -262,6 +280,7 @@ export class BootstrapService {
     account.activatedAt = now
     account.lastVerifiedAt = now
     this.accounts.save(config)
+    this.presence.allowToken(account.token)
     this.presence.setEnabled(true)
     return { success: true }
   }

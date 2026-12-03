@@ -36,5 +36,11 @@ export const bootstrapApi = {
       return { success: false, error: 'El cierre de cuenta no está disponible en este entorno.' }
     }
     return window.api.bootstrap.closeAccount()
+  },
+  onReauthenticationRequired(callback: () => void): () => void {
+    if (!window.api?.bootstrap?.onReauthenticationRequired) {
+      throw new Error('La notificación de reautenticación no está disponible en este entorno.')
+    }
+    return window.api.bootstrap.onReauthenticationRequired(callback)
   }
 }

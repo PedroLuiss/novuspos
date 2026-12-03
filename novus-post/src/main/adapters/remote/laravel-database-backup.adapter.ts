@@ -8,6 +8,8 @@ const REQUEST_TIMEOUT_MS = 120_000
 export class LaravelDatabaseBackupAdapter implements BackupUploadPort {
   private authToken: string | null = null
 
+  constructor(private readonly onTokenRejected?: (token: string) => void) {}
+
   setAuthToken(token: string): void {
     this.authToken = token
   }
@@ -21,7 +23,8 @@ export class LaravelDatabaseBackupAdapter implements BackupUploadPort {
   }
 
   async upload(backup: DatabaseBackup, filePath: string): Promise<void> {
-    if (!this.authToken) {
+    const token = this.authToken
+    if (!token) {
       throw new Error('No hay token de autenticación. El usuario debe iniciar sesión primero.')
     }
 
@@ -46,13 +49,14 @@ export class LaravelDatabaseBackupAdapter implements BackupUploadPort {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${this.authToken}`
+        Authorization: `Bearer ${token}`
       },
       body: form,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
 
     if (!response.ok) {
+      if (response.status === 401) this.onTokenRejected?.(token)
       const errorText = await response.text()
       throw new Error(`Error al subir backup: ${response.status} - ${errorText}`)
     }

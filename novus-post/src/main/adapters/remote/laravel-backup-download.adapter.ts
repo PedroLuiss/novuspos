@@ -13,6 +13,8 @@ export interface BackupDownloadPort {
 export class LaravelBackupDownloadAdapter implements BackupDownloadPort {
   private authToken: string | null = null
 
+  constructor(private readonly onTokenRejected?: (token: string) => void) {}
+
   setAuthToken(token: string): void {
     this.authToken = token
   }
@@ -26,7 +28,8 @@ export class LaravelBackupDownloadAdapter implements BackupDownloadPort {
   }
 
   async downloadLatest(): Promise<{ filePath: string; backup: DatabaseBackup }> {
-    if (!this.authToken) {
+    const token = this.authToken
+    if (!token) {
       throw new Error('No hay token de autenticación. El usuario debe iniciar sesión primero.')
     }
 
@@ -38,7 +41,7 @@ export class LaravelBackupDownloadAdapter implements BackupDownloadPort {
       method: 'GET',
       headers: {
         Accept: 'application/vnd.sqlite3',
-        Authorization: `Bearer ${this.authToken}`
+        Authorization: `Bearer ${token}`
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
@@ -47,6 +50,7 @@ export class LaravelBackupDownloadAdapter implements BackupDownloadPort {
       if (response.status === 404) {
         throw new Error('No hay backups disponibles en la nube para este usuario.')
       }
+      if (response.status === 401) this.onTokenRejected?.(token)
       const errorText = await response.text()
       throw new Error(`Error al descargar backup: ${response.status} - ${errorText}`)
     }

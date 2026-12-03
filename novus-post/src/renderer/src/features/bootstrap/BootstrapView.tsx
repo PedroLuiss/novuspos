@@ -12,11 +12,11 @@ import {
   DatabaseBackup,
   KeyRound,
   Lock,
-  Mail,
-  Store
+  Mail
 } from '../../shared/icons/Icons'
 import { bootstrapApi } from './api/bootstrap.api'
 import { BootstrapBrandPanel } from './components/BootstrapBrandPanel'
+import { BootstrapIntro } from './components/BootstrapIntro'
 import { CompanyFields } from './components/CompanyFields'
 
 const initialCompany: BootstrapCompanyInput = {
@@ -47,10 +47,14 @@ const initialCompany: BootstrapCompanyInput = {
 
 interface BootstrapViewProps {
   onConfigured: (credentials: BootstrapLoginInput) => Promise<void>
+  reauthenticationRequired?: boolean
 }
 
 /** Afiliación inicial o revinculación con la cuenta del negocio. */
-export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) => {
+export const BootstrapView: React.FC<BootstrapViewProps> = ({
+  onConfigured,
+  reauthenticationRequired = false
+}) => {
   const [step, setStep] = useState<'LOGIN' | 'CONFIGURE'>('LOGIN')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -141,24 +145,11 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({ onConfigured }) =>
         <section>
           <div className="h-1.5 w-full bg-gradient-to-r from-[#0067C0] via-[#0078D4] to-[#107C41]" />
           <div className="p-6 md:p-8 flex flex-col gap-5">
-            <div className="flex flex-col items-center text-center gap-1.5">
-              <div className="md:hidden w-12 h-12 rounded-lg bg-gradient-to-tr from-[#0067C0] to-[#0078D4] flex items-center justify-center text-white shadow-md">
-                <Store size={24} />
-              </div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0067C0]">
-                Configuración inicial
-              </p>
-              <h2 className="text-xl font-bold tracking-tight">
-                {step === 'LOGIN' ? 'Vincule su cuenta' : 'Active su espacio de trabajo'}
-              </h2>
-              <p className="text-xs text-[#5C5C5C] max-w-md leading-relaxed">
-                {step === 'LOGIN'
-                  ? 'Use las credenciales de la cuenta registrada en el sitio oficial. Se requiere conexión a internet.'
-                  : isReconnect
-                    ? 'Encontramos la base de datos local de esta cuenta. Ingrese su clave de activación para volver a entrar.'
-                    : 'Complete los datos de su empresa/bodega y la clave de activación de su suscripción.'}
-              </p>
-            </div>
+            <BootstrapIntro
+              step={step}
+              reauthenticationRequired={reauthenticationRequired}
+              isReconnect={isReconnect}
+            />
 
             {error && (
               <div

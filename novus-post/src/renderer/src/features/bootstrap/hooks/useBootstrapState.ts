@@ -36,6 +36,14 @@ export function useBootstrapState(): {
     return () => window.clearTimeout(timer)
   }, [reload])
 
+  useEffect(
+    () =>
+      bootstrapApi.onReauthenticationRequired(() => {
+        void reload()
+      }),
+    [reload]
+  )
+
   useEffect(() => {
     const refresh = (): void => {
       if (document.visibilityState === 'visible') void reload(false)

@@ -20,6 +20,7 @@ export class DesktopPresenceService {
   private lastWarningAt = 0
   private enabled = false
   private rejectedToken: string | null = null
+  private tokenRejectedHandler: ((token: string) => void) | null = null
 
   constructor(
     private readonly accounts: DeviceAccountRepository,
@@ -33,8 +34,22 @@ export class DesktopPresenceService {
   }
 
   setEnabled(enabled: boolean): void {
-    this.enabled = enabled
-    if (enabled) void this.sendNow()
+    const account = this.activeAccount()
+    this.enabled = enabled && (!account || account.token !== this.rejectedToken)
+    if (this.enabled) void this.sendNow()
+  }
+
+  setTokenRejectedHandler(handler: (token: string) => void): void {
+    this.tokenRejectedHandler = handler
+  }
+
+  pauseForRejectedToken(token: string): void {
+    this.rejectedToken = token
+    this.enabled = false
+  }
+
+  allowToken(token: string): void {
+    if (this.rejectedToken === token) this.rejectedToken = null
   }
 
   stop(): void {
@@ -71,8 +86,8 @@ export class DesktopPresenceService {
 
   private handleUnauthorized(error: unknown, token: string): boolean {
     if (!(error instanceof DesktopPresenceError) || error.status !== 401) return false
-    this.rejectedToken = token
-    this.enabled = false
+    if (this.tokenRejectedHandler) this.tokenRejectedHandler(token)
+    else this.pauseForRejectedToken(token)
     console.warn('[presence] Token rechazado por la API; se pausa el heartbeat de esta cuenta.')
     return true
   }

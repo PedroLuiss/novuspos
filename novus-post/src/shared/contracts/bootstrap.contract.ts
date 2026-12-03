@@ -90,6 +90,7 @@ export interface DeviceAccountSummary {
 export interface BootstrapState {
   needsBootstrap: boolean
   account: DeviceAccountSummary | null
+  reauthenticationRequired?: boolean
 }
 
 export interface BootstrapResult {
@@ -104,4 +105,5 @@ export interface BootstrapApi {
   configure(input: BootstrapConfigureInput): Promise<BootstrapResult>
   activate(input: { activationKey: string }): Promise<BootstrapResult>
   closeAccount(): Promise<BootstrapResult>
+  onReauthenticationRequired(callback: () => void): () => void
 }

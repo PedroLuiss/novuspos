@@ -32,7 +32,8 @@ export interface CloudDownloadedBackup {
 }
 
 export type CloudResult<T> =
-  { ok: true; data: T } | { ok: false; error: string; isNetworkError?: boolean }
+  | { ok: true; data: T }
+  | { ok: false; error: string; isNetworkError?: boolean; authRejected?: boolean }
 
 /** Comunicación con la API de la landing para arranque, licencia y respaldos. */
 export interface CloudAccountPort {

@@ -58,7 +58,14 @@ export const BootstrapGate: React.FC<BootstrapGateProps> = ({ children }) => {
     )
   }
 
-  if (state.needsBootstrap) return <BootstrapView onConfigured={handleConfigured} />
+  if (state.needsBootstrap) {
+    return (
+      <BootstrapView
+        onConfigured={handleConfigured}
+        reauthenticationRequired={state.reauthenticationRequired === true}
+      />
+    )
+  }
 
   if (state.account?.needsReactivation) {
     return <ActivationGateView account={state.account} onActivated={() => void reload()} />

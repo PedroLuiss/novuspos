@@ -55,6 +55,7 @@ import { ReportsService } from '../domain/reports/reports.service'
 import { DatabaseMaintenanceService } from '../domain/settings/database-maintenance.service'
 import { IssueReportService } from '../domain/issue-reports/issue-report.service'
 import { BootstrapService } from '../domain/bootstrap/bootstrap.service'
+import { AffiliateAuthService } from '../domain/bootstrap/affiliate-auth.service'
 import { registerProductIpc } from './products.ipc'
 import { registerTaxIpc } from './taxes.ipc'
 import { registerBrandIpc } from './brands.ipc'
@@ -84,9 +85,10 @@ import { SqliteAccountDatabaseAdapter } from '../adapters/persistence/sqlite/acc
 import { BootstrapEnvironmentAdapter } from '../adapters/system/bootstrap-environment.adapter'
 import { getDesktopPresence } from '../presence'
 import { LATEST_MIGRATION_VERSION } from '../adapters/persistence/sqlite/migrations'
-import { app, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
 import { join } from 'node:path'
+import { setSubscriptionAccess } from './ipc-guard'
 
 /** Recorre `IPC_CHANNELS` para obtener todos los nombres de canal registrados. */
 function collectChannelNames(value: unknown, output: string[]): void {
@@ -135,7 +137,20 @@ export function registerIpcHandlers(): void {
   const reportsRepository = new SqliteReportsRepository(db)
   const transactionRunner = new SqliteTransactionRunner(db)
   const deviceAccounts = new JsonDeviceAccountRepository()
-  const authAdapter = new LaravelAuthAdapter()
+  const presence = getDesktopPresence()
+  const affiliateAuth = new AffiliateAuthService(deviceAccounts, presence, () => {
+    setSubscriptionAccess(false)
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(IPC_CHANNELS.bootstrap.reauthenticationRequired)
+      }
+    }
+  })
+  const onAffiliateTokenRejected = (token: string): void =>
+    affiliateAuth.handleRejectedToken(token)
+  presence.setTokenRejectedHandler(onAffiliateTokenRejected)
+
+  const authAdapter = new LaravelAuthAdapter(undefined, onAffiliateTokenRejected)
   const passwordHasher = new ScryptPasswordHasher()
   const authService = new AuthService(userRepository, passwordHasher, authAdapter)
   const exchangeRateRepository = new SqliteExchangeRateRepository(db)
@@ -172,7 +187,7 @@ export function registerIpcHandlers(): void {
     authService
   )
   const issueReportService = new IssueReportService(
-    new LaravelIssueReportAdapter(),
+    new LaravelIssueReportAdapter(onAffiliateTokenRejected),
     authService,
     new JsonDeviceAccountRepository()
   )
@@ -241,8 +256,8 @@ export function registerIpcHandlers(): void {
     settingsRepository,
     exchangeRateRepository
   )
-  const backupUploadAdapter = new LaravelDatabaseBackupAdapter()
-  const backupDownloadAdapter = new LaravelBackupDownloadAdapter()
+  const backupUploadAdapter = new LaravelDatabaseBackupAdapter(onAffiliateTokenRejected)
+  const backupDownloadAdapter = new LaravelBackupDownloadAdapter(onAffiliateTokenRejected)
   const bootstrapEnvironment = new BootstrapEnvironmentAdapter(() => registerIpcHandlers())
 
   const databaseMaintenanceService = new DatabaseMaintenanceService(
@@ -298,10 +313,10 @@ export function registerIpcHandlers(): void {
 
   const bootstrapService = new BootstrapService(
     deviceAccounts,
-    new LaravelCloudAccountAdapter(),
+    new LaravelCloudAccountAdapter(onAffiliateTokenRejected),
     new SqliteAccountDatabaseAdapter(),
     bootstrapEnvironment,
-    getDesktopPresence()
+    presence
   )
   registerBootstrapIpc(bootstrapService)
 }

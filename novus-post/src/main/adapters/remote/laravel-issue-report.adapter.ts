@@ -21,6 +21,8 @@ interface LaravelSupportTicketResponse {
 }
 
 export class LaravelIssueReportAdapter implements IssueReportPort {
+  constructor(private readonly onTokenRejected?: (token: string) => void) {}
+
   async submit(token: string, input: IssueReportSubmission): Promise<IssueReportResult> {
     if (!token) {
       return {
@@ -64,10 +66,10 @@ export class LaravelIssueReportAdapter implements IssueReportPort {
       const payload = (await response.json().catch(() => null)) as LaravelSupportTicketResponse | null
 
       if (response.status === 401) {
+        this.onTokenRejected?.(token)
         return {
           success: false,
-          error:
-            'La cuenta afiliada no está autorizada. Vuelve a vincular el equipo o inicia sesión de nuevo.'
+          error: 'La sesión afiliada expiró. Inicia sesión nuevamente para continuar.'
         }
       }
 

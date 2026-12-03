@@ -213,7 +213,8 @@ export const IPC_CHANNELS = {
     login: 'bootstrap:login',
     configure: 'bootstrap:configure',
     activate: 'bootstrap:activate',
-    closeAccount: 'bootstrap:closeAccount'
+    closeAccount: 'bootstrap:closeAccount',
+    reauthenticationRequired: 'bootstrap:reauthenticationRequired'
   }
 } as const
 
