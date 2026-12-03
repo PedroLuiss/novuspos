@@ -98,6 +98,7 @@ export const IPC_CHANNELS = {
     softDelete: 'productBarcodes:softDelete',
     toggleStatus: 'productBarcodes:toggleStatus',
     previewLabel: 'productBarcodes:previewLabel',
+    resolveLabel: 'productBarcodes:resolveLabel',
     listPrinters: 'productBarcodes:listPrinters',
     printLabels: 'productBarcodes:printLabels',
     downloadLabelsPdf: 'productBarcodes:downloadLabelsPdf'
@@ -217,6 +218,38 @@ export const IPC_CHANNELS = {
     reauthenticationRequired: 'bootstrap:reauthenticationRequired'
   }
 } as const
+
+/** Operaciones de negocio que se ejecutan en la Caja Maestra desde una terminal LAN. */
+export const LAN_RPC_CHANNELS: readonly string[] = [
+  ...Object.values(IPC_CHANNELS.products),
+  ...Object.values(IPC_CHANNELS.taxes),
+  ...Object.values(IPC_CHANNELS.brands),
+  ...Object.values(IPC_CHANNELS.suppliers),
+  ...Object.values(IPC_CHANNELS.productTypes),
+  ...Object.values(IPC_CHANNELS.productBarcodes).filter(
+    (channel) =>
+      channel !== IPC_CHANNELS.productBarcodes.listPrinters &&
+      channel !== IPC_CHANNELS.productBarcodes.printLabels &&
+      channel !== IPC_CHANNELS.productBarcodes.downloadLabelsPdf
+  ),
+  ...Object.values(IPC_CHANNELS.productPriceTiers),
+  ...Object.values(IPC_CHANNELS.comboItems),
+  ...Object.values(IPC_CHANNELS.productBatches),
+  ...Object.values(IPC_CHANNELS.inventory),
+  ...Object.values(IPC_CHANNELS.sales),
+  ...Object.values(IPC_CHANNELS.exchangeRate),
+  ...Object.values(IPC_CHANNELS.cash),
+  ...Object.values(IPC_CHANNELS.reports),
+  IPC_CHANNELS.issueReports.submit,
+  ...Object.values(IPC_CHANNELS.categories),
+  IPC_CHANNELS.auth.login,
+  IPC_CHANNELS.auth.loginPin,
+  IPC_CHANNELS.auth.logout,
+  IPC_CHANNELS.auth.getCurrentUser,
+  ...Object.values(IPC_CHANNELS.users),
+  ...Object.values(IPC_CHANNELS.settings),
+  ...Object.values(IPC_CHANNELS.customers)
+]
 
 export interface ProductsApi {
   list(filter?: ProductFilter): Promise<Product[]>

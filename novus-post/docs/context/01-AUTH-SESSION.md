@@ -18,7 +18,7 @@ Flujo:
 2. **Primer arranque:** `BootstrapView` pide credenciales de la landing, datos de empresa/bodega (los mismos campos de Ajustes) y clave de activación. Se valida `GET /panel/overview`, se sincronizan las credenciales del ADMIN local y se inicia su sesión sin volver a pedir la contraseña. La fecha de vencimiento (`dueAt`) se guarda localmente.
 3. **Aislamiento por cuenta:** cada cuenta usa `userData/accounts/<accountId>/novuspos.sqlite`. Si la clave no pertenece a la suscripción o está vencida, aparece `ActivationGateView` (pantalla bloqueante) que exige reactivación con internet.
 4. **Cambio de cuenta:** desde el login local, «Cerrar cuenta afiliada» genera un respaldo y exige subirlo a Laravel. Solo si la carga termina correctamente, elimina la carpeta local de la cuenta (SQLite, WAL/SHM y respaldos), la desvincula y reinicia el flujo de afiliación. Si falla el respaldo, conserva la afiliación y la base local.
-5. **Operación diaria:** el login local/PIN sigue siendo offline-first y no consulta Laravel.
+5. **Operación diaria:** en la Maestra, el login local/PIN consulta SQLite. En una terminal Satélite, las mismas credenciales se validan contra los usuarios activos de la Maestra mediante sesión LAN; requiere conectividad con la Maestra.
 6. **Presencia del equipo:** mientras hay una cuenta activa, el escritorio envía un _heartbeat_ cada 45 s a Laravel. El panel web considera el sistema «conectado» si el último latido tiene menos de 2 minutos y no se registró una desconexión; el indicador de la barra lateral muestra «Aplicación conectada» o «Aplicación desconectada». Al configurar/reactivar la cuenta se envía un latido inmediato.
 7. **Token afiliado rechazado:** un HTTP 401 en cualquier endpoint autenticado de la cuenta afiliada pausa el heartbeat, bloquea el POS y marca la cuenta para reautenticación. `BootstrapView` solicita iniciar sesión otra vez; al validar la misma cuenta se reutiliza su SQLite local. No se ejecuta «Cerrar cuenta afiliada» ni se elimina información. Los HTTP 403 por permisos no disparan este flujo.
 
@@ -38,7 +38,7 @@ LoginInput (emailOrUsername + password)
             └─ No existe / contraseña incorrecta → acceso rechazado
 ```
 
-El login diario no llama a `POST /auth/login` ni crea usuarios locales desde credenciales remotas. Ese endpoint se reserva exclusivamente al flujo `bootstrap:*`; tras afiliación, `syncAdminCredentials` materializa al dueño como ADMIN local. Los operadores creados dentro de esa base siguen pudiendo usar sus credenciales locales.
+El login diario no llama a `POST /auth/login` ni crea usuarios locales desde credenciales remotas. Ese endpoint se reserva exclusivamente al flujo `bootstrap:*`; tras afiliación, `syncAdminCredentials` materializa al dueño como ADMIN local. Los operadores creados en la Maestra usan sus credenciales locales; las solicitudes de login de los Satélites se validan contra esa misma SQLite a través del RPC LAN cifrado.
 
 ### 2.2 Login rápido por PIN (`auth:loginPin`)
 
@@ -48,11 +48,11 @@ El login diario no llama a `POST /auth/login` ni crea usuarios locales desde cre
 
 ### 2.3 Sesión en memoria
 
-- `AuthService.currentUser` guarda la sesión activa y se expone a través de `getSessionUser()`.
+- `AuthService.currentUser` guarda la sesión local de la Maestra y se expone a través de `getSessionUser()`. Las llamadas LAN usan `AsyncLocalStorage` para aplicar al cajero remoto sus propios permisos sin sustituir la sesión local del operador de la Maestra; cada solicitud vuelve a comprobar que el usuario siga activo.
 - La estación/caja de los usuarios locales se toma del campo `users.station`; los valores enviados por la pantalla de login o por el operador anterior no pueden sobrescribir la asignación guardada. El cambio de operador por PIN carga la caja del usuario autenticado.
 - `UserService` usa esa sesión para autorizar todas las operaciones de usuarios (`role === 'ADMIN'`).
-- `logout()` limpia la sesión local y revoca el token remoto si existe; **nunca lanza excepción** al renderer.
-- La recuperación OTP solo acepta correos de usuarios locales activos (ADMIN, SUPERVISOR o CASHIER). Laravel envía, verifica y consume el código; la nueva contraseña se guarda únicamente en la SQLite activa y no modifica la cuenta ni crea una sesión de Laravel.
+- `logout()` limpia la sesión de la terminal y solicita revocar la sesión LAN; si no hay conexión, queda revocada localmente y la sesión remota expira por tiempo.
+- La recuperación OTP solo acepta correos de usuarios locales activos (ADMIN, SUPERVISOR o CASHIER). Laravel envía, verifica y consume el código; la nueva contraseña se guarda únicamente en la SQLite activa y no modifica la cuenta ni crea una sesión de Laravel. En Satélites, mantenimiento/recuperación se realiza desde la Maestra para no modificar una copia local desactualizada.
 
 ### 2.4 Arranque por cuenta afiliada (`bootstrap:*`)
 
@@ -224,12 +224,12 @@ VITE_API_BASE_URL=http://novuspos-api.test/api/v1
 ## 7. Tareas Pendientes / Deuda Técnica
 
 - ⚠️ **Tokens persistentes:** el Bearer de Laravel vive solo en memoria del proceso `main`; falta almacenamiento seguro (`safeStorage`).
-- ⚠️ **Multi-caja LAN:** cuando exista Caja Maestra, la sesión deberá validarse contra el servidor maestro reutilizando estos mismos contratos.
+- ⚠️ **Multi-caja LAN:** la afiliación Maestra/Satélite, el login compartido y el proxy de canales de negocio están implementados. Falta certificar entre dos equipos Windows y completar la cola offline; Satélites requieren conexión LAN y no deben usar su copia local como fuente de negocio.
 
 ## 8. Estado operativo actual
 
 - Al abrir la app, `BootstrapGate` exige primero una cuenta afiliada válida; el login local de `LoginView` solo aparece después de configurar/activar.
-- El login consulta primero SQLite local; las credenciales se comparan contra el registro local y la sesión queda en memoria en `AuthService`.
+- El login de la Maestra compara credenciales contra SQLite local; el Satélite usa el adaptador LAN y conserva una sesión temporal por terminal. La sesión LAN expira tras 12 horas sin actividad.
 - Si no se encuentra el identificador local, el adaptador Laravel puede realizar el bootstrap remoto. El PIN también resuelve primero contra los usuarios locales.
 - La gestión de usuarios y la autorización por rol/permisos se documentan junto con Ajustes en [`08-SETTINGS-HARDWARE.md`](./08-SETTINGS-HARDWARE.md).
 - Las contraseñas nuevas se guardan como hashes `scrypt`; contraseñas históricas en texto plano se convierten al primer inicio de sesión válido. El cambio desde Ajustes y el bootstrap remoto también guardan hashes.

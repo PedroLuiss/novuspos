@@ -18,6 +18,7 @@
 ## Reglas operativas
 
 - Abrir turno requiere sesión de cajero o administrador y un fondo inicial no negativo.
+- En modo LAN, todos los turnos y movimientos residen en la SQLite de la Maestra. Cada Satélite reenvía el IPC con la sesión del cajero autenticado; el turno abierto sigue siendo único por usuario, aunque otros cajeros pueden operar desde otras terminales. Sin conexión con la Maestra no se abren turnos ni se registran operaciones.
 - Cobrar, pausar ventas y registrar abonos requiere un turno abierto asociado al usuario autenticado.
 - Los ingresos de ventas en efectivo (incluida la parte en efectivo del pago mixto), abonos, ingresos manuales, egresos y reintegros en efectivo actualizan el mismo libro.
 - Los gastos manuales requieren permiso efectivo `CAN_MANUAL_CASH_MOVEMENTS` (validado por `AuthService.hasPermission()` en backend), concepto y efectivo disponible suficiente.

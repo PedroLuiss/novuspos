@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import type {
   User,
   LoginInput,
@@ -24,6 +25,7 @@ function toSessionUser(source: UserWithSecret): User {
 
 export class AuthService {
   private currentUser: User | null = null
+  private readonly sessionContext = new AsyncLocalStorage<User>()
 
   constructor(
     private readonly userRepository: UserRepository,
@@ -33,6 +35,13 @@ export class AuthService {
 
   /** El login diario solo autentica operadores de la base local de la cuenta afiliada. */
   async login(input: LoginInput): Promise<AuthResponse> {
+    const result = await this.authenticateForLan(input)
+    if (result.success && result.user) this.currentUser = result.user
+    return result
+  }
+
+  /** Valida credenciales para una sesión LAN sin cambiar la sesión local de la Maestra. */
+  async authenticateForLan(input: LoginInput): Promise<AuthResponse> {
     if (!input.emailOrUsername || !input.password) {
       return { success: false, error: 'Debe ingresar su usuario/correo y contraseña.' }
     }
@@ -64,7 +73,6 @@ export class AuthService {
         station: user.station ?? input.station
       }
 
-      this.currentUser = sessionUser
       return {
         success: true,
         user: sessionUser
@@ -79,6 +87,13 @@ export class AuthService {
 
   /** El PIN también se valida exclusivamente contra los operadores locales de la cuenta afiliada. */
   async loginWithPin(input: PinLoginInput): Promise<AuthResponse> {
+    const result = await this.authenticatePinForLan(input)
+    if (result.success && result.user) this.currentUser = result.user
+    return result
+  }
+
+  /** Valida PIN para una sesión LAN aislada de la sesión local de la Maestra. */
+  async authenticatePinForLan(input: PinLoginInput): Promise<AuthResponse> {
     if (!/^\d{4}$/.test(input.pin)) {
       return { success: false, error: 'Ingrese un PIN válido de 4 dígitos.' }
     }
@@ -89,7 +104,6 @@ export class AuthService {
         ...localUser,
         station: localUser.station ?? input.station ?? 'CAJA-01'
       }
-      this.currentUser = sessionUser
       return { success: true, user: sessionUser }
     }
 
@@ -98,11 +112,21 @@ export class AuthService {
 
   /** Sesión en memoria actual (acceso sincrónico para guardias de permisos en IPC). */
   getSessionUser(): User | null {
-    return this.currentUser
+    return this.sessionContext.getStore() ?? this.currentUser
+  }
+
+  getActiveUser(id: string): User | null {
+    const user = this.userRepository.findById(id)
+    return user?.active ? user : null
+  }
+
+  /** Ejecuta una operación como una sesión LAN sin alterar el usuario del escritorio Maestra. */
+  withSessionUser<T>(user: User, operation: () => T): T {
+    return this.sessionContext.run(user, operation)
   }
 
   hasPermission(key: PermissionKey): boolean {
-    const user = this.currentUser
+    const user = this.getSessionUser()
     if (!user) return false
     if (user.role === 'ADMIN') return true
     const permissions = Array.isArray(user.permissions)
@@ -112,7 +136,7 @@ export class AuthService {
   }
 
   requirePermission(key: PermissionKey, message: string): User {
-    const user = this.currentUser
+    const user = this.getSessionUser()
     if (!user) throw new Error('Debe iniciar sesión para realizar esta acción.')
     if (!this.hasPermission(key)) throw new Error(message)
     return user

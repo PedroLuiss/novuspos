@@ -6,6 +6,7 @@ import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
 import { getDesktopPresence } from './presence'
 import { closeDatabase } from './adapters/persistence/sqlite/database'
+import { shutdownLanRuntime } from './lan-runtime'
 
 /**
  * Chromium persiste la caché HTTP con el backend "blockfile" dentro de
@@ -104,6 +105,9 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  void shutdownLanRuntime().catch((error: unknown) => {
+    console.error('[lan] No se pudo cerrar el servicio LAN:', error)
+  })
   closeDatabase()
 })
 

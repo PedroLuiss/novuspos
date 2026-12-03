@@ -13,13 +13,34 @@ import type {
   BarcodeLabelContent,
   BarcodeLabelPrinter
 } from '../adapters/hardware/barcode-label-printer'
+import type { LanTerminalPort } from '../ports/lan-terminal.port'
 import { ValidationError } from '../domain/shared/errors'
+
+function isBarcodeLabelContent(value: unknown): value is BarcodeLabelContent {
+  if (!value || typeof value !== 'object') return false
+  const content = value as Partial<BarcodeLabelContent>
+  return (
+    typeof content.productCode === 'string' &&
+    typeof content.productName === 'string' &&
+    typeof content.salePrice === 'number' &&
+    typeof content.barcode === 'string' &&
+    typeof content.format === 'string' &&
+    typeof content.copies === 'number' &&
+    typeof content.widthMm === 'number' &&
+    typeof content.heightMm === 'number' &&
+    typeof content.marginMm === 'number' &&
+    typeof content.includeProductName === 'boolean' &&
+    typeof content.includePrice === 'boolean'
+  )
+}
 
 /** Registra los canales IPC del dominio Códigos de Barras de Producto. */
 export function registerProductBarcodeIpc(
   barcodes: ProductBarcodeService,
   products: ProductService,
-  labelPrinter: BarcodeLabelPrinter
+  labelPrinter: BarcodeLabelPrinter,
+  isSatellite: boolean,
+  lanTerminal: LanTerminalPort
 ): void {
   ipcMain.handle(IPC_CHANNELS.productBarcodes.list, (_event, filter?: ProductBarcodeFilter) =>
     barcodes.list(filter)
@@ -81,9 +102,27 @@ export function registerProductBarcodeIpc(
   }
 
   ipcMain.handle(
+    IPC_CHANNELS.productBarcodes.resolveLabel,
+    (_event, input: ProductBarcodeLabelInput) => resolveLabel(input)
+  )
+
+  const resolveLabelForThisTerminal = async (
+    input: ProductBarcodeLabelInput
+  ): Promise<BarcodeLabelContent> => {
+    if (!isSatellite) return resolveLabel(input)
+    const remoteContent = await lanTerminal.invoke(IPC_CHANNELS.productBarcodes.resolveLabel, [
+      input
+    ])
+    if (!isBarcodeLabelContent(remoteContent)) {
+      throw new Error('La Caja Maestra devolvió datos de etiqueta no válidos.')
+    }
+    return remoteContent
+  }
+
+  ipcMain.handle(
     IPC_CHANNELS.productBarcodes.printLabels,
     async (event, input: ProductBarcodeLabelInput) => {
-      const content = resolveLabel(input)
+      const content = await resolveLabelForThisTerminal(input)
       if (
         content.printerName &&
         !(await labelPrinter.listPrinters(event.sender)).some(
@@ -98,6 +137,7 @@ export function registerProductBarcodeIpc(
 
   ipcMain.handle(
     IPC_CHANNELS.productBarcodes.downloadLabelsPdf,
-    (_event, input: ProductBarcodeLabelInput) => labelPrinter.downloadPdf(resolveLabel(input))
+    async (_event, input: ProductBarcodeLabelInput) =>
+      labelPrinter.downloadPdf(await resolveLabelForThisTerminal(input))
   )
 }

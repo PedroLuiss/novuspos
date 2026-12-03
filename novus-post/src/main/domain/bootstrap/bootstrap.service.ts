@@ -13,6 +13,7 @@ import type { AccountDatabasePort } from '../../ports/account-database.port'
 import type { BootstrapEnvironmentPort } from '../../ports/bootstrap-environment.port'
 import type { CloudAccountPort, CloudIdentity, CloudOverview } from '../../ports/cloud-account.port'
 import type { DeviceAccount, DeviceAccountRepository } from '../../ports/device-account.repository'
+import type { LanTerminalPort } from '../../ports/lan-terminal.port'
 import type { DesktopPresenceService } from '../presence/desktop-presence.service'
 
 interface PendingLogin {
@@ -29,7 +30,8 @@ export class BootstrapService {
     private readonly cloud: CloudAccountPort,
     private readonly database: AccountDatabasePort,
     private readonly environment: BootstrapEnvironmentPort,
-    private readonly presence: DesktopPresenceService
+    private readonly presence: DesktopPresenceService,
+    private readonly lanTerminal: LanTerminalPort
   ) {}
 
   async getState(): Promise<BootstrapState> {
@@ -88,8 +90,7 @@ export class BootstrapService {
 
     const pendingReview = remote.ok && remote.data.subscriptionStatus === 'pending_review'
     const expired =
-      !pendingReview &&
-      (!account.expiresAt || new Date(`${account.expiresAt}T23:59:59`) < now)
+      !pendingReview && (!account.expiresAt || new Date(`${account.expiresAt}T23:59:59`) < now)
     const remotelyInactive =
       remote.ok && !['active', 'pending_review'].includes(remote.data.subscriptionStatus)
     const neverVerified = !account.lastVerifiedAt
@@ -148,7 +149,9 @@ export class BootstrapService {
         online: true,
         hasLocalDatabase,
         existingCompany: hasLocalDatabase ? existing?.company : undefined,
-        existingExpiresAt: hasLocalDatabase ? existing?.expiresAt : undefined
+        existingExpiresAt: hasLocalDatabase ? existing?.expiresAt : undefined,
+        existingNodeRole: existing?.nodeRole ?? 'master',
+        existingMasterAddress: existing?.masterAddress ?? null
       }
     }
   }
@@ -177,7 +180,7 @@ export class BootstrapService {
 
     const activationKey =
       pending.overview.subscriptionStatus === 'pending_review'
-        ? pending.overview.activationKey ?? ''
+        ? (pending.overview.activationKey ?? '')
         : input.activationKey
     const licenseError = this.validateLicense(pending.overview, activationKey)
     if (licenseError) return { success: false, error: licenseError }
@@ -185,6 +188,30 @@ export class BootstrapService {
     const config = this.accounts.load()
     const existing = config.accounts.find((item) => item.id === pending.identity.id)
     const isActiveAccount = config.activeAccountId === pending.identity.id
+    const nodeRole = input.nodeRole ?? existing?.nodeRole ?? 'master'
+    if (nodeRole !== 'master' && nodeRole !== 'satellite') {
+      return { success: false, error: 'Seleccione un tipo de caja válido.' }
+    }
+    let masterAddress: string | null = null
+    if (nodeRole === 'satellite') {
+      try {
+        masterAddress = await this.lanTerminal.connectToMaster(
+          pending.identity.id,
+          activationKey,
+          input.masterAddress ?? existing?.masterAddress ?? undefined
+        )
+      } catch (error) {
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : 'No se pudo verificar la conexión con la Caja Maestra.'
+        }
+      }
+    } else {
+      this.lanTerminal.clear()
+    }
     const dbPath = this.database.getPath(pending.identity.id)
     const hasLocalDatabase = Boolean(isActiveAccount && existing && this.database.exists(dbPath))
 
@@ -227,6 +254,8 @@ export class BootstrapService {
         subscriptionStatus: pending.overview.subscriptionStatus,
         activatedAt: now,
         lastVerifiedAt: now,
+        nodeRole,
+        masterAddress,
         company: input.company
       }
       const accounts = [...config.accounts.filter((item) => item.id !== account.id), account]
@@ -234,7 +263,7 @@ export class BootstrapService {
       this.presence.allowToken(account.token)
 
       // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
-      await this.publishBackup(account)
+      if (nodeRole === 'master') await this.publishBackup(account)
       this.presence.setEnabled(true)
 
       this.pending = null
@@ -267,7 +296,7 @@ export class BootstrapService {
 
     const activationKey =
       remote.data.subscriptionStatus === 'pending_review'
-        ? remote.data.activationKey ?? ''
+        ? (remote.data.activationKey ?? '')
         : input.activationKey
     const licenseError = this.validateLicense(remote.data, activationKey)
     if (licenseError) return { success: false, error: licenseError }
@@ -291,14 +320,16 @@ export class BootstrapService {
     if (!account) return { success: false, error: 'No hay una cuenta afiliada para cerrar.' }
     this.presence.setEnabled(false)
 
-    try {
-      const backup = await this.environment.createAccountBackup(account)
-      await this.cloud.uploadBackup(account.token, backup, backup.filePath)
-    } catch (error) {
-      this.presence.setEnabled(true)
-      return {
-        success: false,
-        error: `No se pudo asegurar el respaldo en la nube; la afiliación y la base local se conservaron. ${this.message(error)}`
+    if ((account.nodeRole ?? 'master') === 'master') {
+      try {
+        const backup = await this.environment.createAccountBackup(account)
+        await this.cloud.uploadBackup(account.token, backup, backup.filePath)
+      } catch (error) {
+        this.presence.setEnabled(true)
+        return {
+          success: false,
+          error: `No se pudo asegurar el respaldo en la nube; la afiliación y la base local se conservaron. ${this.message(error)}`
+        }
       }
     }
 
@@ -315,6 +346,7 @@ export class BootstrapService {
         error: `No se pudo cerrar la afiliación; la base local se conservó. ${this.message(error)}`
       }
     }
+    this.lanTerminal.clear()
 
     try {
       this.environment.removeAccountDatabase(account.dbPath)
@@ -410,7 +442,8 @@ export class BootstrapService {
     const expected = overview.activationKey?.trim().toUpperCase()
     const actual = enteredKey.trim().toUpperCase()
     if (!actual) return 'Ingrese la clave de activación.'
-    if (!expected) return 'La suscripción no tiene una KEY activa. Registre un pago válido en la landing.'
+    if (!expected)
+      return 'La suscripción no tiene una KEY activa. Registre un pago válido en la landing.'
     if (actual !== expected) return 'La clave de activación no pertenece a esta suscripción.'
     if (!['active', 'pending_review'].includes(overview.subscriptionStatus)) {
       return 'La suscripción no está activa. Regularícela en la landing e intente nuevamente.'

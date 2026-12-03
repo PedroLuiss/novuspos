@@ -47,6 +47,8 @@ export interface BootstrapLoginInput {
 export interface BootstrapConfigureInput extends BootstrapLoginInput {
   activationKey: string
   company: BootstrapCompanyInput
+  nodeRole?: 'master' | 'satellite'
+  masterAddress?: string
 }
 
 /** Datos de la cuenta devueltos por la API de la landing (respuesta plana de Laravel). */
@@ -67,6 +69,9 @@ export interface CloudAccountPreview {
   existingCompany?: BootstrapCompanyInput
   /** Fecha de vencimiento registrada localmente en la última verificación. */
   existingExpiresAt?: string | null
+  /** Rol LAN que ya tenía esta instalación, si está configurada. */
+  existingNodeRole?: 'master' | 'satellite'
+  existingMasterAddress?: string | null
 }
 
 export type BootstrapLoginResult =

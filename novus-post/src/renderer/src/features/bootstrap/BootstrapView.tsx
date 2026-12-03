@@ -6,17 +6,12 @@ import type {
   BootstrapResult,
   CloudAccountPreview
 } from '@shared/contracts'
-import {
-  AlertCircle,
-  CheckCircle2,
-  DatabaseBackup,
-  KeyRound,
-  Lock,
-  Mail
-} from '../../shared/icons/Icons'
+import { AlertCircle, DatabaseBackup, KeyRound, Lock, Mail } from '../../shared/icons/Icons'
 import { bootstrapApi } from './api/bootstrap.api'
 import { BootstrapBrandPanel } from './components/BootstrapBrandPanel'
+import { BootstrapAccountStatus } from './components/BootstrapAccountStatus'
 import { BootstrapIntro } from './components/BootstrapIntro'
+import { BootstrapLanRoleFields } from './components/BootstrapLanRoleFields'
 import { CompanyFields } from './components/CompanyFields'
 
 const initialCompany: BootstrapCompanyInput = {
@@ -60,6 +55,8 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
   const [password, setPassword] = useState('')
   const [preview, setPreview] = useState<CloudAccountPreview | null>(null)
   const [activationKey, setActivationKey] = useState('')
+  const [nodeRole, setNodeRole] = useState<'master' | 'satellite'>('master')
+  const [masterAddress, setMasterAddress] = useState('')
   const [company, setCompany] = useState<BootstrapCompanyInput>(initialCompany)
   const [fieldErrors, setFieldErrors] = useState<NonNullable<BootstrapResult['fieldErrors']>>({})
   const [showCompany, setShowCompany] = useState(true)
@@ -80,6 +77,8 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
       }
       setPreview(result.preview)
       setActivationKey(result.preview.activationKey ?? '')
+      setNodeRole(result.preview.existingNodeRole ?? 'master')
+      setMasterAddress(result.preview.existingMasterAddress ?? '')
       if (result.preview.existingCompany) {
         setCompany({
           ...initialCompany,
@@ -113,6 +112,8 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
         email,
         password,
         activationKey,
+        nodeRole,
+        masterAddress,
         company
       })
       if (!result.success) {
@@ -204,22 +205,16 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
                 onSubmit={(event) => void handleConfigure(event)}
                 className="flex flex-col gap-4"
               >
-                <div className="flex items-center gap-2 p-3 rounded-md bg-[#E8F5E9] border border-[#C8E6C9] text-xs text-[#107C41]">
-                  <CheckCircle2 size={16} />
-                  <span>
-                    Cuenta verificada: <strong>{preview?.email}</strong> · {preview?.planName}
-                  </span>
-                </div>
+                {preview && <BootstrapAccountStatus preview={preview} />}
 
-                {preview?.subscriptionStatus === 'pending_review' && (
-                  <div className="flex items-start gap-2 p-3 rounded-md bg-[#FFF7E0] border border-[#F2D28B] text-xs text-[#694B00]">
-                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">
-                      El pago está en revisión. La KEY provisional ya está cargada y permite activar el escritorio
-                      mientras se decide; si el pago se rechaza, NovusPOS se bloqueará hasta registrar un pago válido.
-                    </span>
-                  </div>
-                )}
+                <BootstrapLanRoleFields
+                  nodeRole={nodeRole}
+                  masterAddress={masterAddress}
+                  disabled={loading}
+                  canChangeRole={!preview?.hasLocalDatabase}
+                  onRoleChange={setNodeRole}
+                  onMasterAddressChange={setMasterAddress}
+                />
 
                 {isReconnect && (
                   <div className="flex items-start gap-2 p-3 rounded-md bg-[#EFF6FC] border border-[#CDE3F5] text-xs text-[#0F548C]">

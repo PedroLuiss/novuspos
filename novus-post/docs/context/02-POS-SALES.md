@@ -18,6 +18,7 @@ El módulo POS es el núcleo transaccional de atención rápida:
 - Cobro Rápido en Efectivo (`[ALT + Q]`): Liquidación inmediata con un solo toque.
 - Pago mixto (`[F8]`): Distribución exacta entre efectivo y tarjeta.
 - Suspensión y reanudación de ventas en espera persistidas en SQLite (`[ALT + P]`).
+- En modo LAN, el POS de cada Satélite consulta y registra contra la SQLite única de la Maestra; el backend central recalcula stock, turno, impuestos y totales en una transacción. Los folios incluyen timestamp y sufijo aleatorio para evitar colisiones entre cajas. La venta no queda en cola si se pierde la conexión.
 - Previsualización y generación de PDF vectorial profesional nativo para los tres formatos configurables (`LETTER_PDF`, `TICKET_80MM`, `TICKET_58MM`) mediante `jsPDF` y `jspdf-autotable` (`generateInvoicePdf.ts`), permitiendo descarga directa del documento e impresión limpia sin recurrir a captura o recorte de ventana (`window.print`). Ideal tanto para negocios con impresoras como para aquellos que operan en modo digital/sin impresora física.
 
 ---
@@ -94,6 +95,7 @@ Las llamadas de persistencia se exponen como `window.api.sales` y
 
 - Las migraciones `012_sales_exchange_rates` y `026_operating_currency` agregan tasas USD/EUR, moneda en ventas y pausas, y snapshots en caja, clientes, pagos y Kardex. La venta conserva moneda y tasa disponibles al cobrar.
 - `SalesService` recalcula precios e impuestos con los datos persistidos, valida el medio de pago y ejecuta venta, decremento de stock, Kardex y deuda de crédito en una transacción SQLite.
+- En modo multi-caja, esos cálculos y la transacción se ejecutan solamente en la Maestra; el Satélite no confirma una venta si no recibe respuesta. No hay reintento automático ni cola offline implementados todavía.
 - Carrito, ticket y ventas en espera muestran cantidad junto con su unidad; las cantidades fraccionarias se conservan en venta, stock y Kardex.
 - Las ventas pausadas se serializan en SQLite y pueden restaurarse o eliminarse desde el modal. Restaurar requiere un carrito activo vacío.
 - Los cuatro medios registrados son efectivo, tarjeta, mixto y crédito. Los montos de cobro usan la moneda operativa y se guardan junto con ella; no se convierten durante el cobro.

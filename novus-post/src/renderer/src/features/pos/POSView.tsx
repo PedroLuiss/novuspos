@@ -37,7 +37,8 @@ import { formatCurrency, formatVesAmount } from '../../shared/lib/currency'
 import { CartQuantityControl } from './components/CartQuantityControl'
 import { CurrencyInput } from '../../shared/ui/CurrencyInput'
 
-const createTicketNumber = (): string => `TK-${Date.now()}`
+const createTicketNumber = (): string =>
+  `TK-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
 const createSuspendedSaleId = (): string => `susp-${Date.now()}`
 const getCurrentTimestamp = (): string => new Date().toISOString()
 

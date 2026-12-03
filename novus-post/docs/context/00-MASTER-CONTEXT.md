@@ -8,7 +8,7 @@
 
 - **Nombre:** NovusPOS
 - **Tipo:** Sistema nativo de Punto de Venta (POS), Facturación rápida, Control de Inventarios, Auditoría Kardex inmutable y Administración de Caja para Windows.
-- **Filosofía Operativa:** **Offline-First & Local-First**. React presenta la interfaz; las reglas de negocio y validaciones transaccionales viven en `src/main` y la persistencia local se realiza en SQLite mediante `better-sqlite3`. Los servicios externos (por ejemplo, la tasa USD/VES y el primer acceso remoto) son auxiliares y deben exponer claramente sus errores/fallbacks.
+- **Filosofía Operativa:** la Caja Maestra monopuesto conserva el flujo local-first con SQLite (`better-sqlite3`). Las Terminales Satélite ejecutan en línea contra la Maestra por LAN; la cola offline aún no está implementada, por lo que una caída de red impide operar desde ellas.
 - **Diseño Visual:** **Windows 11 Fluent Design / WinUI 3 ("Fluent POS Engine")**:
   - Paleta: Fondo `#F3F3F3`, Acento primario Windows Blue `#0067C0`, Éxito / Cobro `#107C41`, Error / Merma `#C42B1C`, Texto principal `#1B1B1B`, Subtexto `#5C5C5C`.
   - Tipografía: Monospace tabular para números (`JetBrains Mono` / monospace), sans-serif nativa para UI (`Segoe UI` / `Hanken Grotesk`).
@@ -156,7 +156,7 @@ Este resumen distingue integración persistida de prototipos visuales; no sustit
 
 ---
 
-## 7. Hoja de Ruta Arquitectónica: Escalabilidad Monopuesto a Multi-Caja LAN (WiFi)
+## 7. Arquitectura Maestro-Satélite y hoja de ruta offline
 
 > **Directriz Estratégica Obligatoria:** Todo el desarrollo presente debe tener en cuenta que el sistema evolucionará de monopuesto local a sincronización multi-caja en red WiFi/LAN local sin requerir internet obligatorio ni servidores externos en la nube.
 
@@ -171,16 +171,10 @@ Este resumen distingue integración persistida de prototipos visuales; no sustit
 └──────────────────────────────┴──────────────────────────────┘
 ```
 
-1. **Fase Actual (Monopuesto Autónomo):**
-   - Una sola computadora local (caja física autónoma).
-   - Persistencia local en SQLite mediante `better-sqlite3` con `journal_mode = WAL`.
-   - Aislamiento estricto de capas mediante Arquitectura Hexagonal.
-
-2. **Fase de Escalado (Multi-Caja Local por WiFi):**
-   - **Topología Maestro-Satélite:** La computadora principal (Caja 1) actúa como servidor local de datos, levantando un microservicio interno en Electron (HTTP REST + WebSockets en puerto LAN, ej: `:3001`).
-   - **Terminales Satélite:** Las cajas adicionales conectadas a la misma red WiFi se sincronizan con la Caja Maestra en tiempo real (descuento inmediato de stock, bloqueo de folios concurrentes, turnos independientes por cajero).
-   - **Transparencia en Frontend:** Como el frontend consume puertos y contratos (`@shared/contracts`) a través de la capa `api/`, cambiar de SQLite local a conexión LAN requerirá únicamente alternar el adaptador de infraestructura sin reescribir componentes visuales ni formularios.
-   - **Resiliencia ante Caídas de WiFi:** Las terminales satélite contarán con cola local de ventas (Local Queue) para no frenar la venta en caja si el router WiFi sufre micro-cortes, sincronizando en lote al reanudar enlace.
+1. **Maestra monopuesto:** la PC Maestra conserva la única SQLite autoritativa (`better-sqlite3`, WAL) y puede operar localmente.
+2. **Fase LAN en curso:** el arranque permite afiliar la Maestra y cada Satélite a la misma cuenta. El servidor escucha RPC cifrado en TCP `3001` y descubrimiento UDP `3002`; el Satélite reenvía operaciones de negocio permitidas, incluyendo login de cajeros, a la Maestra. Las solicitudes se autorizan con la sesión del cajero en contexto aislado y la Maestra valida stock y transacciones en su SQLite. Se requiere permitir NovusPOS en el firewall de Windows para redes privadas.
+3. **Límites actuales:** no se replica SQLite ni se hace backup desde una terminal Satélite; el mantenimiento/restauración de base de datos y recuperación OTP se reservan a la Maestra. No existe cola de ventas offline: si se pierde LAN, la operación del Satélite falla explícitamente. Esta fase requiere prueba entre equipos Windows reales antes de considerarse certificada.
+4. **Siguiente fase:** cola local persistente de ventas y bandeja administrativa de revisión de conflictos al reconectar. No debe reintentarse una venta como exitosa sin confirmación/idempotencia de la Maestra.
 
 ---
 

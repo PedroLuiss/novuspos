@@ -15,6 +15,8 @@ export interface DeviceAccount {
   activatedAt: string | null
   lastVerifiedAt: string | null
   requiresReauthentication?: boolean
+  nodeRole?: 'master' | 'satellite'
+  masterAddress?: string | null
   company: BootstrapCompanyInput
 }
 

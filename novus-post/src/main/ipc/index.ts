@@ -84,11 +84,12 @@ import { LaravelCloudAccountAdapter } from '../adapters/remote/laravel-cloud-acc
 import { SqliteAccountDatabaseAdapter } from '../adapters/persistence/sqlite/account-database'
 import { BootstrapEnvironmentAdapter } from '../adapters/system/bootstrap-environment.adapter'
 import { getDesktopPresence } from '../presence'
+import { configureLanRuntime, getLanTerminal } from '../lan-runtime'
 import { LATEST_MIGRATION_VERSION } from '../adapters/persistence/sqlite/migrations'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
 import { join } from 'node:path'
-import { setSubscriptionAccess } from './ipc-guard'
+import { clearLanIpcHandlers, setSubscriptionAccess } from './ipc-guard'
 
 /** Recorre `IPC_CHANNELS` para obtener todos los nombres de canal registrados. */
 function collectChannelNames(value: unknown, output: string[]): void {
@@ -109,6 +110,7 @@ export function releaseIpcHandlers(): void {
   const channels: string[] = []
   collectChannelNames(IPC_CHANNELS, channels)
   for (const channel of channels) ipcMain.removeHandler(channel)
+  clearLanIpcHandlers()
 }
 
 /**
@@ -146,8 +148,7 @@ export function registerIpcHandlers(): void {
       }
     }
   })
-  const onAffiliateTokenRejected = (token: string): void =>
-    affiliateAuth.handleRejectedToken(token)
+  const onAffiliateTokenRejected = (token: string): void => affiliateAuth.handleRejectedToken(token)
   presence.setTokenRejectedHandler(onAffiliateTokenRejected)
 
   const authAdapter = new LaravelAuthAdapter(undefined, onAffiliateTokenRejected)
@@ -291,7 +292,13 @@ export function registerIpcHandlers(): void {
   registerBrandIpc(brandService)
   registerSupplierIpc(supplierService)
   registerProductTypeIpc(productTypeService)
-  registerProductBarcodeIpc(productBarcodeService, productService, barcodeLabelPrinter)
+  registerProductBarcodeIpc(
+    productBarcodeService,
+    productService,
+    barcodeLabelPrinter,
+    activeAccount?.nodeRole === 'satellite',
+    getLanTerminal()
+  )
   registerProductPriceTierIpc(productPriceTierService)
   registerComboItemIpc(comboItemService)
   registerProductBatchIpc(productBatchService)
@@ -316,7 +323,9 @@ export function registerIpcHandlers(): void {
     new LaravelCloudAccountAdapter(onAffiliateTokenRejected),
     new SqliteAccountDatabaseAdapter(),
     bootstrapEnvironment,
-    presence
+    presence,
+    getLanTerminal()
   )
   registerBootstrapIpc(bootstrapService)
+  configureLanRuntime(activeAccount ?? null, deviceAccounts, authService)
 }
