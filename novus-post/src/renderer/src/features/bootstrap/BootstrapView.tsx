@@ -13,6 +13,7 @@ import { BootstrapAccountStatus } from './components/BootstrapAccountStatus'
 import { BootstrapIntro } from './components/BootstrapIntro'
 import { BootstrapLanRoleFields } from './components/BootstrapLanRoleFields'
 import { CompanyFields } from './components/CompanyFields'
+import AuthHeader from '../auth/components/AuthHeader'
 
 const initialCompany: BootstrapCompanyInput = {
   legalName: '',
@@ -140,165 +141,169 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F3F3F3] text-[#1B1B1B] p-5 select-none">
-      <div className="w-full max-w-[980px] grid md:grid-cols-[300px_minmax(0,1fr)] bg-white rounded-xl shadow-2xl border border-[#D9DEE7] overflow-hidden animate-modal">
-        <BootstrapBrandPanel />
-        <section>
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0067C0] via-[#0078D4] to-[#107C41]" />
-          <div className="p-6 md:p-8 flex flex-col gap-5">
-            <BootstrapIntro
-              step={step}
-              reauthenticationRequired={reauthenticationRequired}
-              isReconnect={isReconnect}
-            />
+    <>
+      <AuthHeader />
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F3F3F3] text-[#1B1B1B] p-5 pt-16 select-none">
+        <div className="w-full max-w-[980px] grid md:grid-cols-[300px_minmax(0,1fr)] bg-white rounded-xl shadow-2xl border border-[#D9DEE7] overflow-hidden animate-modal">
+          <BootstrapBrandPanel />
+          <section>
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#0067C0] via-[#0078D4] to-[#107C41]" />
+            <div className="p-6 md:p-8 flex flex-col gap-5">
+              <BootstrapIntro
+                step={step}
+                reauthenticationRequired={reauthenticationRequired}
+                isReconnect={isReconnect}
+              />
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 p-3 bg-[#FDE8E8] border border-[#F5C2C7] rounded-md text-[#C42B1C] text-xs"
-              >
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <span className="font-medium leading-relaxed">{error}</span>
-              </div>
-            )}
-
-            {step === 'LOGIN' ? (
-              <form onSubmit={(event) => void handleLogin(event)} className="flex flex-col gap-3">
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Correo de la landing *
-                  <div className="relative flex items-center">
-                    <Mail size={16} className="absolute left-3 text-[#717783]" />
-                    <input
-                      required
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="su-cuenta@correo.com"
-                      className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                    />
-                  </div>
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Contraseña *
-                  <div className="relative flex items-center">
-                    <Lock size={16} className="absolute left-3 text-[#717783]" />
-                    <input
-                      required
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      placeholder="••••••••"
-                      className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                    />
-                  </div>
-                </label>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-2 h-10 rounded-md bg-[#0067C0] text-white text-xs font-semibold hover:bg-[#005A9E] disabled:opacity-60 cursor-pointer"
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 p-3 bg-[#FDE8E8] border border-[#F5C2C7] rounded-md text-[#C42B1C] text-xs"
                 >
-                  {loading ? 'Verificando cuenta…' : 'Continuar'}
-                </button>
-              </form>
-            ) : (
-              <form
-                onSubmit={(event) => void handleConfigure(event)}
-                className="flex flex-col gap-4"
-              >
-                {preview && <BootstrapAccountStatus preview={preview} />}
+                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                  <span className="font-medium leading-relaxed">{error}</span>
+                </div>
+              )}
 
-                <BootstrapLanRoleFields
-                  nodeRole={nodeRole}
-                  masterAddress={masterAddress}
-                  disabled={loading}
-                  canChangeRole={!preview?.hasLocalDatabase}
-                  onRoleChange={setNodeRole}
-                  onMasterAddressChange={setMasterAddress}
-                />
-
-                {isReconnect && (
-                  <div className="flex items-start gap-2 p-3 rounded-md bg-[#EFF6FC] border border-[#CDE3F5] text-xs text-[#0F548C]">
-                    <DatabaseBackup size={16} className="shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">
-                      Se reutilizará la base de datos local con toda la información de esta cuenta.
-                      {preview?.existingExpiresAt
-                        ? ` Última vigencia registrada: ${preview.existingExpiresAt}.`
-                        : ''}
-                    </span>
-                  </div>
-                )}
-
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  {preview?.subscriptionStatus === 'pending_review'
-                    ? 'KEY provisional (pago en revisión)'
-                    : 'Clave de activación (obtenida en la landing) *'}
-                  <div className="relative flex items-center">
-                    <KeyRound size={16} className="absolute left-3 text-[#717783]" />
-                    <input
-                      required={preview?.subscriptionStatus !== 'pending_review'}
-                      readOnly={preview?.subscriptionStatus === 'pending_review'}
-                      value={activationKey}
-                      onChange={(event) => setActivationKey(event.target.value.toUpperCase())}
-                      placeholder={
-                        preview?.subscriptionStatus === 'pending_review'
-                          ? 'KEY provisional cargada desde la landing'
-                          : 'NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX'
-                      }
-                      className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs font-mono outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                    />
-                  </div>
-                </label>
-
-                {isReconnect ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowCompany((visible) => !visible)}
-                    className="self-start text-[11px] font-semibold text-[#0067C0] hover:underline cursor-pointer"
-                  >
-                    {showCompany ? 'Ocultar datos de empresa' : 'Editar datos de empresa'}
-                  </button>
-                ) : null}
-
-                {showCompany && (
-                  <CompanyFields
-                    value={company}
-                    errors={fieldErrors}
-                    showPin={!isReconnect || !/^\d{4}$/.test(company.pin)}
-                    onChange={(patch) => setCompany((current) => ({ ...current, ...patch }))}
-                  />
-                )}
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('LOGIN')
-                      setError(null)
-                    }}
-                    className="h-10 px-4 rounded-md border border-[#D1D5DB] text-xs font-semibold hover:bg-[#F3F3F3] cursor-pointer"
-                  >
-                    Cambiar cuenta
-                  </button>
+              {step === 'LOGIN' ? (
+                <form onSubmit={(event) => void handleLogin(event)} className="flex flex-col gap-3">
+                  <label className="flex flex-col gap-1 text-xs font-semibold">
+                    Correo de la landing *
+                    <div className="relative flex items-center">
+                      <Mail size={16} className="absolute left-3 text-[#717783]" />
+                      <input
+                        required
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="su-cuenta@correo.com"
+                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
+                      />
+                    </div>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold">
+                    Contraseña *
+                    <div className="relative flex items-center">
+                      <Lock size={16} className="absolute left-3 text-[#717783]" />
+                      <input
+                        required
+                        type="password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        placeholder="••••••••"
+                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
+                      />
+                    </div>
+                  </label>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 h-10 rounded-md bg-[#107C41] text-white text-xs font-semibold hover:bg-[#0E6D39] disabled:opacity-60 cursor-pointer"
+                    className="mt-2 h-10 rounded-md bg-[#0067C0] text-white text-xs font-semibold hover:bg-[#005A9E] disabled:opacity-60 cursor-pointer"
                   >
-                    {loading
-                      ? 'Configurando…'
-                      : isReconnect
-                        ? 'Reconectar y usar NovusPOS'
-                        : 'Activar y usar NovusPOS'}
+                    {loading ? 'Verificando cuenta…' : 'Continuar'}
                   </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </section>
+                </form>
+              ) : (
+                <form
+                  onSubmit={(event) => void handleConfigure(event)}
+                  className="flex flex-col gap-4"
+                >
+                  {preview && <BootstrapAccountStatus preview={preview} />}
+
+                  <BootstrapLanRoleFields
+                    nodeRole={nodeRole}
+                    masterAddress={masterAddress}
+                    disabled={loading}
+                    canChangeRole={!preview?.hasLocalDatabase}
+                    onRoleChange={setNodeRole}
+                    onMasterAddressChange={setMasterAddress}
+                  />
+
+                  {isReconnect && (
+                    <div className="flex items-start gap-2 p-3 rounded-md bg-[#EFF6FC] border border-[#CDE3F5] text-xs text-[#0F548C]">
+                      <DatabaseBackup size={16} className="shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">
+                        Se reutilizará la base de datos local con toda la información de esta
+                        cuenta.
+                        {preview?.existingExpiresAt
+                          ? ` Última vigencia registrada: ${preview.existingExpiresAt}.`
+                          : ''}
+                      </span>
+                    </div>
+                  )}
+
+                  <label className="flex flex-col gap-1 text-xs font-semibold">
+                    {preview?.subscriptionStatus === 'pending_review'
+                      ? 'KEY provisional (pago en revisión)'
+                      : 'Clave de activación (obtenida en la landing) *'}
+                    <div className="relative flex items-center">
+                      <KeyRound size={16} className="absolute left-3 text-[#717783]" />
+                      <input
+                        required={preview?.subscriptionStatus !== 'pending_review'}
+                        readOnly={preview?.subscriptionStatus === 'pending_review'}
+                        value={activationKey}
+                        onChange={(event) => setActivationKey(event.target.value.toUpperCase())}
+                        placeholder={
+                          preview?.subscriptionStatus === 'pending_review'
+                            ? 'KEY provisional cargada desde la landing'
+                            : 'NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX'
+                        }
+                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs font-mono outline-none focus:shadow-[0_0_0_2px_#0067C0]"
+                      />
+                    </div>
+                  </label>
+
+                  {isReconnect ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowCompany((visible) => !visible)}
+                      className="self-start text-[11px] font-semibold text-[#0067C0] hover:underline cursor-pointer"
+                    >
+                      {showCompany ? 'Ocultar datos de empresa' : 'Editar datos de empresa'}
+                    </button>
+                  ) : null}
+
+                  {showCompany && (
+                    <CompanyFields
+                      value={company}
+                      errors={fieldErrors}
+                      showPin={!isReconnect || !/^\d{4}$/.test(company.pin)}
+                      onChange={(patch) => setCompany((current) => ({ ...current, ...patch }))}
+                    />
+                  )}
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep('LOGIN')
+                        setError(null)
+                      }}
+                      className="h-10 px-4 rounded-md border border-[#D1D5DB] text-xs font-semibold hover:bg-[#F3F3F3] cursor-pointer"
+                    >
+                      Cambiar cuenta
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 h-10 rounded-md bg-[#107C41] text-white text-xs font-semibold hover:bg-[#0E6D39] disabled:opacity-60 cursor-pointer"
+                    >
+                      {loading
+                        ? 'Configurando…'
+                        : isReconnect
+                          ? 'Reconectar y usar NovusPOS'
+                          : 'Activar y usar NovusPOS'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
+        <p className="mt-4 text-[11px] text-[#717783] text-center">
+          Datos de cada comercio aislados en una base local con respaldo asociado a su cuenta.
+        </p>
       </div>
-      <p className="mt-4 text-[11px] text-[#717783] text-center">
-        Datos de cada comercio aislados en una base local con respaldo asociado a su cuenta.
-      </p>
-    </div>
+    </>
   )
 }
