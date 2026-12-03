@@ -26,7 +26,7 @@ El módulo de Inventario y Productos gestiona el catálogo comercial y las exist
 - **Selectores de producto con búsqueda:** los formularios de componentes de combo, ajustes de stock y etiquetas filtran productos por código o nombre y muestran también el código y stock/unidad en los resultados.
 - **Tablas paginadas:** la tabla del catálogo se pagina en SQLite; las tablas secundarias de categorías, lotes, códigos, componentes, escalas, variantes, sucursales y vista previa de importación muestran hasta 10 filas por página.
 - **Acciones de importación/exportación y etiquetas:** el procesamiento informa avance por bloques y reporta errores de validación por fila; el catálogo completo se solicita al abrir importación/exportación o el generador de etiquetas, no al renderizar la tabla.
-- **Catálogo Demo Sembrado (`006_seed_products.ts`):** 5 productos de prueba representativos precargados; sus imágenes son opcionales y, al no tenerlas, se muestran las iniciales. La migración `031_limit_demo_products.ts` desactiva lógicamente los productos demo sobrantes en bases existentes y conserva su historial.
+- **Catálogo de inicio para cuentas nuevas (`006_seed_products.ts` / `032_restore_empty_sample_catalog.ts`):** las bases nuevas y las restauradas sin productos conservan cinco productos de ejemplo, todos sin foto (`image_url = NULL`). Incluye categorías comerciales habituales en Venezuela, como carnicería y charcutería, frutas y hortalizas, granos y legumbres y mascotas. La migración 032 repone los ejemplos cuando un respaldo antiguo contiene cero productos; no agrega productos de muestra a catálogos existentes.
 
 ---
 

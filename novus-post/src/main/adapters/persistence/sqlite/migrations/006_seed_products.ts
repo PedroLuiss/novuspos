@@ -26,7 +26,11 @@ const SEED_CATEGORIES = [
   { name: 'Panadería y Dulces', description: 'Pan de caja, pan dulce, donas y tostadas' },
   { name: 'Limpieza del Hogar', description: 'Detergentes, suavizantes, cloro y papel higiénico' },
   { name: 'Cuidado Personal', description: 'Jabón corporal, shampoo, pasta dental y desodorantes' },
-  { name: 'Frutas y Verduras', description: 'Frutas frescas y hortalizas por kilogramo' }
+  { name: 'Frutas y Verduras', description: 'Frutas frescas y hortalizas por kilogramo' },
+  { name: 'Carnicería y Charcutería', description: 'Carnes, embutidos y productos de charcutería' },
+  { name: 'Frutas y Hortalizas', description: 'Frutas, verduras y hortalizas frescas' },
+  { name: 'Granos y Legumbres', description: 'Arroz, caraotas, lentejas y otros granos' },
+  { name: 'Mascotas', description: 'Alimentos y artículos para mascotas' }
 ]
 
 const SEED_PRODUCTS: SeedProduct[] = [
@@ -97,52 +101,57 @@ const SEED_PRODUCTS: SeedProduct[] = [
   }
 ]
 
+export function seedDemoCatalogCategories(db: Database.Database): void {
+  const now = new Date().toISOString()
+  const insertCategory = db.prepare(
+    `INSERT OR IGNORE INTO categories (id, name, description, active, deleted, created_at, updated_at)
+     VALUES (?, ?, ?, 1, 0, ?, ?)`
+  )
+
+  for (let i = 0; i < SEED_CATEGORIES.length; i++) {
+    const category = SEED_CATEGORIES[i]
+    insertCategory.run(`cat-seed-${i + 1}`, category.name, category.description, now, now)
+  }
+}
+
+export function seedDemoCatalogProducts(db: Database.Database): void {
+  const now = new Date().toISOString()
+  const insertProduct = db.prepare(
+    `INSERT OR IGNORE INTO products (
+      id, code, name, category, cost_price, sale_price, stock, min_stock, max_stock,
+      unit, has_tax, active, deleted, description, image_url, created_at, updated_at
+    ) VALUES (
+      ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, 1, 1, 0, ?, ?, ?, ?
+    )`
+  )
+
+  for (let i = 0; i < SEED_PRODUCTS.length; i++) {
+    const product = SEED_PRODUCTS[i]
+    insertProduct.run(
+      `prod-seed-${i + 1}`,
+      product.code,
+      product.name,
+      product.category,
+      product.costPrice,
+      product.salePrice,
+      product.stock,
+      product.minStock,
+      product.maxStock,
+      product.unit,
+      product.description,
+      product.imageUrl,
+      now,
+      now
+    )
+  }
+}
+
 export const migration006SeedProducts: Migration = {
   version: 6,
   name: 'seed_5_products',
   up(db: Database.Database): void {
-    const now = new Date().toISOString()
-
-    // 1. Sembrar categorías primero
-    const insertCat = db.prepare(
-      `INSERT OR IGNORE INTO categories (id, name, description, active, deleted, created_at, updated_at)
-       VALUES (?, ?, ?, 1, 0, ?, ?)`
-    )
-
-    for (let i = 0; i < SEED_CATEGORIES.length; i++) {
-      const cat = SEED_CATEGORIES[i]
-      insertCat.run(`cat-seed-${i + 1}`, cat.name, cat.description, now, now)
-    }
-
-    // 2. Sembrar los cinco productos de prueba si no existen
-    const insertProduct = db.prepare(
-      `INSERT OR IGNORE INTO products (
-        id, code, name, category, cost_price, sale_price, stock, min_stock, max_stock,
-        unit, has_tax, active, deleted, description, image_url, created_at, updated_at
-      ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?,
-        ?, 1, 1, 0, ?, ?, ?, ?
-      )`
-    )
-
-    for (let i = 0; i < SEED_PRODUCTS.length; i++) {
-      const p = SEED_PRODUCTS[i]
-      insertProduct.run(
-        `prod-seed-${i + 1}`,
-        p.code,
-        p.name,
-        p.category,
-        p.costPrice,
-        p.salePrice,
-        p.stock,
-        p.minStock,
-        p.maxStock,
-        p.unit,
-        p.description,
-        p.imageUrl,
-        now,
-        now
-      )
-    }
+    seedDemoCatalogCategories(db)
+    seedDemoCatalogProducts(db)
   }
 }

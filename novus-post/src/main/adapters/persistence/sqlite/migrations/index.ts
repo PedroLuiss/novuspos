@@ -37,6 +37,7 @@ import { migration028RestoreCoreProductTypes } from './028_restore_core_product_
 import { migration029TicketAndInvoiceDeliverySettings } from './029_ticket_and_invoice_delivery_settings'
 import { migration030BusinessLogo } from './030_business_logo'
 import { migration031LimitDemoProducts } from './031_limit_demo_products'
+import { migration032RestoreEmptySampleCatalog } from './032_restore_empty_sample_catalog'
 
 const MIGRATIONS: Migration[] = [
   migration001Products,
@@ -69,7 +70,8 @@ const MIGRATIONS: Migration[] = [
   migration028RestoreCoreProductTypes,
   migration029TicketAndInvoiceDeliverySettings,
   migration030BusinessLogo,
-  migration031LimitDemoProducts
+  migration031LimitDemoProducts,
+  migration032RestoreEmptySampleCatalog
 ]
 
 export const LATEST_MIGRATION_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

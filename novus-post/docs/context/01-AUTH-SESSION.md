@@ -9,7 +9,7 @@
 
 El acceso a NovusPOS opera con **dos sesiones diferenciadas**:
 
-1. **Sesión de arranque (configuración de la cuenta):** al iniciar la app se usa el **mismo correo/contraseña de la landing**. Requiere internet. Valida la suscripción, acepta la clave de activación y selecciona la SQLite exclusiva de esa cuenta. Si no existe base local, la cuenta arranca vacía (sin operadores demo) hasta su primer respaldo.
+1. **Sesión de arranque (configuración de la cuenta):** al iniciar la app se usa el **mismo correo/contraseña de la landing**. Requiere internet. Valida la suscripción, acepta la clave de activación y selecciona la SQLite exclusiva de esa cuenta. Si se crea una base nueva o se restaura una base vacía, se inicia el catálogo de ejemplo con cinco productos y categorías, sin operadores demo ni fotos de productos.
 2. **Sesión normal del POS:** tras configurar correctamente la cuenta, el dueño queda autenticado automáticamente como ADMIN local; en los siguientes arranques el operador ingresa con usuario/código o PIN contra la SQLite local de la cuenta, sin depender de la red.
 
 Flujo:
@@ -60,7 +60,7 @@ BootstrapGate
   ├─ bootstrap:getState → ¿hay cuenta activa?
   │     ├─ No → BootstrapView (login landing)
   │     │        ├─ ¿SQLite de la cuenta ya existe? → precarga empresa + solo key
-  │     │        └─ No existe → empresa/bodega + key (arranca vacío)
+  │     │        └─ No existe → empresa/bodega + key (catálogo de ejemplo)
   │     └─ Sí → verifica /panel/overview (si hay red)
   │              ├─ key vigente + suscripción active + dueAt futuro → LoginView local
   │              └─ vencida / inactiva / key cambiada / sin verificación → ActivationGateView
