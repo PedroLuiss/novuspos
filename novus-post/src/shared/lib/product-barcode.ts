@@ -1,5 +1,29 @@
 import type { BarcodeFormat } from '@shared/contracts'
 
+export function normalizeScannedBarcode(value: string): string {
+  return value
+    .trim()
+    .replace(/^\][A-Za-z]\d/, '')
+    .trim()
+}
+
+export function findProductIdByBarcode(
+  barcodes: ReadonlyMap<string, string>,
+  scannedCode: string
+): string | undefined {
+  const exact = barcodes.get(scannedCode)
+  if (exact) return exact
+
+  const normalized = scannedCode.toLocaleUpperCase()
+  let match: string | undefined
+  for (const [barcode, productId] of barcodes) {
+    if (barcode.toLocaleUpperCase() !== normalized) continue
+    if (match && match !== productId) return undefined
+    match = productId
+  }
+  return match
+}
+
 export const PRODUCT_BARCODE_FORMATS: readonly BarcodeFormat[] = [
   'EAN-13',
   'EAN-8',

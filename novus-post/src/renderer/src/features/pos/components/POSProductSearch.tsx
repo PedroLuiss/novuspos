@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Product } from '@shared/contracts'
 import ProductAvatar from '../../../shared/ui/ProductAvatar'
 import { Search } from '../../../shared/icons/Icons'
@@ -6,6 +6,7 @@ import { usePosProductSearch } from '../hooks/usePosProductSearch'
 import { useAllBarcodes } from '../../../shared/hooks/useAllBarcodes'
 import { useBusinessConfig } from '../../../shared/hooks/useBusinessConfig'
 import { formatCurrency } from '../../../shared/lib/currency'
+import { findProductIdByBarcode, normalizeScannedBarcode } from '@shared/lib/product-barcode'
 
 export interface POSProductSearchHandle {
   focusSearch: () => void
@@ -43,8 +44,12 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
     const [searchInput, setSearchInput] = useState('')
     const [scanError, setScanError] = useState<string | null>(null)
     const { config } = useBusinessConfig()
-    const { barcodeToProduct } = useAllBarcodes()
+    const { barcodeToProduct, loaded: barcodesLoaded, reload: reloadBarcodes } = useAllBarcodes()
     const searchInputRef = useRef<HTMLInputElement>(null)
+    const scannerStartedAt = useRef<number | null>(null)
+    const scannerKeyCount = useRef(0)
+    const scannerTimer = useRef<number | null>(null)
+    const scanInFlight = useRef(false)
     const {
       products,
       total,
@@ -56,6 +61,13 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
       searchNow,
       refresh
     } = usePosProductSearch(searchInput, showResults)
+
+    useEffect(
+      () => () => {
+        if (scannerTimer.current !== null) window.clearTimeout(scannerTimer.current)
+      },
+      []
+    )
 
     useImperativeHandle(
       ref,
@@ -81,35 +93,72 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
       onResultsVisibilityChange(false)
     }
 
-    const handleSearchKeyDown = async (
-      event: React.KeyboardEvent<HTMLInputElement>
-    ): Promise<void> => {
-      if (event.key !== 'Enter' && event.key !== 'Tab') return
-      const query = searchInput.trim()
-      if (!query) return
-      event.preventDefault()
+    const addScannedProduct = async (value: string): Promise<void> => {
+      const query = normalizeScannedBarcode(value)
+      if (!query || scanInFlight.current) return
+      scanInFlight.current = true
       setScanError(null)
 
-      const matches = await searchNow(query)
-      const normalized = query.toLowerCase()
-      const barcodeProductId = barcodeToProduct.get(query)
-      // Solo se agrega automáticamente si el código coincide exactamente con
-      // un código de barras activo o con el SKU. Nunca se toma un resultado
-      // difuso: eso cobraría el producto equivocado en un mal escaneo.
-      const product =
-        matches.find((item) => item.id === barcodeProductId) ??
-        matches.find((item) => item.code.trim().toLowerCase() === normalized)
+      try {
+        const matches = await searchNow(query)
+        const normalized = query.toLocaleLowerCase()
+        let barcodeMap = barcodeToProduct
+        let barcodeProductId = findProductIdByBarcode(barcodeMap, query)
+        if (!barcodeProductId && !barcodesLoaded) {
+          barcodeMap = await reloadBarcodes()
+          barcodeProductId = findProductIdByBarcode(barcodeMap, query)
+        }
+        // Solo agrega coincidencias exactas; no toma resultados difusos.
+        const product =
+          matches.find((item) => item.id === barcodeProductId) ??
+          matches.find((item) => item.code.trim().toLocaleLowerCase() === normalized)
 
-      if (!product) {
-        setScanError(`Código "${query}" no encontrado. Revise la lista de productos.`)
-        onResultsVisibilityChange(true)
+        if (!product) {
+          setScanError(`Código "${query}" no encontrado. Revise la lista de productos.`)
+          onResultsVisibilityChange(true)
+          return
+        }
+        if (isOutOfStock(product)) {
+          onResultsVisibilityChange(true)
+          return
+        }
+        selectProduct(product)
+        searchInputRef.current?.focus()
+      } finally {
+        scanInFlight.current = false
+      }
+    }
+
+    const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        if (scannerTimer.current !== null) window.clearTimeout(scannerTimer.current)
+        scannerTimer.current = null
+        scannerStartedAt.current = null
+        scannerKeyCount.current = 0
+        void addScannedProduct(event.currentTarget.value)
         return
       }
-      if (isOutOfStock(product)) {
-        onResultsVisibilityChange(true)
-        return
+
+      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const now = performance.now()
+        if (scannerStartedAt.current === null) scannerStartedAt.current = now
+        scannerKeyCount.current += 1
+        if (scannerTimer.current !== null) window.clearTimeout(scannerTimer.current)
+        scannerTimer.current = window.setTimeout(() => {
+          const elapsed = now - (scannerStartedAt.current ?? now)
+          const isRapidScan = scannerKeyCount.current >= 4 && elapsed <= 1200
+          scannerTimer.current = null
+          scannerStartedAt.current = null
+          scannerKeyCount.current = 0
+          if (isRapidScan) void addScannedProduct(searchInputRef.current?.value ?? '')
+        }, 180)
+      } else if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) {
+        if (scannerTimer.current !== null) window.clearTimeout(scannerTimer.current)
+        scannerTimer.current = null
+        scannerStartedAt.current = null
+        scannerKeyCount.current = 0
       }
-      selectProduct(product)
     }
 
     return (
@@ -120,6 +169,7 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
           type="text"
           autoFocus
           placeholder="Escanear código o buscar producto [F2]..."
+          title="Use un lector en modo teclado. El producto se agrega al escanear y también puede buscarse manualmente."
           value={searchInput}
           onChange={(event) => {
             const value = event.target.value
@@ -127,7 +177,7 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
             setScanError(null)
             onResultsVisibilityChange(Boolean(value.trim()))
           }}
-          onKeyDown={(event) => void handleSearchKeyDown(event)}
+          onKeyDown={handleSearchKeyDown}
           className="w-full pl-9 pr-14 sm:pr-20 py-2 text-xs bg-[#F9F9F9] border border-[#D1D1D1] rounded-[4px] focus:bg-white focus:border-[#0067C0] focus:ring-1 focus:ring-[#0067C0] font-medium text-[#1B1B1B] placeholder:text-[#717783] transition-colors"
         />
         <span className="absolute right-2.5 top-1/2 -translate-y-1/2 kbd-badge hidden sm:inline-block">

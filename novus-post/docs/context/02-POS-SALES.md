@@ -9,7 +9,7 @@
 
 El módulo POS es el núcleo transaccional de atención rápida:
 
-- Búsqueda reactiva SQLite por nombre, código o código de barras; el buscador trae páginas de 50 productos y permite cargar más. Un campo vacío oculta resultados; el botón Lista abre el primer lote.
+- Búsqueda reactiva SQLite por nombre, código o código de barras; el buscador trae páginas de 50 productos y permite cargar más. Los lectores USB/Bluetooth HID en modo teclado agregan la coincidencia exacta al enviar Enter/Tab o al detectar una secuencia rápida sin sufijo; normaliza espacios y el prefijo AIM opcional, compara códigos sin distinguir mayúsculas solo cuando la coincidencia es inequívoca y actualiza el mapa si el primer escaneo ocurre antes de cargar los códigos. Nunca agrega coincidencias difusas. Un campo vacío oculta resultados; el botón Lista abre el primer lote.
 - Carrito conectado al catálogo SQLite; descuentos requieren `CAN_APPLY_DISCOUNT` y `CAN_OVERRIDE_NO_STOCK` permite sobreventa solo si hay stock positivo.
 - La cantidad depende de la unidad del producto: kilogramo y litro admiten decimales (hasta 3 posiciones); pieza, unidad, caja y paquete requieren enteros. Esta regla se valida en el POS y nuevamente al registrar la venta.
 - La cantidad por kilogramo o litro se ingresa manualmente en el carrito; no hay lectura de peso desde periféricos.
@@ -63,22 +63,22 @@ Las llamadas de persistencia se exponen como `window.api.sales` y
 
 ## 3. Atajos de Teclado del POS
 
-|    Atajo    | Acción               | Descripción                                         |
-| :---------: | :------------------- | :-------------------------------------------------- |
-| `[ALT + 1]` | Abrir POS            | Cambia a la pestaña **Venta (POS)** si está autorizada |
-|   `[F2]`    | Buscar producto      | Enfoca el campo de búsqueda/lector                  |
-|   `[F12]`   | Cobro Estándar       | Abre el modal de pago; dentro de este, confirma la venta |
+|    Atajo    | Acción               | Descripción                                                              |
+| :---------: | :------------------- | :----------------------------------------------------------------------- |
+| `[ALT + 1]` | Abrir POS            | Cambia a la pestaña **Venta (POS)** si está autorizada                   |
+|   `[F2]`    | Buscar producto      | Enfoca el campo de búsqueda/lector                                       |
+|   `[F12]`   | Cobro Estándar       | Abre el modal de pago; dentro de este, confirma la venta                 |
 |   `[F6]`    | Cobro en efectivo    | Abre el cobro con efectivo seleccionado; en el modal selecciona efectivo |
-|   `[F7]`    | Cobro con tarjeta    | Abre el cobro con tarjeta seleccionada; en el modal selecciona tarjeta  |
-|   `[F8]`    | Pago mixto           | Abre el modal para combinar efectivo y tarjeta      |
-| `[ALT + Q]` | Cobro Rápido         | Cierra la venta asumiendo pago exacto en efectivo   |
-| `[ALT + K]` | Asociar cliente      | Enfoca la búsqueda de cliente                       |
-| `[ALT + L]` | Buscar en lista      | Enfoca/abre los resultados de productos             |
-| `[ALT + P]` | Suspender Venta      | Guarda la venta actual en cola y libera el carrito  |
-| `[ALT + E]` | Ventas en espera     | Abre la lista de ventas pausadas                    |
-| `[ALT + T]` | Previsualizar Ticket | Muestra la previsualización del ticket              |
-|   `[Esc]`   | Cancelar / Limpiar   | Limpia el carrito o cierra el modal activo          |
-|  `[Enter]`  | Agregar por código   | Agrega la coincidencia exacta del lector o búsqueda |
+|   `[F7]`    | Cobro con tarjeta    | Abre el cobro con tarjeta seleccionada; en el modal selecciona tarjeta   |
+|   `[F8]`    | Pago mixto           | Abre el modal para combinar efectivo y tarjeta                           |
+| `[ALT + Q]` | Cobro Rápido         | Cierra la venta asumiendo pago exacto en efectivo                        |
+| `[ALT + K]` | Asociar cliente      | Enfoca la búsqueda de cliente                                            |
+| `[ALT + L]` | Buscar en lista      | Enfoca/abre los resultados de productos                                  |
+| `[ALT + P]` | Suspender Venta      | Guarda la venta actual en cola y libera el carrito                       |
+| `[ALT + E]` | Ventas en espera     | Abre la lista de ventas pausadas                                         |
+| `[ALT + T]` | Previsualizar Ticket | Muestra la previsualización del ticket                                   |
+|   `[Esc]`   | Cancelar / Limpiar   | Limpia el carrito o cierra el modal activo                               |
+|  `[Enter]`  | Agregar por código   | Agrega la coincidencia exacta del lector o búsqueda                      |
 
 ---
 

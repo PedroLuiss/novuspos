@@ -4,9 +4,10 @@ import type { ProductBarcode } from '@shared/contracts'
 export interface UseAllBarcodesResult {
   /** Mapa de código de barras -> productId (solo códigos activos). */
   barcodeToProduct: Map<string, string>
+  loaded: boolean
   isLoading: boolean
   error: string | null
-  reload: () => Promise<void>
+  reload: () => Promise<Map<string, string>>
 }
 
 function barcodesBridge(): Window['api']['productBarcodes'] {
@@ -22,12 +23,12 @@ function barcodesBridge(): Window['api']['productBarcodes'] {
  * el producto correcto al carrito.
  */
 export function useAllBarcodes(): UseAllBarcodesResult {
-  const [barcodeToProduct, setBarcodeToProduct] = useState<Map<string, string>>(
-    () => new Map()
-  )
+  const [barcodeToProduct, setBarcodeToProduct] = useState<Map<string, string>>(() => new Map())
+  const [loaded, setLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const mounted = useRef(true)
+  const barcodeMapRef = useRef(barcodeToProduct)
 
   useEffect(() => {
     mounted.current = true
@@ -36,7 +37,7 @@ export function useAllBarcodes(): UseAllBarcodesResult {
     }
   }, [])
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<Map<string, string>> => {
     setIsLoading(true)
     setError(null)
     try {
@@ -47,11 +48,17 @@ export function useAllBarcodes(): UseAllBarcodesResult {
       for (const barcode of rows) {
         map.set(barcode.barcode.trim(), barcode.productId)
       }
-      if (mounted.current) setBarcodeToProduct(map)
+      barcodeMapRef.current = map
+      if (mounted.current) {
+        setBarcodeToProduct(map)
+        setLoaded(true)
+      }
+      return map
     } catch (err) {
       if (mounted.current) {
         setError(err instanceof Error ? err.message : String(err))
       }
+      return barcodeMapRef.current
     } finally {
       if (mounted.current) setIsLoading(false)
     }
@@ -64,5 +71,5 @@ export function useAllBarcodes(): UseAllBarcodesResult {
     return () => window.clearTimeout(id)
   }, [reload])
 
-  return { barcodeToProduct, isLoading, error, reload }
+  return { barcodeToProduct, loaded, isLoading, error, reload }
 }
