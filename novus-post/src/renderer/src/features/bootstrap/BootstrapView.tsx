@@ -135,7 +135,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
         return
       }
 
-      setShowCompany(!accountPreview.hasLocalDatabase)
+      setShowCompany(true)
       setStep('CONFIGURE')
     } catch (loginError) {
       setError(

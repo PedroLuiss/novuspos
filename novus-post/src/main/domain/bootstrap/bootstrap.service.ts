@@ -130,10 +130,14 @@ export class BootstrapService {
 
     const config = this.accounts.load()
     const existing = config.accounts.find((item) => item.id === identity.data.id)
-    const isActiveAccount = config.activeAccountId === identity.data.id
-    const hasLocalDatabase = Boolean(
-      isActiveAccount && existing && this.database.exists(existing.dbPath)
-    )
+    const dbPath = this.database.getPath(identity.data.id)
+    const hasLocalDatabase = this.database.exists(dbPath)
+    const databaseCompany = hasLocalDatabase
+      ? this.database.getCompany(dbPath, identity.data.email)
+      : null
+    const existingCompany = hasLocalDatabase
+      ? { ...existing?.company, ...databaseCompany }
+      : undefined
     const shouldSearchForMaster = !existing || existing.nodeRole === 'satellite'
     const activationKey = overview.data.activationKey
     let discoveredMasterAddress: string | null = null
@@ -175,7 +179,7 @@ export class BootstrapService {
         lastBackupAt: overview.data.lastBackupAt ?? null,
         online: true,
         hasLocalDatabase,
-        existingCompany: hasLocalDatabase ? existing?.company : undefined,
+        existingCompany,
         existingExpiresAt: hasLocalDatabase ? existing?.expiresAt : undefined,
         existingNodeRole: existing?.nodeRole ?? 'master',
         existingMasterAddress: existing?.masterAddress ?? null,
@@ -224,7 +228,6 @@ export class BootstrapService {
     const licenseError = this.validateLicense(pending.overview, activationKey)
     if (licenseError) return { success: false, error: licenseError }
 
-    const isActiveAccount = config.activeAccountId === pending.identity.id
     let masterAddress: string | null = null
     if (nodeRole === 'satellite') {
       try {
@@ -246,7 +249,7 @@ export class BootstrapService {
       this.lanTerminal.clear()
     }
     const dbPath = this.database.getPath(pending.identity.id)
-    const hasLocalDatabase = Boolean(isActiveAccount && existing && this.database.exists(dbPath))
+    const hasLocalDatabase = this.database.exists(dbPath)
 
     try {
       if (!hasLocalDatabase) {

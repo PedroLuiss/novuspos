@@ -8,6 +8,7 @@ export interface AccountDatabaseSetupResult {
 /** Aislamiento de persistencia por cuenta (SQLite local). */
 export interface AccountDatabasePort {
   getPath(accountId: string): string
+  getCompany(dbPath: string, adminEmail: string): Partial<BootstrapCompanyInput> | null
   setup(
     accountId: string,
     identity: { email: string; name: string; password: string },

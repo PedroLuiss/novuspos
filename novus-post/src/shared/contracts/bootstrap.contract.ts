@@ -66,7 +66,7 @@ export interface CloudAccountPreview {
   /** `true` si este equipo ya tiene la SQLite de esta cuenta (revinculación). */
   hasLocalDatabase: boolean
   /** Configuración de empresa guardada localmente, para precargar el formulario. */
-  existingCompany?: BootstrapCompanyInput
+  existingCompany?: Partial<BootstrapCompanyInput>
   /** Fecha de vencimiento registrada localmente en la última verificación. */
   existingExpiresAt?: string | null
   /** Rol LAN que ya tenía esta instalación, si está configurada. */

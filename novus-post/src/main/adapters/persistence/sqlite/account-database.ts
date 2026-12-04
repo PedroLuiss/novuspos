@@ -39,6 +39,54 @@ export class SqliteAccountDatabaseAdapter implements AccountDatabasePort {
     return existsSync(dbPath)
   }
 
+  getCompany(dbPath: string, adminEmail: string): Partial<BootstrapCompanyInput> | null {
+    if (!existsSync(dbPath)) return null
+
+    const db = new Database(dbPath)
+    try {
+      const business = new SqliteSettingsRepository(db).getBusiness()
+      const administrator = db
+        .prepare(
+          `SELECT pin, branch, station FROM users
+           WHERE LOWER(email) = ? AND role = 'ADMIN'`
+        )
+        .get(adminEmail.trim().toLowerCase()) as
+        { pin: string; branch: string; station: string } | undefined
+
+      return {
+        legalName: business.legalName,
+        tradeName: business.tradeName,
+        taxIdType: business.taxIdType,
+        taxId: business.taxId,
+        taxRegime: business.taxRegime,
+        ownerName: business.ownerName,
+        ownerTaxId: business.ownerTaxId,
+        address: business.address,
+        district: business.district,
+        city: business.city,
+        state: business.state,
+        municipality: business.municipality,
+        parish: business.parish,
+        country: business.country,
+        postalCode: business.postalCode,
+        currency: business.currency,
+        email: business.email,
+        phone: business.phone,
+        mobile: business.mobile,
+        website: business.website,
+        ...(administrator
+          ? {
+              pin: administrator.pin,
+              branch: administrator.branch,
+              station: administrator.station
+            }
+          : {})
+      }
+    } finally {
+      db.close()
+    }
+  }
+
   syncAdminCredentials(
     dbPath: string,
     identity: { email: string; name: string; password: string },
