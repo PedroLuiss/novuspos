@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import type { DeviceAccountSummary } from '@shared/contracts'
 import { AlertCircle, KeyRound, LockKeyhole, LogOut, Store } from '../../shared/icons/Icons'
+import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog'
 import { bootstrapApi } from './api/bootstrap.api'
 
 interface ActivationGateViewProps {
@@ -14,6 +15,7 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
   const [loading, setLoading] = useState(false)
   const [closing, setClosing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const confirmation = useConfirmDialog()
 
   const handleActivate = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
@@ -39,9 +41,25 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
 
   const handleClose = async (): Promise<void> => {
     if (closing) return
-    const confirmed = window.confirm(
-      'Se creará un respaldo de esta cuenta y la aplicación reiniciará para vincular otra. ¿Continuar?'
-    )
+    const confirmed = await confirmation.confirm({
+      title: 'Desvincular cuenta afiliada',
+      message: (
+        <div className="space-y-3">
+          <p>
+            NovusPOS intentará crear y subir un respaldo actualizado antes de desvincular esta
+            cuenta.
+          </p>
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            Después se eliminarán de este equipo la base de datos y los respaldos locales de esta
+            cuenta. Esta acción no se puede deshacer desde la aplicación.
+          </div>
+          <p>Continúe solo si desea afiliar otra cuenta en este equipo.</p>
+        </div>
+      ),
+      confirmLabel: 'Respaldar y desvincular',
+      cancelLabel: 'Conservar cuenta',
+      intent: 'danger'
+    })
     if (!confirmed) return
     setClosing(true)
     setError(null)
@@ -144,6 +162,7 @@ export const ActivationGateView: React.FC<ActivationGateViewProps> = ({ account,
           </button>
         </div>
       </div>
+      {confirmation.dialog}
     </div>
   )
 }

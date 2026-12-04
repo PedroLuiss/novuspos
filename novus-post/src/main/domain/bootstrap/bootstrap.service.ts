@@ -20,6 +20,7 @@ import type { DesktopPresenceService } from '../presence/desktop-presence.servic
 interface PendingLogin {
   identity: CloudIdentity
   overview: CloudOverview
+  previewBackupPath?: string
 }
 
 /** Orquesta el arranque por cuenta: login remoto, licencia, SQLite aislada y cierre con respaldo. */
@@ -126,8 +127,6 @@ export class BootstrapService {
     const overview = await this.cloud.getOverview(identity.data.token)
     if (!overview.ok) return { success: false, error: overview.error }
 
-    this.pending = { identity: identity.data, overview: overview.data }
-
     const config = this.accounts.load()
     const existing = config.accounts.find((item) => item.id === identity.data.id)
     const dbPath = this.database.getPath(identity.data.id)
@@ -135,9 +134,12 @@ export class BootstrapService {
     const databaseCompany = hasLocalDatabase
       ? this.database.getCompany(dbPath, identity.data.email)
       : null
-    const existingCompany = hasLocalDatabase
-      ? { ...existing?.company, ...databaseCompany }
-      : undefined
+    let existingCompany: Partial<BootstrapCompanyInput> | undefined = {
+      ...existing?.company,
+      ...databaseCompany
+    }
+    if (Object.keys(existingCompany).length === 0) existingCompany = undefined
+
     const shouldSearchForMaster = !existing || existing.nodeRole === 'satellite'
     const activationKey = overview.data.activationKey
     let discoveredMasterAddress: string | null = null
@@ -164,6 +166,25 @@ export class BootstrapService {
         discoveredMasterAddress = await this.lanTerminal.findMaster(identity.data.id, activationKey)
       }
     }
+
+    let previewBackupPath: string | undefined
+    if (!hasLocalDatabase && !discoveredMasterAddress) {
+      try {
+        previewBackupPath =
+          (await this.downloadCloudBackupForPreview(identity.data, dbPath)) ?? undefined
+        if (previewBackupPath) {
+          const backupCompany = this.database.getCompany(previewBackupPath, identity.data.email)
+          existingCompany = { ...existingCompany, ...backupCompany }
+        }
+      } catch (error) {
+        return {
+          success: false,
+          error: `No se pudieron cargar los datos empresariales del respaldo de la cuenta. ${this.message(error)}`
+        }
+      }
+    }
+
+    this.pending = { identity: identity.data, overview: overview.data, previewBackupPath }
 
     return {
       success: true,
@@ -193,7 +214,11 @@ export class BootstrapService {
     if (this.pending && this.pending.identity.email === input.email.trim().toLowerCase()) {
       const overview = await this.cloud.getOverview(this.pending.identity.token)
       if (!overview.ok) return { success: false, error: overview.error }
-      pending = { identity: this.pending.identity, overview: overview.data }
+      pending = {
+        identity: this.pending.identity,
+        overview: overview.data,
+        previewBackupPath: this.pending.previewBackupPath
+      }
     } else {
       pending = await this.resolveRemote(input)
     }
@@ -253,8 +278,12 @@ export class BootstrapService {
 
     try {
       if (!hasLocalDatabase) {
-        this.environment.removeAccountDatabase(dbPath)
-        if (nodeRole === 'master') await this.restoreCloudBackup(pending.identity, dbPath)
+        if (nodeRole === 'master' && pending.previewBackupPath) {
+          await this.environment.restoreAccountBackup(dbPath, pending.previewBackupPath)
+        } else {
+          this.environment.removeAccountDatabase(dbPath)
+          if (nodeRole === 'master') await this.restoreCloudBackup(pending.identity, dbPath)
+        }
       }
 
       const setup = this.database.setup(
@@ -294,12 +323,12 @@ export class BootstrapService {
         masterAddress,
         company
       }
+      if (nodeRole === 'master') await this.publishBackup(account)
+
       const accounts = [...config.accounts.filter((item) => item.id !== account.id), account]
       this.accounts.save({ activeAccountId: account.id, accounts })
       this.presence.allowToken(account.token)
 
-      // Dejar siempre una copia vigente en la API, asociada a esta cuenta.
-      if (nodeRole === 'master') await this.publishBackup(account)
       this.presence.setEnabled(true)
 
       this.pending = null
@@ -358,8 +387,7 @@ export class BootstrapService {
 
     if ((account.nodeRole ?? 'master') === 'master') {
       try {
-        const backup = await this.environment.createAccountBackup(account)
-        await this.cloud.uploadBackup(account.token, backup, backup.filePath)
+        await this.publishBackup(account)
       } catch (error) {
         this.presence.setEnabled(true)
         return {
@@ -433,14 +461,28 @@ export class BootstrapService {
     await this.environment.restoreAccountBackup(dbPath, downloaded.data.filePath)
   }
 
-  /** Publica una copia local en la API con el token de la cuenta afiliada. */
+  private async downloadCloudBackupForPreview(
+    identity: CloudIdentity,
+    dbPath: string
+  ): Promise<string | null> {
+    const latest = await this.cloud.getLatestBackup(identity.token)
+    if (!latest.ok) throw new Error(latest.error)
+    if (!latest.data) return null
+
+    const destination = this.environment.getCloudBackupPath(dbPath)
+    const downloaded = await this.cloud.downloadBackup(
+      identity.token,
+      destination,
+      latest.data.sha256
+    )
+    if (!downloaded.ok) throw new Error(downloaded.error)
+    return downloaded.data.filePath
+  }
+
+  /** Publica y confirma una copia local en la API con el token de la cuenta afiliada. */
   private async publishBackup(account: DeviceAccount): Promise<void> {
-    try {
-      const backup = await this.environment.createAccountBackup(account)
-      await this.cloud.uploadBackup(account.token, backup, backup.filePath)
-    } catch (error) {
-      console.warn('[bootstrap] No se pudo publicar el respaldo de la cuenta:', error)
-    }
+    const backup = await this.environment.createAccountBackup(account)
+    await this.cloud.uploadBackup(account.token, backup, backup.filePath)
   }
 
   private async resolveRemote(input: BootstrapConfigureInput): Promise<PendingLogin | null> {

@@ -4,6 +4,7 @@ import { CheckCircle2, AlertCircle, LogOut } from '../../shared/icons/Icons'
 import logoBanner from '@resources/logobanner.png'
 import { bootstrapApi } from '../bootstrap/api/bootstrap.api'
 import { useAuth } from './hooks/useAuth'
+import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog'
 import AuthHeader from './components/AuthHeader'
 import LoginForm from './components/LoginForm'
 import QuickPinModal from './components/QuickPinModal'
@@ -32,19 +33,41 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     showToast
   } = useAuth(onLoginSuccess)
   const [isClosingAccount, setIsClosingAccount] = useState(false)
+  const confirmation = useConfirmDialog()
 
   const handleCloseAccount = async (): Promise<void> => {
     if (isClosingAccount) return
-    const confirmed = window.confirm(
-      '¿Cerrar la cuenta afiliada? NovusPOS subirá un respaldo actualizado y después eliminará de este equipo la base de datos y los respaldos locales de esta cuenta para permitir afiliar otra.'
-    )
+    const confirmed = await confirmation.confirm({
+      title: 'Desvincular cuenta afiliada',
+      message: (
+        <div className="space-y-3">
+          <p>NovusPOS creará y subirá un respaldo actualizado antes de desvincular esta cuenta.</p>
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            Después se eliminarán de este equipo la base de datos y los respaldos locales de esta
+            cuenta. Esta acción no se puede deshacer desde la aplicación.
+          </div>
+          <p>Continúe solo si desea afiliar otra cuenta en este equipo.</p>
+        </div>
+      ),
+      confirmLabel: 'Respaldar y desvincular',
+      cancelLabel: 'Conservar cuenta',
+      intent: 'danger'
+    })
     if (!confirmed) return
 
     setIsClosingAccount(true)
-    const result = await bootstrapApi.closeAccount()
-    setIsClosingAccount(false)
-    if (!result.success) {
-      showToast(result.error ?? 'No se pudo cerrar la cuenta afiliada.', 'error')
+    try {
+      const result = await bootstrapApi.closeAccount()
+      if (!result.success) {
+        showToast(result.error ?? 'No se pudo cerrar la cuenta afiliada.', 'error')
+      }
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'No se pudo cerrar la cuenta afiliada.',
+        'error'
+      )
+    } finally {
+      setIsClosingAccount(false)
     }
   }
 
@@ -158,6 +181,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         onClose={() => setIsPinModalOpen(false)}
         onSubmitPin={handlePinLogin}
       />
+      {confirmation.dialog}
     </div>
   )
 }
