@@ -53,6 +53,7 @@ export function CashierMonitorCard({
   const shift = cashier.activeShift
   const isSelected = shift?.id === selectedShiftId
   const stationChanged = shift && shift.stationName !== cashier.stationName
+  const isInactive = !cashier.isActive
 
   return (
     <article
@@ -87,7 +88,7 @@ export function CashierMonitorCard({
         </div>
         <span
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-semibold ${
-            shift && !cashier.isActive
+            isInactive
               ? 'border-amber-200 bg-amber-50 text-amber-800'
               : shift
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -96,15 +97,11 @@ export function CashierMonitorCard({
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              shift && !cashier.isActive
-                ? 'bg-amber-500'
-                : shift
-                  ? 'bg-emerald-500'
-                  : 'bg-slate-400'
+              isInactive ? 'bg-amber-500' : shift ? 'bg-emerald-500' : 'bg-slate-400'
             }`}
             aria-hidden="true"
           />
-          {shift ? (cashier.isActive ? 'Abierta' : 'Usuario inactivo') : 'Sin apertura'}
+          {isInactive ? 'Usuario inactivo' : shift ? 'Abierta' : 'Sin apertura'}
         </span>
       </div>
 

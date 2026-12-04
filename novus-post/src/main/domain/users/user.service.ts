@@ -57,6 +57,28 @@ export class UserService {
     }
   }
 
+  private ensureUniquePin(pin: string, excludeId?: string): void {
+    if (!pin) return
+    const duplicate = this.userRepository
+      .findAll(true)
+      .some((user) => user.id !== excludeId && user.pin?.trim() === pin)
+    if (duplicate) throw new Error('El PIN de caja ya está asignado a otro usuario.')
+  }
+
+  private ensureUniqueCashierStation(station: string, excludeId?: string): void {
+    const normalizedStation = station.trim().toLocaleLowerCase()
+    if (!normalizedStation) return
+    const duplicate = this.userRepository
+      .findAll(true)
+      .some(
+        (user) =>
+          user.id !== excludeId &&
+          user.role === 'CASHIER' &&
+          user.station?.trim().toLocaleLowerCase() === normalizedStation
+      )
+    if (duplicate) throw new Error('El nombre de la caja ya está asignado a otro cajero.')
+  }
+
   private activeAdminsExcluding(excludeId: string): User[] {
     return this.userRepository
       .findAll(false)
@@ -112,6 +134,8 @@ export class UserService {
     }
 
     this.ensureUniqueIdentity(username, email)
+    this.ensureUniquePin(pin)
+    if (role === 'CASHIER') this.ensureUniqueCashierStation(station)
 
     const permissions = sanitizePermissionKeys(input.permissions)
     return this.userRepository.create({
@@ -178,6 +202,15 @@ export class UserService {
     if (input.pin !== undefined && input.pin.trim().length > 0 && !PIN_RE.test(input.pin.trim())) {
       throw new Error('El PIN de caja debe tener exactamente 4 dígitos numéricos.')
     }
+    const nextPin = input.pin !== undefined ? input.pin.trim() : (current.pin?.trim() ?? '')
+    if (nextPin && nextPin !== (current.pin?.trim() ?? '')) {
+      this.ensureUniquePin(nextPin, current.id)
+    }
+    const stationChanged =
+      nextRole === 'CASHIER' &&
+      (current.role !== 'CASHIER' ||
+        station.toLocaleLowerCase() !== (current.station?.trim() ?? '').toLocaleLowerCase())
+    if (stationChanged) this.ensureUniqueCashierStation(station, current.id)
 
     let permissions: string[] | undefined
     if (input.permissions !== undefined) {

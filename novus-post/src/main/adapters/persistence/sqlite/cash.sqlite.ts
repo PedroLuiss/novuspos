@@ -202,7 +202,6 @@ export class SqliteCashRepository implements CashRepository {
                LEFT JOIN cash_shifts AS active_shifts
                  ON active_shifts.cashier_id = users.id AND active_shifts.closed_at IS NULL
                WHERE users.role = 'CASHIER'
-                 AND (users.active = 1 OR active_shifts.id IS NOT NULL)
                ORDER BY users.name COLLATE NOCASE`
             )
             .all() as Array<{

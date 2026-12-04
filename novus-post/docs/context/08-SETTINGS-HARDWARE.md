@@ -108,6 +108,7 @@ useUsers(enabled)  →  users.api.ts  →  window.api.users.*  →  IPC  →  Us
 | `users:toggleStatus` | Activa / desactiva la cuenta                 | Sesión `ADMIN` |
 
 - `UserService` valida que todo usuario con rol CASHIER tenga un nombre de caja no vacío (máximo 80 caracteres), también cuando se edita o cambia el rol. El cajero inicia sesión con esa asignación; cada turno guarda su propio snapshot para identificar caja de origen en operaciones históricas.
+- Los PIN de caja son únicos entre todos los usuarios (incluidos inactivos); los nombres de caja son únicos entre usuarios CASHIER, sin distinguir mayúsculas/minúsculas y también considerando registros inactivos. El dominio valida estas reglas al crear y al cambiar un PIN o una asignación de caja.
 
 ### Gating de módulos en el renderer
 

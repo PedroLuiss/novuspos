@@ -166,12 +166,12 @@ export function CashierOpenShiftsPanel({
                 </div>
                 <p className="mt-3 text-xs font-semibold text-slate-700">
                   {cashiers.length === 0
-                    ? 'No hay cajeros activos configurados'
+                    ? 'No hay usuarios con rol Cajero'
                     : 'No se encontraron cajeros'}
                 </p>
                 <p className="mt-1 max-w-sm text-[11px] text-slate-500">
                   {cashiers.length === 0
-                    ? 'Los usuarios con rol Cajero aparecerán aquí cuando estén activos.'
+                    ? 'Los usuarios con rol Cajero aparecerán aquí cuando se creen en Ajustes.'
                     : 'Prueba con otro nombre o limpia el campo de búsqueda.'}
                 </p>
               </div>

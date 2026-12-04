@@ -54,7 +54,6 @@ export function CashShiftView({
   const isOwnOpenShift = Boolean(shift && shift.id === activeShiftId && shift.isOpen)
   const isSelectedShiftOpen = Boolean(shift?.isOpen)
   const hasActiveShift = Boolean(activeShiftId)
-  const openCashierShifts = register.cashierMonitor.filter((cashier) => cashier.activeShift)
 
   const openDialog = useCallback((next: CashShiftDialogType): void => setDialog(next), [])
   const handleCashierCloseRequest = useCallback(
@@ -127,11 +126,14 @@ export function CashShiftView({
             <>
               <button
                 type="button"
-                onClick={() => setShowOpenCashiers(true)}
+                onClick={() => {
+                  setShowOpenCashiers(true)
+                  onRefresh()
+                }}
                 disabled={isLoading}
                 className="rounded border border-[#0067C0]/30 bg-[#0067C0]/5 px-3 py-1.5 text-xs font-semibold text-[#005A9E] disabled:opacity-50"
               >
-                Cajas abiertas de cajeros ({openCashierShifts.length})
+                Monitoreo de cajeros ({register.cashierMonitor.length})
               </button>
               <button
                 type="button"
