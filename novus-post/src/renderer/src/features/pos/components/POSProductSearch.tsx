@@ -124,6 +124,13 @@ const POSProductSearch = forwardRef<POSProductSearchHandle, POSProductSearchProp
         }
         selectProduct(product)
         searchInputRef.current?.focus()
+      } catch (scanFailure) {
+        setScanError(
+          scanFailure instanceof Error
+            ? `No se pudo procesar el código: ${scanFailure.message}`
+            : 'No se pudo procesar el código escaneado.'
+        )
+        onResultsVisibilityChange(true)
       } finally {
         scanInFlight.current = false
       }
