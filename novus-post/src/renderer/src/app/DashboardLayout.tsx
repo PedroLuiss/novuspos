@@ -9,6 +9,8 @@ import { ExchangeRateIndicator } from '../shared/ui/ExchangeRateIndicator'
 import { IssueReportModal } from '../features/support/components/IssueReportModal'
 import logoBanner from '@resources/logobanner.png'
 import type { CurrencyVesExchangeRate, User } from '@shared/contracts'
+import type { DesktopNotificationReadInput, DesktopNotificationsSnapshot } from '@shared/contracts'
+import { DesktopNotificationCenter } from '../features/notifications/components/DesktopNotificationCenter'
 
 interface DashboardLayoutProps {
   children?: React.ReactNode
@@ -23,6 +25,12 @@ interface DashboardLayoutProps {
   exchangeRateLoading?: boolean
   exchangeRateError?: string | null
   onRefreshExchangeRate?: () => void
+  notificationSnapshot: DesktopNotificationsSnapshot
+  notificationLoading: boolean
+  notificationError: string | null
+  onRefreshNotifications: () => Promise<void>
+  onMarkNotificationRead: (input: DesktopNotificationReadInput) => Promise<void>
+  onMarkAllNotificationsRead: () => Promise<void>
 }
 
 const DEMO_USER: User = {
@@ -51,7 +59,13 @@ export function DashboardLayout({
   exchangeRate = null,
   exchangeRateLoading = false,
   exchangeRateError = null,
-  onRefreshExchangeRate
+  onRefreshExchangeRate,
+  notificationSnapshot,
+  notificationLoading,
+  notificationError,
+  onRefreshNotifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead
 }: DashboardLayoutProps): React.JSX.Element {
   const { activeTab, setActiveTab } = useRouter()
   const [isLockModalOpen, setIsLockModalOpen] = useState(false)
@@ -170,6 +184,16 @@ export function DashboardLayout({
               onRefresh={onRefreshExchangeRate}
             />
           )}
+
+          <DesktopNotificationCenter
+            currentUser={user}
+            snapshot={notificationSnapshot}
+            isLoading={notificationLoading}
+            error={notificationError}
+            onRefresh={onRefreshNotifications}
+            onMarkRead={onMarkNotificationRead}
+            onMarkAllRead={onMarkAllNotificationsRead}
+          />
 
           <button
             type="button"

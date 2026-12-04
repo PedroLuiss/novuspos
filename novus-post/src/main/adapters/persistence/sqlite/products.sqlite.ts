@@ -283,6 +283,22 @@ export class SqliteProductRepository implements ProductRepository {
     return rows.map(mapRow)
   }
 
+  findLowStock(): Product[] {
+    const rows = this.db
+      .prepare(
+        `${SELECT_PRODUCTS}
+         WHERE p.deleted = 0
+           AND p.active = 1
+           AND ${TRACKS_STOCK} = 1
+           AND p.min_stock > 0
+           AND ${EFFECTIVE_STOCK} <= p.min_stock
+         ORDER BY p.name COLLATE NOCASE ASC`
+      )
+      .all() as ProductRow[]
+
+    return rows.map(mapRow)
+  }
+
   findPage(query: ProductPageQuery): ProductPageResult {
     const { where, params } = buildPageWhere(query)
     const countRow = this.db

@@ -2,9 +2,10 @@ import { guardedIpcMain as ipcMain } from './ipc-guard'
 import { IPC_CHANNELS } from '@shared/contracts'
 import type { Product, ProductInput, ProductFilter, ProductPageQuery } from '@shared/contracts'
 import type { ProductService } from '../domain/products/product.service'
+import { executeWithStockAlert } from './stock-alerts.ipc'
 
 /** Registra los canales IPC del dominio Productos. */
-export function registerProductIpc(products: ProductService): void {
+export function registerProductIpc(products: ProductService, checkStock: () => void): void {
   ipcMain.handle(IPC_CHANNELS.products.list, (_event, filter?: ProductFilter) =>
     products.list(filter)
   )
@@ -20,16 +21,18 @@ export function registerProductIpc(products: ProductService): void {
   )
 
   ipcMain.handle(IPC_CHANNELS.products.create, (_event, input: ProductInput) =>
-    products.create(input)
+    executeWithStockAlert(() => products.create(input), checkStock)
   )
 
   ipcMain.handle(IPC_CHANNELS.products.update, (_event, product: Product) =>
-    products.update(product)
+    executeWithStockAlert(() => products.update(product), checkStock)
   )
 
-  ipcMain.handle(IPC_CHANNELS.products.softDelete, (_event, id: string) => products.softDelete(id))
+  ipcMain.handle(IPC_CHANNELS.products.softDelete, (_event, id: string) =>
+    executeWithStockAlert(() => products.softDelete(id), checkStock)
+  )
 
   ipcMain.handle(IPC_CHANNELS.products.toggleStatus, (_event, id: string) =>
-    products.toggleStatus(id)
+    executeWithStockAlert(() => products.toggleStatus(id), checkStock)
   )
 }

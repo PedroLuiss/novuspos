@@ -5,6 +5,7 @@ import {
 } from '../adapters/persistence/sqlite/database'
 import { runMigrations } from '../adapters/persistence/sqlite/migrations'
 import { SqliteProductRepository } from '../adapters/persistence/sqlite/products.sqlite'
+import { SqliteDesktopNotificationRepository } from '../adapters/persistence/sqlite/desktop-notifications.sqlite'
 import { SqliteTaxRepository } from '../adapters/persistence/sqlite/taxes.sqlite'
 import { SqliteBrandRepository } from '../adapters/persistence/sqlite/brands.sqlite'
 import { SqliteSupplierRepository } from '../adapters/persistence/sqlite/suppliers.sqlite'
@@ -32,6 +33,9 @@ import { BcvExchangeRateAdapter } from '../adapters/remote/bcv-exchange-rate.ada
 import { LaravelDatabaseBackupAdapter } from '../adapters/remote/laravel-database-backup.adapter'
 import { LaravelBackupDownloadAdapter } from '../adapters/remote/laravel-backup-download.adapter'
 import { LaravelIssueReportAdapter } from '../adapters/remote/laravel-issue-report.adapter'
+import { LaravelPanelNotificationsAdapter } from '../adapters/remote/laravel-panel-notifications.adapter'
+import { LaravelNotificationsRealtimeAdapter } from '../adapters/remote/laravel-notifications-realtime.adapter'
+import { publishDesktopNotification } from '../adapters/system/electron-desktop-notification-publisher'
 import { SmtpMailerAdapter } from '../adapters/mail/smtp-mailer.adapter'
 import { ProductService } from '../domain/products/product.service'
 import { TaxService } from '../domain/taxes/tax.service'
@@ -54,6 +58,7 @@ import { CashService } from '../domain/cash/cash.service'
 import { ReportsService } from '../domain/reports/reports.service'
 import { DatabaseMaintenanceService } from '../domain/settings/database-maintenance.service'
 import { IssueReportService } from '../domain/issue-reports/issue-report.service'
+import { DesktopNotificationsService } from '../domain/desktop-notifications/desktop-notifications.service'
 import { BootstrapService } from '../domain/bootstrap/bootstrap.service'
 import { AffiliateAuthService } from '../domain/bootstrap/affiliate-auth.service'
 import { registerProductIpc } from './products.ipc'
@@ -78,6 +83,7 @@ import { registerReportsIpc } from './reports.ipc'
 import { registerDatabaseIpc } from './database.ipc'
 import { registerAppWindowIpc } from './window.ipc'
 import { registerIssueReportsIpc } from './issue-reports.ipc'
+import { registerDesktopNotificationsIpc } from './desktop-notifications.ipc'
 import { registerBootstrapIpc } from './bootstrap.ipc'
 import { JsonDeviceAccountRepository } from '../adapters/persistence/device-account.json'
 import { LaravelCloudAccountAdapter } from '../adapters/remote/laravel-cloud-account.adapter'
@@ -90,6 +96,8 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts'
 import { join } from 'node:path'
 import { clearLanIpcHandlers, setSubscriptionAccess } from './ipc-guard'
+
+let disconnectDesktopNotifications: (() => void) | null = null
 
 /** Recorre `IPC_CHANNELS` para obtener todos los nombres de canal registrados. */
 function collectChannelNames(value: unknown, output: string[]): void {
@@ -107,6 +115,8 @@ function collectChannelNames(value: unknown, output: string[]): void {
  * al cambiar de base de datos (cuenta afiliada) sin reiniciar la aplicación.
  */
 export function releaseIpcHandlers(): void {
+  disconnectDesktopNotifications?.()
+  disconnectDesktopNotifications = null
   const channels: string[] = []
   collectChannelNames(IPC_CHANNELS, channels)
   for (const channel of channels) ipcMain.removeHandler(channel)
@@ -285,13 +295,26 @@ export function registerIpcHandlers(): void {
     databaseMaintenanceService.setDownloadToken(activeAccount.token)
   }
 
+  const realtimeNotifications = new LaravelNotificationsRealtimeAdapter(onAffiliateTokenRejected)
+  const desktopNotifications = new DesktopNotificationsService(
+    productRepository,
+    new SqliteDesktopNotificationRepository(db),
+    deviceAccounts,
+    authService,
+    new LaravelPanelNotificationsAdapter(onAffiliateTokenRejected),
+    realtimeNotifications,
+    publishDesktopNotification
+  )
+  const checkStockNotifications = (): void => desktopNotifications.checkLowStock()
+  disconnectDesktopNotifications = () => realtimeNotifications.disconnect()
+
   const barcodeLabelPrinter = new BarcodeLabelPrinter()
 
-  registerProductIpc(productService)
+  registerProductIpc(productService, checkStockNotifications)
   registerTaxIpc(taxService)
   registerBrandIpc(brandService)
   registerSupplierIpc(supplierService)
-  registerProductTypeIpc(productTypeService)
+  registerProductTypeIpc(productTypeService, checkStockNotifications)
   registerProductBarcodeIpc(
     productBarcodeService,
     productService,
@@ -300,23 +323,24 @@ export function registerIpcHandlers(): void {
     getLanTerminal()
   )
   registerProductPriceTierIpc(productPriceTierService)
-  registerComboItemIpc(comboItemService)
-  registerProductBatchIpc(productBatchService)
-  registerInventoryIpc(inventoryService, settingsService)
+  registerComboItemIpc(comboItemService, checkStockNotifications)
+  registerProductBatchIpc(productBatchService, checkStockNotifications)
+  registerInventoryIpc(inventoryService, settingsService, checkStockNotifications)
   registerCategoryIpc(categoryService)
   registerAuthIpc(authService)
   registerUsersIpc(userService)
   registerSettingsIpc(settingsService)
   registerCustomerIpc(customerService)
-  registerSalesIpc(salesService)
+  registerSalesIpc(salesService, checkStockNotifications)
   registerExchangeRateIpc(exchangeRateService)
-  registerCashIpc(cashService)
+  registerCashIpc(cashService, checkStockNotifications)
   registerReportsIpc(reportsService)
   registerDatabaseIpc(databaseMaintenanceService, () =>
     bootstrapEnvironment.switchAccountDatabase(getDatabaseFilePath())
   )
   registerAppWindowIpc()
   registerIssueReportsIpc(issueReportService)
+  registerDesktopNotificationsIpc(desktopNotifications)
 
   const bootstrapService = new BootstrapService(
     deviceAccounts,

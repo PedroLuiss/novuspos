@@ -61,7 +61,10 @@ import type {
   ReportsQuery,
   IssueReportInput,
   BootstrapLoginInput,
-  BootstrapConfigureInput
+  BootstrapConfigureInput,
+  DesktopNotificationPreferences,
+  DesktopNotificationReadInput,
+  DesktopNotificationEvent
 } from '@shared/contracts'
 
 // Custom APIs for renderer
@@ -274,6 +277,22 @@ const api: NovusApi = {
       ipcRenderer.on(IPC_CHANNELS.bootstrap.reauthenticationRequired, listener)
       return () =>
         ipcRenderer.removeListener(IPC_CHANNELS.bootstrap.reauthenticationRequired, listener)
+    }
+  },
+  desktopNotifications: {
+    configure: (preferences: DesktopNotificationPreferences) =>
+      ipcRenderer.invoke(IPC_CHANNELS.desktopNotifications.configure, preferences),
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.desktopNotifications.list),
+    markRead: (input: DesktopNotificationReadInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.desktopNotifications.markRead, input),
+    markAllRead: () => ipcRenderer.invoke(IPC_CHANNELS.desktopNotifications.markAllRead),
+    onEvent: (callback: (notification: DesktopNotificationEvent) => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        notification: DesktopNotificationEvent
+      ): void => callback(notification)
+      ipcRenderer.on(IPC_CHANNELS.desktopNotifications.event, listener)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.desktopNotifications.event, listener)
     }
   }
 }

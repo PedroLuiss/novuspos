@@ -11,6 +11,7 @@ import ProductCatalogsSettingsModal from './components/ProductCatalogsSettingsMo
 import DatabaseBackupModal from './components/DatabaseBackupModal'
 import { SettingsDataErrors } from './components/SettingsDataErrors'
 import { SettingsCards, type SettingsModalAction } from './components/SettingsCards'
+import { DesktopPreferencesModal } from './components/DesktopPreferencesModal'
 
 interface SettingsGridProps {
   currentUser?: User | null
@@ -232,6 +233,10 @@ export const SettingsGrid: React.FC<SettingsGridProps> = ({ currentUser }) => {
         isOpen={activeModal === 'database'}
         onClose={() => setActiveModal(null)}
         onFeedback={(msg, type) => showFeedback(msg, type)}
+      />
+      <DesktopPreferencesModal
+        isOpen={activeModal === 'desktop'}
+        onClose={() => setActiveModal(null)}
       />
 
       {!isAdmin && (

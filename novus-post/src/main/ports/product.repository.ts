@@ -13,6 +13,7 @@ import type {
  */
 export interface ProductRepository {
   findAll(filter?: ProductFilter): Product[]
+  findLowStock(): Product[]
   findPage(query: ProductPageQuery): ProductPageResult
   findById(id: string): Product | null
   findByCode(code: string): Product | null

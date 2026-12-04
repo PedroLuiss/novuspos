@@ -23,6 +23,8 @@ export interface ApiConfiguration {
     consumeOtp: string
     resetPassword: string
     panelOverview: string
+    panelNotifications: string
+    panelNotificationsMarkRead: string
     panelDesktopDevicesLan: string
     backupsLatest: string
     backups: string
@@ -31,17 +33,32 @@ export interface ApiConfiguration {
     devicesDisconnect: string
     issueReports: string
   }
+  /** Cliente Reverb compatible con la configuración pública de la landing. */
+  realtime: {
+    key: string
+    host: string
+    port: number
+    scheme: 'http' | 'https'
+  }
 }
+
+const apiBaseUrl =
+  (typeof process !== 'undefined' && process.env?.NOVUS_API_URL) ||
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ||
+  'http://127.0.0.1:8000/api/v1'
+
+const viteEnv =
+  typeof import.meta !== 'undefined'
+    ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    : undefined
+const envValue = (nodeName: string, viteName: string): string | undefined =>
+  (typeof process !== 'undefined' ? process.env?.[nodeName] : undefined) ?? viteEnv?.[viteName]
+const apiUrl = new URL(apiBaseUrl)
 
 /** Configuración por defecto de la API de Laravel */
 export const API_CONFIG: ApiConfiguration = {
-  // Cuando la API de Laravel esté lista, solo se cambia esta URL base:
-  baseUrl:
-    (typeof process !== 'undefined' && process.env?.NOVUS_API_URL) ||
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }).env
-        ?.VITE_API_BASE_URL) ||
-    'http://127.0.0.1:8000/api/v1',
+  baseUrl: apiBaseUrl,
   timeoutMs: 6000,
   endpoints: {
     login: '/auth/login',
@@ -53,6 +70,8 @@ export const API_CONFIG: ApiConfiguration = {
     consumeOtp: '/auth/consume-otp',
     resetPassword: '/auth/reset-password',
     panelOverview: '/panel/overview',
+    panelNotifications: '/panel/notifications',
+    panelNotificationsMarkRead: '/panel/notifications/mark-read',
     panelDesktopDevicesLan: '/panel/desktop-devices/lan',
     backupsLatest: '/backups/latest',
     backups: '/backups',
@@ -60,6 +79,14 @@ export const API_CONFIG: ApiConfiguration = {
     devicesHeartbeat: '/desktop-devices/heartbeat',
     devicesDisconnect: '/desktop-devices/disconnect',
     issueReports: '/support/tickets'
+  },
+  realtime: {
+    key: envValue('NOVUS_REVERB_APP_KEY', 'VITE_REVERB_APP_KEY') || 'zf4aifkhk3ayssh79too',
+    host: envValue('NOVUS_REVERB_HOST', 'VITE_REVERB_HOST') || apiUrl.hostname,
+    port: Number(envValue('NOVUS_REVERB_PORT', 'VITE_REVERB_PORT')) || 8080,
+    scheme:
+      (envValue('NOVUS_REVERB_SCHEME', 'VITE_REVERB_SCHEME') as 'http' | 'https' | undefined) ||
+      (apiUrl.protocol === 'https:' ? 'https' : 'http')
   }
 }
 

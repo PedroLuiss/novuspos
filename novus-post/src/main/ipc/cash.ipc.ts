@@ -6,8 +6,9 @@ import {
   type OpenCashShiftInput
 } from '@shared/contracts'
 import type { CashService } from '../domain/cash/cash.service'
+import { executeWithStockAlert } from './stock-alerts.ipc'
 
-export function registerCashIpc(cash: CashService): void {
+export function registerCashIpc(cash: CashService, checkStock: () => void): void {
   ipcMain.handle(IPC_CHANNELS.cash.getRegister, (_event, shiftId?: string) =>
     cash.getRegister(shiftId)
   )
@@ -20,5 +21,7 @@ export function registerCashIpc(cash: CashService): void {
   ipcMain.handle(IPC_CHANNELS.cash.addMovement, (_event, input: CreateCashMovementInput) =>
     cash.addMovement(input)
   )
-  ipcMain.handle(IPC_CHANNELS.cash.returnSale, (_event, saleId: string) => cash.returnSale(saleId))
+  ipcMain.handle(IPC_CHANNELS.cash.returnSale, (_event, saleId: string) =>
+    executeWithStockAlert(() => cash.returnSale(saleId), checkStock)
+  )
 }

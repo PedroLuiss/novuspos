@@ -4,6 +4,7 @@ import { HotkeysProvider } from './app/providers/HotkeysProvider'
 import { useRouter } from './app/providers/router-context'
 import DashboardLayout from './app/DashboardLayout'
 import { BusinessConfigProvider } from './app/providers/BusinessConfigProvider'
+import { DesktopPreferencesProvider } from './app/providers/DesktopPreferencesProvider'
 import POSView from './features/pos/POSView'
 import ProductTable from './features/inventory/components/ProductTable'
 import KardexView from './features/kardex/KardexView'
@@ -19,6 +20,7 @@ import type {
   CreateCashMovementInput,
   Customer,
   CustomerInput,
+  DesktopNotification,
   OpenCashShiftInput,
   User
 } from '@shared/contracts'
@@ -38,9 +40,13 @@ import { salesApi, salesErrorMessage } from './features/pos/api/sales.api'
 import { cashApi, cashErrorMessage } from './features/cash-shift/api/cash.api'
 import { isValidProductQuantity } from '@shared/lib/product-quantity'
 import { formatCurrency } from './shared/lib/currency'
+import { useDesktopPreferences } from './shared/hooks/useDesktopPreferences'
+import { useDesktopNotifications } from './features/notifications/hooks/useDesktopNotifications'
+import { playProductAddedSound } from './shared/lib/product-added-sound'
 
 function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.Element {
   const { activeTab } = useRouter()
+  const { preferences } = useDesktopPreferences()
   const { config: businessConfig } = useBusinessConfig()
   const { tiersByProduct: appTiersByProduct } = useAllPriceTiers()
   const [currentUser, setCurrentUser] = useState<User | null>(initialUser)
@@ -94,6 +100,17 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
 
   // Alerta animada global (feedback de ventas, caja y cierre de sesión).
   const { toast, showToast, dismissToast } = useToast()
+  const notifyDesktopNotification = useCallback(
+    (notification: DesktopNotification): void => {
+      showToast(`${notification.title}: ${notification.description}`, 'info')
+    },
+    [showToast]
+  )
+  const desktopNotifications = useDesktopNotifications(
+    currentUser,
+    preferences,
+    notifyDesktopNotification
+  )
 
   const reloadCashRegister = useCallback(
     async (shiftId?: string): Promise<void> => {
@@ -169,6 +186,8 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
       showToast(`Stock insuficiente para "${catalogProduct.name}".`, 'error')
       return
     }
+
+    if (preferences.soundOnProductAdded) playProductAddedSound()
 
     setCart((prev) => {
       const existing = prev.find((item) => item.product.id === product.id)
@@ -538,6 +557,12 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
       exchangeRateLoading={isExchangeRateLoading}
       exchangeRateError={exchangeRateError}
       onRefreshExchangeRate={() => void refreshExchangeRate()}
+      notificationSnapshot={desktopNotifications.snapshot}
+      notificationLoading={desktopNotifications.isLoading}
+      notificationError={desktopNotifications.error}
+      onRefreshNotifications={desktopNotifications.refresh}
+      onMarkNotificationRead={desktopNotifications.markRead}
+      onMarkAllNotificationsRead={desktopNotifications.markAllRead}
     >
       {/* Toast Alert Feedback */}
       {toast && <ToastAlert key={toast.id} toast={toast} onDismiss={dismissToast} />}
@@ -634,15 +659,17 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
 
 export function App(): React.JSX.Element {
   return (
-    <HotkeysProvider>
-      <BootstrapGate>
-        {(initialUser) => (
-          <BusinessConfigProvider>
-            <AppContent initialUser={initialUser} />
-          </BusinessConfigProvider>
-        )}
-      </BootstrapGate>
-    </HotkeysProvider>
+    <DesktopPreferencesProvider>
+      <HotkeysProvider>
+        <BootstrapGate>
+          {(initialUser) => (
+            <BusinessConfigProvider>
+              <AppContent initialUser={initialUser} />
+            </BusinessConfigProvider>
+          )}
+        </BootstrapGate>
+      </HotkeysProvider>
+    </DesktopPreferencesProvider>
   )
 }
 

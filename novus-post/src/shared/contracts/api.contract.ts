@@ -44,6 +44,7 @@ import type { ReportsApi } from './reports.contract'
 import type { DatabaseMaintenanceApi } from './database.contract'
 import type { IssueReportsApi } from './issue-report.contract'
 import type { BootstrapApi } from './bootstrap.contract'
+import type { DesktopNotificationsApi } from './desktop-notifications.contract'
 
 /**
  * Nombres canónicos de los canales IPC.
@@ -216,6 +217,13 @@ export const IPC_CHANNELS = {
     activate: 'bootstrap:activate',
     closeAccount: 'bootstrap:closeAccount',
     reauthenticationRequired: 'bootstrap:reauthenticationRequired'
+  },
+  desktopNotifications: {
+    configure: 'desktopNotifications:configure',
+    list: 'desktopNotifications:list',
+    markRead: 'desktopNotifications:markRead',
+    markAllRead: 'desktopNotifications:markAllRead',
+    event: 'desktopNotifications:event'
   }
 } as const
 
@@ -370,6 +378,7 @@ export interface NovusApi {
   database: DatabaseMaintenanceApi
   appWindow: AppWindowApi
   bootstrap: BootstrapApi
+  desktopNotifications: DesktopNotificationsApi
 }
 
 /** Alias retrocompatible para el contrato de la API. */

@@ -1,9 +1,17 @@
 import type { BusinessConfig } from '@shared/contracts'
-import { Building2, Database, Percent, Users, Package } from '../../../shared/icons/Icons'
+import {
+  Building2,
+  Database,
+  Percent,
+  Users,
+  Package,
+  SlidersHorizontal
+} from '../../../shared/icons/Icons'
 import { getCurrencySymbol } from '../../../shared/lib/businessConfig'
+import { useDesktopPreferences } from '../../../shared/hooks/useDesktopPreferences'
 import SettingsCard from './SettingsCard'
 
-export type SettingsModalAction = 'users' | 'business' | 'tax' | 'catalogs' | 'database'
+export type SettingsModalAction = 'users' | 'business' | 'tax' | 'catalogs' | 'database' | 'desktop'
 
 interface SettingsCardsProps {
   isAdmin: boolean
@@ -26,6 +34,7 @@ export function SettingsCards({
   businessConfigError,
   onOpenModal
 }: SettingsCardsProps): React.JSX.Element {
+  const { preferences } = useDesktopPreferences()
   const currencySymbol = getCurrencySymbol(business.currency)
   const businessUnavailable = isConfigLoading || Boolean(businessConfigError)
   const fiscalId = businessUnavailable
@@ -227,6 +236,35 @@ export function SettingsCards({
         onAction={() => onOpenModal('database')}
         disabled={!isAdmin}
         disabledHint={restrictedHint}
+      />
+
+      <SettingsCard
+        icon={<SlidersHorizontal size={22} />}
+        title="Preferencias del escritorio"
+        subtitle="Sonido y notificaciones"
+        accent="purple"
+        badge={{
+          label: 'Preferencias locales',
+          className: 'bg-purple-50 text-purple-700 border-purple-200'
+        }}
+        description="Configure el sonido al agregar productos y los avisos de inventario o de la cuenta afiliada."
+        facts={[
+          {
+            label: 'Sonido en el POS:',
+            value: preferences.soundOnProductAdded ? 'Activado' : 'Desactivado'
+          },
+          {
+            label: 'Alertas de stock:',
+            value: preferences.lowStockNotificationsEnabled ? 'Activadas' : 'Desactivadas'
+          },
+          {
+            label: 'Avisos del superadministrador:',
+            value: preferences.superadminNotificationsEnabled ? 'Activados' : 'Desactivados'
+          }
+        ]}
+        footerNote="Guardado en esta instalación"
+        actionLabel="Configurar preferencias"
+        onAction={() => onOpenModal('desktop')}
       />
     </div>
   )
