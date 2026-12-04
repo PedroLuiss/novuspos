@@ -3,6 +3,8 @@ import type { Product, KardexMovementType, KardexReason } from '@shared/contract
 import { Plus, Minus, X, Check } from '../../../shared/icons/Icons'
 import { getProductQuantityStep } from '@shared/lib/product-quantity'
 import ProductSearchSelect from './ProductSearchSelect'
+import { useBusinessConfig } from '../../../shared/hooks/useBusinessConfig'
+import StockEntryPricingFields from './StockEntryPricingFields'
 
 interface StockAdjustmentModalProps {
   isOpen: boolean
@@ -14,8 +16,18 @@ interface StockAdjustmentModalProps {
     type: KardexMovementType,
     quantity: number,
     reason: KardexReason,
-    notes: string
+    notes: string,
+    costPrice?: number,
+    profitMarginPercent?: number
   ) => void
+}
+
+function getCurrentMargin(product?: Product): number {
+  if (!product || product.costPrice <= 0) return 10
+  return Math.max(
+    0,
+    Number((((product.salePrice - product.costPrice) / product.costPrice) * 100).toFixed(1))
+  )
 }
 
 export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
@@ -25,6 +37,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
   onClose,
   onConfirmAdjustment
 }) => {
+  const { config } = useBusinessConfig()
   const [selectedProductIdValue, setSelectedProductId] = useState<string>('')
   const [selectedProductOption, setSelectedProductOption] = useState<Product | null>(null)
   const selectedProductId = products.some((product) => product.id === selectedProductIdValue)
@@ -35,6 +48,10 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
   const [quantity, setQuantity] = useState<number>(10)
   const [reason, setReason] = useState<KardexReason>(mode === 'IN' ? 'ENTRADA_MASIVA' : 'MERMA')
   const [notes, setNotes] = useState('')
+  const [costPriceDraft, setCostPriceDraft] = useState('')
+  const [profitMarginPercent, setProfitMarginPercent] = useState(() =>
+    getCurrentMargin(products[0])
+  )
 
   if (!isOpen) return null
 
@@ -46,19 +63,25 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
   const currentStock = selectedProduct?.stock ?? 0
   const exceedsAvailableStock = !isInputMode && quantity > currentStock
+  const costPrice = costPriceDraft.trim() === '' ? undefined : Number(costPriceDraft)
+  const invalidCostPrice = costPrice !== undefined && (!Number.isFinite(costPrice) || costPrice < 0)
   const quantityStep = getProductQuantityStep(selectedProduct?.unit || '')
   const calculatedStock = isInputMode ? currentStock + quantity : currentStock - quantity
 
   const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault()
-    if (!selectedProduct || quantity <= 0 || exceedsAvailableStock) return
+    if (!selectedProduct || quantity <= 0 || exceedsAvailableStock || invalidCostPrice) return
 
     onConfirmAdjustment(
       selectedProduct.id,
       isInputMode ? 'ENTRADA' : 'SALIDA',
       quantity,
       reason,
-      notes
+      notes,
+      isInputMode && reason === 'ENTRADA_MASIVA' ? costPrice : undefined,
+      isInputMode && reason === 'ENTRADA_MASIVA' && costPrice !== undefined && costPrice > 0
+        ? profitMarginPercent
+        : undefined
     )
     onClose()
   }
@@ -105,6 +128,10 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 onChange={(id, product) => {
                   setSelectedProductId(id)
                   setSelectedProductOption(product ?? null)
+                  setCostPriceDraft('')
+                  setProfitMarginPercent(
+                    getCurrentMargin(product ?? products.find((item) => item.id === id))
+                  )
                 }}
                 label="Producto a ajustar"
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-sm focus:border-[#0078D4]"
@@ -141,7 +168,11 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 </label>
                 <select
                   value={reason}
-                  onChange={(e) => setReason(e.target.value as KardexReason)}
+                  onChange={(e) => {
+                    const nextReason = e.target.value as KardexReason
+                    setReason(nextReason)
+                    if (nextReason !== 'ENTRADA_MASIVA') setCostPriceDraft('')
+                  }}
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-sm"
                 >
                   {isInputMode ? (
@@ -160,6 +191,18 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 </select>
               </div>
             </div>
+
+            {isInputMode && reason === 'ENTRADA_MASIVA' && (
+              <StockEntryPricingFields
+                currency={config.currency}
+                currentCostPrice={selectedProduct?.costPrice ?? 0}
+                currentSalePrice={selectedProduct?.salePrice ?? 0}
+                costPriceDraft={costPriceDraft}
+                profitMarginPercent={profitMarginPercent}
+                onCostPriceChange={setCostPriceDraft}
+                onProfitMarginChange={setProfitMarginPercent}
+              />
+            )}
 
             {/* Notes / Document */}
             <div>
@@ -215,7 +258,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={!selectedProduct || quantity <= 0 || exceedsAvailableStock}
+              disabled={
+                !selectedProduct || quantity <= 0 || exceedsAvailableStock || invalidCostPrice
+              }
               className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white rounded-sm disabled:cursor-not-allowed disabled:opacity-50 ${
                 isInputMode ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
               }`}

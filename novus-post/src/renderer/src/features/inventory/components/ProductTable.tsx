@@ -159,10 +159,20 @@ export const ProductTable: React.FC<{ user: User }> = ({ user }) => {
     type: KardexMovementType,
     quantity: number,
     reason: KardexReason,
-    notes: string
+    notes: string,
+    costPrice?: number,
+    profitMarginPercent?: number
   ): Promise<void> => {
     try {
-      await adjustStock({ productId, type, quantity, reason, notes })
+      await adjustStock({
+        productId,
+        type,
+        quantity,
+        reason,
+        notes,
+        costPrice,
+        profitMarginPercent
+      })
     } catch (err) {
       window.alert(toErrorMessage(err))
     }

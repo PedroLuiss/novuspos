@@ -584,4 +584,11 @@ export class SqliteProductRepository implements ProductRepository {
       .run(stock, new Date().toISOString(), id)
     return this.findById(id) as Product
   }
+
+  setPricing(id: string, costPrice: number, salePrice: number): Product {
+    this.db
+      .prepare('UPDATE products SET cost_price = ?, sale_price = ?, updated_at = ? WHERE id = ?')
+      .run(costPrice, salePrice, new Date().toISOString(), id)
+    return this.findById(id) as Product
+  }
 }

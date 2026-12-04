@@ -36,7 +36,9 @@ interface ProductTableModalsProps {
     type: KardexMovementType,
     quantity: number,
     reason: KardexReason,
-    notes: string
+    notes: string,
+    costPrice?: number,
+    profitMarginPercent?: number
   ) => Promise<void>
   isImportExportOpen: boolean
   importExportTab: 'import' | 'export'

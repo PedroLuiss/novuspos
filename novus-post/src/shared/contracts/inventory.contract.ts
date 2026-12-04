@@ -85,6 +85,10 @@ export interface AdjustStockInput {
   quantity: number
   reason: KardexReason
   notes?: string
+  /** Nuevo costo unitario de compra; solo aplica a entradas masivas. */
+  costPrice?: number
+  /** Porcentaje de ganancia usado para recalcular el precio de venta junto al costo. */
+  profitMarginPercent?: number
 }
 
 export interface AdjustStockResult {

@@ -24,4 +24,5 @@ export interface ProductRepository {
   softDeleteCascade(id: string): ProductCatalogStatsDelta | null
   toggleStatus(id: string): Product
   setStock(id: string, stock: number): Product
+  setPricing(id: string, costPrice: number, salePrice: number): Product
 }

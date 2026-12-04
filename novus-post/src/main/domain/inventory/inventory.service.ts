@@ -15,6 +15,7 @@ import type { AuthService } from '../auth/auth.service'
 import { NotFoundError, ValidationError } from '../shared/errors'
 import { isValidProductQuantity } from '@shared/lib/product-quantity'
 import { issueFromBatches } from '@shared/lib/product-batches'
+import { roundMoney } from '../shared/money'
 
 /** Servicio de dominio de inventario: registra movimientos y ajusta stock. */
 export class InventoryService {
@@ -74,6 +75,45 @@ export class InventoryService {
       throw new ValidationError('El motivo seleccionado no corresponde al tipo de movimiento.')
     }
 
+    if (input.costPrice !== undefined) {
+      if (input.type !== 'ENTRADA' || input.reason !== 'ENTRADA_MASIVA') {
+        throw new ValidationError(
+          'El costo de compra solo se puede actualizar en entradas masivas de inventario.'
+        )
+      }
+      if (
+        typeof input.costPrice !== 'number' ||
+        !Number.isFinite(input.costPrice) ||
+        input.costPrice < 0
+      ) {
+        throw new ValidationError('El costo unitario debe ser un monto válido y no negativo.')
+      }
+    }
+    if (input.profitMarginPercent !== undefined && input.costPrice === undefined) {
+      throw new ValidationError('El porcentaje de ganancia requiere un nuevo costo de compra.')
+    }
+
+    const unitCost = input.costPrice === undefined ? product.costPrice : roundMoney(input.costPrice)
+    let salePrice = product.salePrice
+    if (input.costPrice !== undefined && unitCost > 0) {
+      const currentMargin =
+        product.costPrice > 0
+          ? Math.max(
+              0,
+              Number(
+                (((product.salePrice - product.costPrice) / product.costPrice) * 100).toFixed(1)
+              )
+            )
+          : 10
+      const margin = input.profitMarginPercent ?? currentMargin
+      if (typeof margin !== 'number' || !Number.isFinite(margin) || margin < 0) {
+        throw new ValidationError('El porcentaje de ganancia debe ser un número no negativo.')
+      }
+      salePrice = roundMoney(unitCost * (1 + margin / 100))
+      if (salePrice <= 0) {
+        throw new ValidationError('El precio de venta calculado debe ser mayor que cero.')
+      }
+    }
     const previousStock = product.stock
     if (!inbound && input.quantity > previousStock) {
       throw new ValidationError(
@@ -104,7 +144,7 @@ export class InventoryService {
       source: 'INVENTORY',
       unit: product.unit,
       batchNumber,
-      unitCost: product.costPrice,
+      unitCost,
       valuationBasis: 'PRODUCT_COST',
       currency: this.settings.getBusiness().currency
     }
@@ -150,6 +190,9 @@ export class InventoryService {
         })
       }
 
+      if (unitCost !== product.costPrice || salePrice !== product.salePrice) {
+        this.products.setPricing(product.id, unitCost, salePrice)
+      }
       const updated = this.products.setStock(product.id, newStock)
       this.movements.insert(movementToPersist)
       return { product: updated, movement: movementToPersist }
