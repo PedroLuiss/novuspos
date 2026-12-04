@@ -87,7 +87,7 @@ src/
 - `npm run dev:lan` expone Vite en `0.0.0.0:5174`; abre `http://<IP-LAN-DEL-SERVIDOR>:5174`.
 - Laravel se expone con `composer run serve:lan` en `0.0.0.0:8001`. El `.env` local del frontend debe apuntar `VITE_API_URL` a `http://<IP-LAN-DEL-SERVIDOR>:8001/api/v1`.
 - En Laravel configura `APP_URL`, `FRONTEND_URL` y los dominios de Sanctum con la IP del servidor. CORS permite localhost y, solo en `APP_ENV=local`, IPs privadas en el puerto 5174.
-- Para tiempo real, inicia `composer run reverb:lan`, usa la IP LAN del servidor en `VITE_REVERB_HOST` y permite TCP `8080`. En Windows permite también TCP `5174` y `8001` para redes privadas. Esto es únicamente para pruebas; no usar el servidor de desarrollo en producción.
+- Para tiempo real, detén cualquier instancia previa de la API y, desde `novuspos-api/`, inicia `npm run serve:lan:realtime` en una terminal. Este comando mantiene juntos API y Reverb (`8001` y `8080`); Vite se inicia aparte con `npm run dev:lan`. Vite deriva el host y protocolo Reverb desde `VITE_API_URL`; configura `VITE_REVERB_HOST` solo si Reverb vive en otro host. Permite TCP `5174`, `8001` y `8080` en Windows para redes privadas. Esto es únicamente para pruebas; en producción API y Reverb deben ejecutarse como servicios persistentes.
 
 ---
 

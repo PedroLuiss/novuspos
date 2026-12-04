@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "serve:lan:realtime": "concurrently --kill-others --names API,REVERB --prefix-colors blue,magenta \"composer run serve:lan\" \"composer run reverb:lan\""
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
