@@ -10,6 +10,7 @@ interface CashierOpenShiftsPanelProps {
   selectedShiftId?: string
   disabled: boolean
   onSelect: (shiftId: string) => void
+  onCloseCashierShift: (shiftId: string) => void
   onRefresh: () => void
   onClose: () => void
 }
@@ -19,6 +20,7 @@ export function CashierOpenShiftsPanel({
   selectedShiftId,
   disabled,
   onSelect,
+  onCloseCashierShift,
   onRefresh,
   onClose
 }: CashierOpenShiftsPanelProps): React.JSX.Element {
@@ -182,6 +184,10 @@ export function CashierOpenShiftsPanel({
                     selectedShiftId={selectedShiftId}
                     disabled={disabled}
                     onSelect={onSelect}
+                    onCloseCashierShift={(shiftId) => {
+                      onClose()
+                      onCloseCashierShift(shiftId)
+                    }}
                     onClose={onClose}
                   />
                 ))}
@@ -189,9 +195,9 @@ export function CashierOpenShiftsPanel({
             )}
           </section>
           <p className="text-[10px] leading-relaxed text-slate-500">
-            La consulta de estas cajas no permite modificarlas ni cerrarlas. Las devoluciones se
-            registran únicamente desde el detalle de una factura y requieren permisos de
-            administrador.
+            El administrador puede iniciar el cierre de una caja abierta desde su tarjeta; deberá
+            confirmar el efectivo contado. Las devoluciones se registran desde el detalle de una
+            factura y requieren permisos de administrador.
           </p>
         </div>
 

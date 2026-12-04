@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type {
+  CashShift,
   CashRegisterData,
   CloseCashShiftInput,
   CreateCashMovementInput,
@@ -20,6 +21,7 @@ interface CashShiftViewProps {
   isAdmin: boolean
   onRefresh: () => void
   onSelectShift: (shiftId: string) => void
+  onLoadCashierShiftForClose: (shiftId: string) => Promise<CashShift | null>
   onOpenShift: (input: OpenCashShiftInput) => Promise<boolean>
   onCloseShift: (input: CloseCashShiftInput) => Promise<boolean>
   onAddCashMovement: (input: CreateCashMovementInput) => Promise<boolean>
@@ -37,6 +39,7 @@ export function CashShiftView({
   isAdmin,
   onRefresh,
   onSelectShift,
+  onLoadCashierShiftForClose,
   onOpenShift,
   onCloseShift,
   onAddCashMovement,
@@ -46,6 +49,7 @@ export function CashShiftView({
   const [dialog, setDialog] = useState<CashShiftDialogType | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [showOpenCashiers, setShowOpenCashiers] = useState(false)
+  const [adminClosingShift, setAdminClosingShift] = useState<CashShift | null>(null)
   const activeShiftId = register.activeShiftId
   const isOwnOpenShift = Boolean(shift && shift.id === activeShiftId && shift.isOpen)
   const isSelectedShiftOpen = Boolean(shift?.isOpen)
@@ -53,6 +57,16 @@ export function CashShiftView({
   const openCashierShifts = register.cashierMonitor.filter((cashier) => cashier.activeShift)
 
   const openDialog = useCallback((next: CashShiftDialogType): void => setDialog(next), [])
+  const handleCashierCloseRequest = useCallback(
+    async (shiftId: string): Promise<void> => {
+      const targetShift = await onLoadCashierShiftForClose(shiftId)
+      if (!targetShift || !targetShift.isOpen || targetShift.id !== shiftId) return
+      setAdminClosingShift(targetShift)
+      setShowOpenCashiers(false)
+      setDialog('close')
+    },
+    [onLoadCashierShiftForClose]
+  )
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -200,8 +214,12 @@ export function CashShiftView({
       {dialog && (
         <CashShiftDialog
           dialog={dialog}
-          shift={isOwnOpenShift ? shift : null}
-          onDismiss={() => setDialog(null)}
+          shift={adminClosingShift ?? (isOwnOpenShift ? shift : null)}
+          targetShiftId={adminClosingShift?.id}
+          onDismiss={() => {
+            setDialog(null)
+            setAdminClosingShift(null)
+          }}
           onOpenShift={onOpenShift}
           onCloseShift={onCloseShift}
           onAddCashMovement={onAddCashMovement}
@@ -223,6 +241,7 @@ export function CashShiftView({
           selectedShiftId={shift?.id}
           disabled={isLoading}
           onSelect={onSelectShift}
+          onCloseCashierShift={(shiftId) => void handleCashierCloseRequest(shiftId)}
           onRefresh={onRefresh}
           onClose={() => setShowOpenCashiers(false)}
         />

@@ -15,6 +15,7 @@ export type CashShiftDialogType = 'open' | 'close' | 'income' | 'expense'
 interface CashShiftDialogProps {
   dialog: CashShiftDialogType
   shift: CashShift | null
+  targetShiftId?: string
   onDismiss: () => void
   onOpenShift: (input: OpenCashShiftInput) => Promise<boolean>
   onCloseShift: (input: CloseCashShiftInput) => Promise<boolean>
@@ -24,6 +25,7 @@ interface CashShiftDialogProps {
 export function CashShiftDialog({
   dialog,
   shift,
+  targetShiftId,
   onDismiss,
   onOpenShift,
   onCloseShift,
@@ -62,7 +64,12 @@ export function CashShiftDialog({
     setActionError(null)
     let succeeded = false
     if (dialog === 'open') succeeded = await onOpenShift({ openingAmount: parsedAmount })
-    if (dialog === 'close') succeeded = await onCloseShift({ countedCash: parsedAmount })
+    if (dialog === 'close') {
+      succeeded = await onCloseShift({
+        countedCash: parsedAmount,
+        ...(targetShiftId ? { shiftId: targetShiftId } : {})
+      })
+    }
     if (dialog === 'income' || dialog === 'expense') {
       succeeded = await onAddCashMovement({
         type: dialog === 'income' ? 'INGRESO' : 'EGRESO',
@@ -85,7 +92,9 @@ export function CashShiftDialog({
             {dialog === 'open'
               ? 'Apertura de caja'
               : dialog === 'close'
-                ? 'Cierre de caja / arqueo Z'
+                ? targetShiftId && shift
+                  ? `Cierre administrativo · ${shift.cashierName}`
+                  : 'Cierre de caja / arqueo Z'
                 : dialog === 'income'
                   ? 'Ingreso manual'
                   : 'Gasto manual'}

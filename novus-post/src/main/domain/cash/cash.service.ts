@@ -67,22 +67,20 @@ export class CashService {
     if (!Number.isFinite(input.countedCash) || input.countedCash < 0) {
       throw new ValidationError('El efectivo contado debe ser un monto igual o mayor a cero.')
     }
-    const active = this.requireOpenShift(user.id)
-    const current = this.getRegisterForUser(user)
-    if (!current.shift || current.shift.id !== active.id) {
-      throw new Error('No se pudo cargar el turno activo para realizar el cierre.')
-    }
+
     const counted = money(input.countedCash)
-    const expected = current.shift.expectedCash
-    this.tx.run(() =>
-      this.cash.closeShift(
-        active.id,
-        new Date().toISOString(),
-        expected,
-        counted,
-        money(counted - expected)
-      )
-    )
+    if (input.shiftId !== undefined) {
+      if (user.role !== 'ADMIN') {
+        throw new ValidationError('Solo un administrador puede cerrar la caja de otro cajero.')
+      }
+      const shiftId = input.shiftId.trim()
+      if (!shiftId) throw new ValidationError('El turno seleccionado no es válido.')
+      this.closeShiftRecord(user, shiftId, counted, true)
+      return this.getRegisterForUser(user, shiftId)
+    }
+
+    const active = this.requireOpenShift(user.id)
+    this.closeShiftRecord(user, active.id, counted, false)
     return this.getRegisterForUser(user)
   }
 
@@ -460,6 +458,39 @@ export class CashService {
     const shift = this.cash.getActiveShift(cashierId)
     if (!shift) throw new Error('Debe abrir su caja antes de realizar esta operación.')
     return shift
+  }
+
+  private closeShiftRecord(
+    user: NonNullable<ReturnType<AuthService['getSessionUser']>>,
+    shiftId: string,
+    countedCash: number,
+    requireCashier: boolean
+  ): void {
+    this.tx.run(() => {
+      const register = this.getRegisterForUser(user, shiftId)
+      const shift = register.shift
+      if (!shift || shift.id !== shiftId || !shift.isOpen) {
+        throw new ValidationError(
+          'La caja seleccionada ya no está abierta. Actualice el monitoreo.'
+        )
+      }
+      if (
+        requireCashier &&
+        !register.cashierMonitor.some(
+          (cashier) => cashier.cashierId === shift.cashierId && cashier.activeShift?.id === shift.id
+        )
+      ) {
+        throw new ValidationError('Solo se puede cerrar una caja abierta de un usuario cajero.')
+      }
+
+      this.cash.closeShift(
+        shift.id,
+        new Date().toISOString(),
+        shift.expectedCash,
+        countedCash,
+        money(countedCash - shift.expectedCash)
+      )
+    })
   }
 
   private getRegisterForUser(

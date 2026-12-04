@@ -140,6 +140,8 @@ export interface OpenCashShiftInput {
 
 export interface CloseCashShiftInput {
   countedCash: number
+  /** Turno abierto a cerrar por un administrador desde el monitoreo. */
+  shiftId?: string
 }
 
 export interface CreateCashMovementInput {

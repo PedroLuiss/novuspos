@@ -16,6 +16,7 @@ import ToastAlert from './shared/ui/ToastAlert'
 import { useToast } from './shared/hooks/useToast'
 import type {
   CashRegisterData,
+  CashShift,
   CloseCashShiftInput,
   CreateCashMovementInput,
   Customer,
@@ -449,15 +450,45 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
 
   const handleCloseShift = async (input: CloseCashShiftInput): Promise<boolean> => {
     try {
-      setCashRegister(await cashApi.closeShift(input))
-      setSuspendedSales([])
-      showToast(
-        `Caja cerrada. Efectivo contado: ${formatCurrency(input.countedCash, businessConfig.currency)}.`
-      )
+      const register = await cashApi.closeShift(input)
+      setCashRegister(register)
+      if (!input.shiftId) setSuspendedSales([])
+      const currency = input.shiftId
+        ? (register.shift?.currency ?? businessConfig.currency)
+        : businessConfig.currency
+      const cashierLabel =
+        input.shiftId && register.shift
+          ? `Caja de ${register.shift.cashierName} cerrada. `
+          : 'Caja cerrada. '
+      showToast(`${cashierLabel}Efectivo contado: ${formatCurrency(input.countedCash, currency)}.`)
       return true
     } catch (error: unknown) {
       showToast(`No se pudo cerrar la caja: ${cashErrorMessage(error)}`, 'error')
       return false
+    }
+  }
+
+  const handleLoadCashierShiftForClose = async (shiftId: string): Promise<CashShift | null> => {
+    try {
+      setIsCashLoading(true)
+      const register = await cashApi.getRegister(shiftId)
+      setCashRegister(register)
+      if (!register.shift || register.shift.id !== shiftId || !register.shift.isOpen) {
+        showToast(
+          'La caja ya no está abierta. Actualiza el monitoreo e inténtalo otra vez.',
+          'error'
+        )
+        return null
+      }
+      setCashError(null)
+      return register.shift
+    } catch (error: unknown) {
+      const message = cashErrorMessage(error)
+      setCashError(message)
+      showToast(`No se pudo cargar la caja para cerrarla: ${message}`, 'error')
+      return null
+    } finally {
+      setIsCashLoading(false)
     }
   }
 
@@ -629,6 +660,7 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
           canManageMovements={hasPermission(currentUser, 'CAN_MANUAL_CASH_MOVEMENTS')}
           onRefresh={() => void reloadCashRegister(cashRegister.shift?.id)}
           onSelectShift={(shiftId) => void reloadCashRegister(shiftId)}
+          onLoadCashierShiftForClose={handleLoadCashierShiftForClose}
           onOpenShift={handleOpenCashShift}
           onAddCashMovement={handleAddCashMovement}
           onCloseShift={handleCloseShift}
