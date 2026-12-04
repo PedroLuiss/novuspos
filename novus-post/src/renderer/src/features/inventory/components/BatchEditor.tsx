@@ -1,10 +1,19 @@
 import React, { useState } from 'react'
 import type { ProductBatch, ProductBatchInput } from '@shared/contracts'
-import { useProductBatches, daysToExpiry, isBatchExpired } from '../../../shared/hooks/useProductBatches'
-import { Check, Edit3, Plus, Trash2, X, AlertCircle, CalendarClock } from '../../../shared/icons/Icons'
+import { useProductBatches } from '../../../shared/hooks/useProductBatches'
+import {
+  Check,
+  Edit3,
+  Plus,
+  Trash2,
+  X,
+  AlertCircle,
+  CalendarClock
+} from '../../../shared/icons/Icons'
 import { useTablePagination } from '../hooks/useTablePagination'
 import { useConfirmDialog } from '../../../shared/hooks/useConfirmDialog'
 import TablePagination from './TablePagination'
+import BatchExpiryBadge from './BatchExpiryBadge'
 
 interface BatchEditorProps {
   productId?: string
@@ -23,28 +32,6 @@ interface Draft {
   expirationDate: string
 }
 
-function expiryBadge(batch: ProductBatch): React.ReactNode {
-  if (isBatchExpired(batch)) {
-    return (
-      <span className="inline-block text-[9px] font-bold text-[#C42B1C] bg-red-50 border border-red-200 rounded-[3px] px-1">
-        VENCIDO
-      </span>
-    )
-  }
-  const days = daysToExpiry(batch)
-  if (days === null) {
-    return <span className="text-[9px] text-slate-400">Sin vencimiento</span>
-  }
-  if (days <= 7) {
-    return (
-      <span className="inline-block text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-[3px] px-1">
-        Vence en {days}d
-      </span>
-    )
-  }
-  return <span className="text-[9px] text-slate-500">Vence {batch.expirationDate}</span>
-}
-
 /** Editor de lotes y caducidad de un producto. */
 export const BatchEditor: React.FC<BatchEditorProps> = ({
   productId,
@@ -61,7 +48,11 @@ export const BatchEditor: React.FC<BatchEditorProps> = ({
 
   const startCreate = (): void => {
     setFormError(null)
-    setDraft({ batchNumber: `LOTE-${new Date().toISOString().slice(0, 10)}`, quantity: '0', expirationDate: '' })
+    setDraft({
+      batchNumber: `LOTE-${new Date().toISOString().slice(0, 10)}`,
+      quantity: '0',
+      expirationDate: ''
+    })
   }
 
   const startEdit = (batch: ProductBatch): void => {
@@ -179,12 +170,13 @@ export const BatchEditor: React.FC<BatchEditorProps> = ({
 
       {trackBatches && (
         <p className="text-[10px] text-slate-500">
-          Cada entrada de lote suma unidades al stock. Para asignar vencimiento a unidades que ya
-          tienes, reduce primero la cantidad del lote inicial y luego registra la entrada.
+          {productId
+            ? 'Cada entrada suma unidades. Para asignar vencimientos al stock actual, reduce primero el lote inicial y registra la entrada.'
+            : 'Guarde el producto primero para registrar su primer lote y vencimiento.'}
         </p>
       )}
 
-      {trackBatches && batches.length === 0 && (
+      {productId && trackBatches && batches.length === 0 && (
         <p className="text-[10px] text-slate-500">
           No hay lotes registrados para &quot;{productName}&quot;. Agregue una entrada de lote.
         </p>
@@ -207,7 +199,9 @@ export const BatchEditor: React.FC<BatchEditorProps> = ({
                   <tr key={batch.id}>
                     <td className="py-1 px-2 font-mono">{batch.batchNumber}</td>
                     <td className="py-1 px-2 text-right font-mono">{batch.quantity}</td>
-                    <td className="py-1 px-2 text-center">{expiryBadge(batch)}</td>
+                    <td className="py-1 px-2 text-center">
+                      <BatchExpiryBadge batch={batch} />
+                    </td>
                     <td className="py-1 px-2">
                       <div className="flex items-center justify-center gap-1">
                         <button
@@ -245,7 +239,9 @@ export const BatchEditor: React.FC<BatchEditorProps> = ({
         <div className="p-2.5 border border-[#0067C0]/40 bg-blue-50/40 rounded-[4px] space-y-2">
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Nº Lote</label>
+              <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                Nº Lote
+              </label>
               <input
                 type="text"
                 value={draft.batchNumber}
@@ -254,7 +250,9 @@ export const BatchEditor: React.FC<BatchEditorProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Cantidad</label>
+              <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                Cantidad
+              </label>
               <input
                 type="number"
                 step="0.001"

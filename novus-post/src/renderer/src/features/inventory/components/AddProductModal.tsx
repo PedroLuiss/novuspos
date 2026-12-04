@@ -7,6 +7,7 @@ import ProductBarcodesEditor from './ProductBarcodesEditor'
 import ProductPriceTiersEditor from './ProductPriceTiersEditor'
 import ComboItemsEditor from './ComboItemsEditor'
 import VariantEditor from './VariantEditor'
+import VariantAttributesSetup from './VariantAttributesSetup'
 import BatchEditor from './BatchEditor'
 import { useProductForm, PRODUCT_UNITS } from '../hooks/useProductForm'
 import { useProductTypes } from '../../../shared/hooks/useProductTypes'
@@ -48,6 +49,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const [savedProduct, setSavedProduct] = React.useState<Product | null>(null)
   const product = savedProduct ?? initialProduct ?? null
+  const isNewProductFlow = !initialProduct
   const persistedTypeKind =
     types.find((type) => type.id === product?.typeId)?.kind ?? product?.typeKind
   const selectedTypeKind =
@@ -68,6 +70,10 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
+    if (isNewProductFlow && product && !canEditProduct) {
+      onClose()
+      return
+    }
     if (!values.name.trim() || !values.code.trim() || values.salePrice <= 0) return
     setIsSaving(true)
     setSaveError(null)
@@ -81,6 +87,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         )
         return
       }
+
+      if (isNewProductFlow && !product) return
 
       const savedTypeKind = types.find((type) => type.id === saved.typeId)?.kind ?? saved.typeKind
       if (savedTypeKind === 'combo' && !isCombo) return
@@ -107,10 +115,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-[#1B1B1B] tracking-tight">
-                {product ? 'Editar Producto' : 'Agregar Nuevo Producto'}
+                {isNewProductFlow ? 'Agregar Nuevo Producto' : 'Editar Producto'}
               </h2>
               <p className="text-[11px] text-[#717783]">
-                Ingresa los datos para registrar el artículo en el catálogo de inventario
+                {product && isNewProductFlow
+                  ? 'Producto creado. Configure las secciones opcionales antes de finalizar.'
+                  : 'Ingresa los datos para registrar el artículo en el catálogo de inventario'}
               </p>
             </div>
           </div>
@@ -129,57 +139,69 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <ProductBasicFields
-                values={values}
-                update={update}
-                categories={categories}
-                units={PRODUCT_UNITS}
-                onGenerateCode={generateCode}
-              />
-              <ProductPricingFields
-                values={values}
-                update={update}
-                setCostPrice={setCostPrice}
-                setProfitMarginPercent={setProfitMarginPercent}
-                setSalePrice={setSalePrice}
-                marginDollar={marginDollar}
-                marginPercent={marginPercent}
-                isEditing={Boolean(product)}
-                canModifyPrice={canModifyPrice}
-                canAdjustStock={canAdjustStock}
-                canDeleteProduct={canDeleteProduct}
-                stockManagedByBatches={Boolean(product) && values.trackBatches}
-                tracksStock={!isService}
-              />
-            </div>
+            <fieldset
+              disabled={Boolean(product) && isNewProductFlow && !canEditProduct}
+              className="contents"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ProductBasicFields
+                  values={values}
+                  update={update}
+                  categories={categories}
+                  units={PRODUCT_UNITS}
+                  onGenerateCode={generateCode}
+                />
+                <ProductPricingFields
+                  values={values}
+                  update={update}
+                  setCostPrice={setCostPrice}
+                  setProfitMarginPercent={setProfitMarginPercent}
+                  setSalePrice={setSalePrice}
+                  marginDollar={marginDollar}
+                  marginPercent={marginPercent}
+                  isEditing={Boolean(product)}
+                  canModifyPrice={canModifyPrice}
+                  canAdjustStock={canAdjustStock}
+                  canDeleteProduct={canDeleteProduct}
+                  stockManagedByBatches={Boolean(product) && values.trackBatches}
+                  tracksStock={!isService}
+                />
+              </div>
+            </fieldset>
 
-            {product && (
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                {canEditProduct && <ProductBarcodesEditor productId={product.id} />}
-                {canModifyPrice && (
-                  <ProductPriceTiersEditor productId={product.id} salePrice={values.salePrice} />
-                )}
-                {canEditProduct && isCombo && (
-                  <ComboItemsEditor comboId={product.id} products={products} />
-                )}
-                {canEditProduct && !isCombo && !product.parentId && (
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {canEditProduct && <ProductBarcodesEditor productId={product?.id} />}
+              {canModifyPrice && (
+                <ProductPriceTiersEditor productId={product?.id} salePrice={values.salePrice} />
+              )}
+              {canEditProduct && product && isCombo && (
+                <ComboItemsEditor comboId={product.id} products={products} />
+              )}
+              {canEditProduct &&
+                !isCombo &&
+                !product?.parentId &&
+                selectedTypeKind !== 'combo' &&
+                (product ? (
                   <VariantEditor
                     parent={product}
                     variantAttrs={values.variantAttrs}
                     onVariantAttrsChange={(json) => update('variantAttrs', json)}
                   />
-                )}
-                {canAdjustStock && !isService && !product.parentId && (
-                  <BatchEditor
-                    productId={product.id}
-                    productName={product.name}
-                    trackBatches={values.trackBatches}
-                    onEnableTracking={() => update('trackBatches', true)}
+                ) : (
+                  <VariantAttributesSetup
+                    variantAttrs={values.variantAttrs}
+                    onChange={(json) => update('variantAttrs', json)}
                   />
-                )}
-              </div>
-            )}
+                ))}
+              {canAdjustStock && !isService && !product?.parentId && (
+                <BatchEditor
+                  productId={product?.id}
+                  productName={product?.name ?? values.name}
+                  trackBatches={values.trackBatches}
+                  onEnableTracking={() => update('trackBatches', true)}
+                />
+              )}
+            </div>
           </div>
 
           <div className="shrink-0 flex flex-wrap items-center justify-end gap-2.5 px-3 sm:px-5 py-2.5 bg-[#F9F9F9] border-t border-[#E5E5E5]">
@@ -194,7 +216,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
               onClick={onClose}
               className="px-4 py-1.5 text-xs font-semibold text-[#1B1B1B] bg-white border border-[#D1D1D1] rounded-[4px] hover:bg-[#F9F9F9] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              Cancelar [ESC]
+              {product && isNewProductFlow ? 'Cerrar' : 'Cancelar [ESC]'}
             </button>
             <button
               type="submit"
@@ -203,7 +225,15 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             >
               <Check size={14} />
               <span>
-                {isSaving ? 'Guardando…' : product ? 'Guardar Cambios' : 'Registrar Producto'}
+                {isSaving
+                  ? 'Guardando…'
+                  : product && isNewProductFlow
+                    ? canEditProduct
+                      ? 'Guardar y cerrar'
+                      : 'Finalizar'
+                    : product
+                      ? 'Guardar Cambios'
+                      : 'Crear producto y continuar'}
               </span>
               <span className="kbd-badge bg-white/20 text-white border-white/30 text-[10px]">
                 ENTER
