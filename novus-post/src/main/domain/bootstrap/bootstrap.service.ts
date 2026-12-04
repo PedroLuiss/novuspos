@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import type {
   BootstrapCompanyInput,
   BootstrapCompanyFieldErrors,
@@ -133,6 +134,32 @@ export class BootstrapService {
     const hasLocalDatabase = Boolean(
       isActiveAccount && existing && this.database.exists(existing.dbPath)
     )
+    const shouldSearchForMaster = !existing || existing.nodeRole === 'satellite'
+    const activationKey = overview.data.activationKey
+    let discoveredMasterAddress: string | null = null
+    if (
+      shouldSearchForMaster &&
+      activationKey &&
+      !this.validateLicense(overview.data, activationKey)
+    ) {
+      const onlineDevices = await this.cloud.getOnlineDesktopAddresses(identity.data.token)
+      if (onlineDevices.ok) {
+        discoveredMasterAddress = await this.lanTerminal.findMaster(
+          identity.data.id,
+          activationKey,
+          existing?.masterAddress,
+          onlineDevices.data
+        )
+      } else if (onlineDevices.authRejected) {
+        return { success: false, error: onlineDevices.error }
+      } else {
+        console.warn(
+          '[bootstrap] No se pudieron consultar equipos LAN afiliados:',
+          onlineDevices.error
+        )
+        discoveredMasterAddress = await this.lanTerminal.findMaster(identity.data.id, activationKey)
+      }
+    }
 
     return {
       success: true,
@@ -151,21 +178,13 @@ export class BootstrapService {
         existingCompany: hasLocalDatabase ? existing?.company : undefined,
         existingExpiresAt: hasLocalDatabase ? existing?.expiresAt : undefined,
         existingNodeRole: existing?.nodeRole ?? 'master',
-        existingMasterAddress: existing?.masterAddress ?? null
+        existingMasterAddress: existing?.masterAddress ?? null,
+        discoveredMasterAddress
       }
     }
   }
 
   async configure(input: BootstrapConfigureInput): Promise<BootstrapResult> {
-    const companyErrors = this.validateCompany(input.company)
-    if (companyErrors) {
-      return {
-        success: false,
-        error: 'Revise los campos marcados antes de continuar.',
-        fieldErrors: companyErrors
-      }
-    }
-
     let pending: PendingLogin | null
     if (this.pending && this.pending.identity.email === input.email.trim().toLowerCase()) {
       const overview = await this.cloud.getOverview(this.pending.identity.token)
@@ -178,6 +197,26 @@ export class BootstrapService {
     if (!pending) return { success: false, error: 'No se pudo validar la cuenta con la landing.' }
     this.pending = pending
 
+    const config = this.accounts.load()
+    const existing = config.accounts.find((item) => item.id === pending.identity.id)
+    const nodeRole = input.nodeRole ?? existing?.nodeRole ?? 'master'
+    if (nodeRole !== 'master' && nodeRole !== 'satellite') {
+      return { success: false, error: 'Seleccione un tipo de caja válido.' }
+    }
+
+    const company =
+      nodeRole === 'satellite'
+        ? this.completeSatelliteCompany(input.company, pending)
+        : input.company
+    const companyErrors = this.validateCompany(company)
+    if (companyErrors) {
+      return {
+        success: false,
+        error: 'Revise los campos marcados antes de continuar.',
+        fieldErrors: companyErrors
+      }
+    }
+
     const activationKey =
       pending.overview.subscriptionStatus === 'pending_review'
         ? (pending.overview.activationKey ?? '')
@@ -185,13 +224,7 @@ export class BootstrapService {
     const licenseError = this.validateLicense(pending.overview, activationKey)
     if (licenseError) return { success: false, error: licenseError }
 
-    const config = this.accounts.load()
-    const existing = config.accounts.find((item) => item.id === pending.identity.id)
     const isActiveAccount = config.activeAccountId === pending.identity.id
-    const nodeRole = input.nodeRole ?? existing?.nodeRole ?? 'master'
-    if (nodeRole !== 'master' && nodeRole !== 'satellite') {
-      return { success: false, error: 'Seleccione un tipo de caja válido.' }
-    }
     let masterAddress: string | null = null
     if (nodeRole === 'satellite') {
       try {
@@ -218,7 +251,7 @@ export class BootstrapService {
     try {
       if (!hasLocalDatabase) {
         this.environment.removeAccountDatabase(dbPath)
-        await this.restoreCloudBackup(pending.identity, dbPath)
+        if (nodeRole === 'master') await this.restoreCloudBackup(pending.identity, dbPath)
       }
 
       const setup = this.database.setup(
@@ -228,7 +261,7 @@ export class BootstrapService {
           name: pending.identity.name,
           password: input.password
         },
-        input.company
+        company
       )
       this.database.syncAdminCredentials(
         setup.dbPath,
@@ -237,7 +270,7 @@ export class BootstrapService {
           name: pending.identity.name,
           password: input.password
         },
-        input.company
+        company
       )
 
       const now = new Date().toISOString()
@@ -256,7 +289,7 @@ export class BootstrapService {
         lastVerifiedAt: now,
         nodeRole,
         masterAddress,
-        company: input.company
+        company
       }
       const accounts = [...config.accounts.filter((item) => item.id !== account.id), account]
       this.accounts.save({ activeAccountId: account.id, accounts })
@@ -436,6 +469,25 @@ export class BootstrapService {
       errors.email = 'Ingrese un correo de contacto válido.'
     }
     return Object.keys(errors).length ? errors : null
+  }
+
+  private completeSatelliteCompany(
+    company: BootstrapCompanyInput,
+    pending: PendingLogin
+  ): BootstrapCompanyInput {
+    const organizationName =
+      pending.overview.organizationName ||
+      pending.identity.organizationName ||
+      pending.identity.name ||
+      pending.identity.email
+    return {
+      ...company,
+      legalName: company.legalName.trim() || organizationName,
+      tradeName: company.tradeName.trim() || organizationName,
+      taxIdType: company.taxIdType === 'RIF' && !company.taxId.trim() ? 'NONE' : company.taxIdType,
+      email: company.email.trim() || pending.identity.email,
+      pin: /^\d{4}$/.test(company.pin.trim()) ? company.pin.trim() : String(randomInt(1000, 10_000))
+    }
   }
 
   private validateLicense(overview: CloudOverview, enteredKey: string): string | null {

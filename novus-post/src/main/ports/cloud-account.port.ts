@@ -39,6 +39,7 @@ export type CloudResult<T> =
 export interface CloudAccountPort {
   login(email: string, password: string): Promise<CloudResult<CloudIdentity>>
   getOverview(token: string): Promise<CloudResult<CloudOverview>>
+  getOnlineDesktopAddresses(token: string): Promise<CloudResult<string[]>>
   getLatestBackup(token: string): Promise<CloudResult<CloudBackupInfo | null>>
   downloadBackup(
     token: string,

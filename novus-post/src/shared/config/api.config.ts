@@ -23,6 +23,7 @@ export interface ApiConfiguration {
     consumeOtp: string
     resetPassword: string
     panelOverview: string
+    panelDesktopDevicesLan: string
     backupsLatest: string
     backups: string
     backupsDownload: string
@@ -52,6 +53,7 @@ export const API_CONFIG: ApiConfiguration = {
     consumeOtp: '/auth/consume-otp',
     resetPassword: '/auth/reset-password',
     panelOverview: '/panel/overview',
+    panelDesktopDevicesLan: '/panel/desktop-devices/lan',
     backupsLatest: '/backups/latest',
     backups: '/backups',
     backupsDownload: '/backups/download',

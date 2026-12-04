@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { useAuth } from '@/shared/hooks/useAuth'
 import { TRUST_BADGE_ICONS } from '@/shared/services/landing/defaults'
-import { continueToPlans, requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
+import { requestDesktopDownload } from '@/shared/services/landing/desktopDownload'
 import type { LandingCopy, LandingDownload } from '@/shared/services/landing/types'
 import { MS } from '@/shared/ui/MS'
 
@@ -8,15 +9,18 @@ export { MS }
 
 /** Cabecera del Hero en dos columnas: texto configurable a la izquierda y capturas a la derecha. */
 export function HeroHeader({ hero, download, children }: { hero: LandingCopy['hero']; download: LandingDownload | null; children: ReactNode }) {
+  const { isAuthenticated } = useAuth()
   const [isDownloading, setIsDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   const handleDownload = () => {
-    if (!download?.url) {
-      continueToPlans()
-      return
-    }
+    setDownloadError(null)
     setIsDownloading(true)
-    void requestDesktopDownload(download.fileName).finally(() => setIsDownloading(false))
+    void requestDesktopDownload(download?.fileName)
+      .catch((error: unknown) => {
+        setDownloadError(error instanceof Error ? error.message : 'No se pudo descargar la aplicación.')
+      })
+      .finally(() => setIsDownloading(false))
   }
 
   return (
@@ -45,9 +49,19 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
             >
               <MS name={isDownloading ? 'progress_activity' : 'download'} className={`text-[24px] transition-transform ${isDownloading ? 'animate-spin' : 'cta-download-icon'}`} />
               <span className="flex flex-col text-left">
-                <span>{isDownloading ? 'Preparando descarga…' : download ? hero.primaryCta : 'Ver planes disponibles'}</span>
+                <span>
+                  {isDownloading
+                    ? 'Preparando descarga…'
+                    : isAuthenticated
+                      ? download ? hero.primaryCta : 'Descargar aplicación'
+                      : 'Inicia sesión para descargar'}
+                </span>
                 <span className="font-label-sm text-label-sm text-on-primary/80 font-normal">
-                  {download ? hero.primaryCtaNote : 'Consulta precios y condiciones vigentes'}
+                  {download
+                    ? `${hero.primaryCtaNote} · ${download.fileName}`
+                    : isAuthenticated
+                      ? 'Descarga disponible para tu cuenta'
+                      : 'Requiere iniciar sesión'}
                 </span>
               </span>
             </button>
@@ -59,6 +73,7 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
               <span>{hero.secondaryCta}</span>
             </a>
           </div>
+          {downloadError && <p className="mb-space-md text-error font-body-sm text-body-sm" role="alert">{downloadError}</p>}
 
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-space-md text-on-surface-variant pt-space-xs">
             {hero.trustBadges.map((label, index) => (

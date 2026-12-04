@@ -35,6 +35,21 @@ class DesktopDeviceRepository implements DesktopDeviceRepositoryInterface
             ->first();
     }
 
+    /**
+     * @return array<int, DesktopDevice>
+     */
+    public function onlineForUser(int $userId, \DateTimeInterface $lastSeenAfter): array
+    {
+        return DesktopDevice::query()
+            ->where('user_id', $userId)
+            ->whereNull('disconnected_at')
+            ->where('last_seen_at', '>', $lastSeenAfter)
+            ->whereNotNull('ip_address')
+            ->orderByDesc('last_seen_at')
+            ->get()
+            ->all();
+    }
+
     public function markDisconnected(int $userId, ?string $deviceId = null): void
     {
         $query = DesktopDevice::query()->where('user_id', $userId);

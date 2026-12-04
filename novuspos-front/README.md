@@ -12,6 +12,20 @@ npm run lint     # oxlint
 npm run preview  # servir el build
 ```
 
+## Pruebas desde otra PC de la red local
+
+1. Configura `VITE_API_URL` en `.env` con la IP LAN del equipo que ejecuta Laravel,
+   por ejemplo `http://192.168.1.100:8001/api/v1`.
+2. Desde este directorio inicia Vite con `npm run dev:lan`; el frontend escucha en
+   `0.0.0.0:5174`.
+3. En `novuspos-api`, inicia Laravel con `composer run serve:lan` (o
+   `php artisan serve --host=0.0.0.0 --port=8001`).
+4. Abre `http://<IP-LAN-DEL-SERVIDOR>:5174` desde el navegador de la otra PC.
+
+En `.env` de Laravel, `APP_URL` y `FRONTEND_URL` deben usar la misma IP LAN. En
+Windows permite los puertos TCP `5174` y `8001` en redes privadas. Este servidor
+de desarrollo es para pruebas en una red confiable, no para producción.
+
 ## Arquitectura
 
 ```text

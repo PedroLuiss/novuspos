@@ -51,11 +51,3 @@ export function hasPendingDesktopDownload(): boolean {
 }
 
 /** Sin instalador publicado, conduce a planes en vez de dejar un botón sin acción. */
-export function continueToPlans(): void {
-  const pricing = document.getElementById('precios')
-  if (pricing) {
-    pricing.scrollIntoView({ behavior: 'smooth' })
-    return
-  }
-  navigate(sessionStore.getToken() ? '/panel/suscripcion' : '/auth')
-}

@@ -31,6 +31,13 @@ class DesktopDeviceController extends Controller
         return response()->json($this->desktopDeviceService->summaryForUser($request->user()));
     }
 
+    public function lanAddresses(Request $request): JsonResponse
+    {
+        return response()->json([
+            'addresses' => $this->desktopDeviceService->lanAddressesForUser($request->user()),
+        ]);
+    }
+
     public function disconnect(DisconnectDeviceRequest $request): JsonResponse
     {
         $this->desktopDeviceService->disconnect(

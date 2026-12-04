@@ -82,6 +82,13 @@ src/
 
 > ❌ No enlaces a `fonts.googleapis.com` ni a `lh3.googleusercontent.com`: si falla la red el diseño se degrada y los assets de Stitch caducan (en el screenshot oficial los logos salen rotos). `index.html` precarga solo los dos woff2 latin.
 
+### Pruebas de frontend/API desde otra PC
+
+- `npm run dev:lan` expone Vite en `0.0.0.0:5174`; abre `http://<IP-LAN-DEL-SERVIDOR>:5174`.
+- Laravel se expone con `composer run serve:lan` en `0.0.0.0:8001`. El `.env` local del frontend debe apuntar `VITE_API_URL` a `http://<IP-LAN-DEL-SERVIDOR>:8001/api/v1`.
+- En Laravel configura `APP_URL`, `FRONTEND_URL` y los dominios de Sanctum con la IP del servidor. CORS permite localhost y, solo en `APP_ENV=local`, IPs privadas en el puerto 5174.
+- Para tiempo real, inicia `composer run reverb:lan`, usa la IP LAN del servidor en `VITE_REVERB_HOST` y permite TCP `8080`. En Windows permite también TCP `5174` y `8001` para redes privadas. Esto es únicamente para pruebas; no usar el servidor de desarrollo en producción.
+
 ---
 
 ## 3. Orden de secciones (idéntico a Stitch, más `ProductCatalog`)
@@ -250,6 +257,8 @@ src/
 ## Periodo de prueba configurable
 
 **Panel maestro → Ajustes** permite establecer de 0 a 3650 días de prueba para nuevos registros (30 por defecto). El valor se persiste en Laravel mediante `GET/PUT /admin/settings`; 0 desactiva la prueba y la cuenta no recibe clave de escritorio hasta que se apruebe una suscripción. Cambiar el ajuste no altera la fecha de vencimiento de quienes ya iniciaron su prueba. Al aprobar un pago, la licencia comienza un ciclo según el plan mensual o anual. Los textos predeterminados del sitio ya no prometen 30 días fijos. En `VITE_AUTH_MODE=demo`, los ajustes y el registro son simulaciones locales y no están conectados a Laravel; la pantalla de Ajustes advierte esta diferencia. Para validar la duración real se debe usar `VITE_AUTH_MODE=api` y la URL de Laravel correcta.
+
+La landing muestra el CTA de descarga aunque la configuración pública no tenga metadatos del instalador. Al pulsarlo sin sesión, el usuario debe iniciar sesión o registrarse; luego se retoma la descarga pendiente. Con sesión, el CTA solicita el archivo directamente a `GET /landing/download`, protegido por `auth:sanctum`. El permiso depende del inicio de sesión, no de los días de prueba; si no existe el archivo en el servidor, la API responde 404 y la landing muestra el error. Este comportamiento sustituye la nota anterior de §23 que indicaba llevar a planes cuando faltaba la metadata del instalador.
 
 En **Panel maestro → Usuarios**, la columna **Plan Contratado** muestra `Plan de prueba` para una suscripción activa con vencimiento vigente y sin pagos aprobados. Si la prueba no está activa y no hay pagos aprobados, muestra `Sin plan`; las suscripciones con pagos aprobados mantienen el nombre del plan contratado.
 

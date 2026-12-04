@@ -37,6 +37,10 @@ interface LaravelOverviewResponse {
   lastBackupAt?: string | null
 }
 
+interface LaravelLanDevicesResponse {
+  addresses?: unknown
+}
+
 interface LaravelBackupResponse {
   id?: string
   createdAt?: string
@@ -87,7 +91,10 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
     const payload = result.data
     const subscriptionStatus = payload.subscriptionStatus ?? 'inactive'
     if (!payload.activationKey && subscriptionStatus === 'pending_review') {
-      return { ok: false, error: 'El pago está en revisión, pero Laravel no devolvió la KEY provisional.' }
+      return {
+        ok: false,
+        error: 'El pago está en revisión, pero Laravel no devolvió la KEY provisional.'
+      }
     }
     if (!payload.activationKey && subscriptionStatus === 'active') {
       return { ok: false, error: 'La suscripción activa no tiene una KEY disponible en Laravel.' }
@@ -105,6 +112,21 @@ export class LaravelCloudAccountAdapter implements CloudAccountPort {
         lastBackupAt: payload.lastBackupAt ?? null
       }
     }
+  }
+
+  async getOnlineDesktopAddresses(token: string): Promise<CloudResult<string[]>> {
+    const result = await this.request<LaravelLanDevicesResponse>(
+      API_CONFIG.endpoints.panelDesktopDevicesLan,
+      { method: 'GET', token }
+    )
+    if (!result.ok) return result
+    if (
+      !Array.isArray(result.data.addresses) ||
+      result.data.addresses.some((address) => typeof address !== 'string')
+    ) {
+      return { ok: false, error: 'La API devolvió direcciones LAN con un formato no válido.' }
+    }
+    return { ok: true, data: result.data.addresses }
   }
 
   async getLatestBackup(token: string): Promise<CloudResult<CloudBackupInfo | null>> {

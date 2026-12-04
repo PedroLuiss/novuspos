@@ -27,6 +27,16 @@ php artisan serve
 
 API local por defecto: `http://localhost:8000/api/v1`.
 
+### Pruebas en la red local
+
+Ejecuta `composer run serve:lan` para escuchar en todas las interfaces (`0.0.0.0:8001`).
+Desde otra PC abre el frontend en `http://<IP-LAN-DEL-SERVIDOR>:5174`; Laravel debe
+tener `APP_URL` apuntando a `http://<IP-LAN-DEL-SERVIDOR>:8001` y `FRONTEND_URL` a
+la dirección del frontend. La configuración CORS admite la IP privada del frontend
+en modo `APP_ENV=local`. Permite los puertos TCP `5174` y `8001` en el firewall de
+Windows para redes privadas. Se usa el puerto `8001` para no interferir con una API
+local que ya esté escuchando en `8000`. Solo para pruebas, no es un servidor de producción.
+
 ## Convenciones
 
 - **Versionado**: rutas bajo `/api/v1`.

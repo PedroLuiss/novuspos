@@ -13,5 +13,10 @@ interface DesktopDeviceRepositoryInterface
 
     public function latestForUser(int $userId): ?DesktopDevice;
 
+    /**
+     * @return array<int, DesktopDevice>
+     */
+    public function onlineForUser(int $userId, \DateTimeInterface $lastSeenAfter): array;
+
     public function markDisconnected(int $userId, ?string $deviceId = null): void;
 }

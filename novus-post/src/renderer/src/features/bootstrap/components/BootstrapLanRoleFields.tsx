@@ -46,8 +46,9 @@ export const BootstrapLanRoleFields: React.FC<BootstrapLanRoleFieldsProps> = ({
           className="h-10 rounded-md border border-[#D1D5DB] bg-white px-3 text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0] disabled:bg-[#F3F3F3]"
         />
         <span className="text-[10px] font-normal text-[#5C5C5C]">
-          Si se deja vacío, NovusPOS la buscará en la red local. Permita NovusPOS en el firewall de
-          Windows para redes privadas cuando lo solicite.
+          Si se deja vacío, NovusPOS la buscará en la red local. Ambas PCs deben estar en la misma
+          red; la Caja Maestra debe permitir conexiones entrantes de NovusPOS por TCP 3001 en el
+          firewall de Windows para redes privadas.
         </span>
       </label>
     )}

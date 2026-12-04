@@ -6,13 +6,11 @@ import type {
   BootstrapResult,
   CloudAccountPreview
 } from '@shared/contracts'
-import { AlertCircle, DatabaseBackup, KeyRound, Lock, Mail } from '../../shared/icons/Icons'
+import { AlertCircle } from '../../shared/icons/Icons'
 import { bootstrapApi } from './api/bootstrap.api'
 import { BootstrapBrandPanel } from './components/BootstrapBrandPanel'
-import { BootstrapAccountStatus } from './components/BootstrapAccountStatus'
 import { BootstrapIntro } from './components/BootstrapIntro'
-import { BootstrapLanRoleFields } from './components/BootstrapLanRoleFields'
-import { CompanyFields } from './components/CompanyFields'
+import { BootstrapConfigureForm, BootstrapLoginForm } from './components/BootstrapAccountForms'
 import AuthHeader from '../auth/components/AuthHeader'
 
 const initialCompany: BootstrapCompanyInput = {
@@ -42,7 +40,10 @@ const initialCompany: BootstrapCompanyInput = {
 }
 
 interface BootstrapViewProps {
-  onConfigured: (credentials: BootstrapLoginInput) => Promise<void>
+  onConfigured: (
+    credentials: BootstrapLoginInput,
+    nodeRole: 'master' | 'satellite'
+  ) => Promise<void>
   reauthenticationRequired?: boolean
 }
 
@@ -76,20 +77,65 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
         setError(result.error)
         return
       }
-      setPreview(result.preview)
-      setActivationKey(result.preview.activationKey ?? '')
-      setNodeRole(result.preview.existingNodeRole ?? 'master')
-      setMasterAddress(result.preview.existingMasterAddress ?? '')
-      if (result.preview.existingCompany) {
+      const accountPreview = result.preview
+      const discoveredMasterAddress = accountPreview.discoveredMasterAddress
+      const satelliteCompany: BootstrapCompanyInput = accountPreview.existingCompany
+        ? { ...initialCompany, ...accountPreview.existingCompany }
+        : {
+            ...initialCompany,
+            legalName: accountPreview.organizationName || accountPreview.name,
+            tradeName: accountPreview.organizationName || accountPreview.name,
+            email: accountPreview.email
+          }
+      setPreview(accountPreview)
+      setActivationKey(accountPreview.activationKey ?? '')
+      setNodeRole(
+        discoveredMasterAddress ? 'satellite' : (accountPreview.existingNodeRole ?? 'master')
+      )
+      setMasterAddress(discoveredMasterAddress ?? accountPreview.existingMasterAddress ?? '')
+      if (accountPreview.existingCompany) {
         setCompany({
           ...initialCompany,
-          ...result.preview.existingCompany,
-          email: result.preview.existingCompany.email || result.preview.email
+          ...accountPreview.existingCompany,
+          email: accountPreview.existingCompany.email || accountPreview.email
         })
       } else {
-        setCompany((current) => ({ ...current, email: result.preview.email }))
+        setCompany(
+          discoveredMasterAddress
+            ? satelliteCompany
+            : (current) => ({ ...current, email: accountPreview.email })
+        )
       }
-      setShowCompany(!result.preview.hasLocalDatabase)
+
+      if (discoveredMasterAddress) {
+        const configured = await bootstrapApi.configure({
+          email,
+          password,
+          activationKey: accountPreview.activationKey ?? '',
+          nodeRole: 'satellite',
+          masterAddress: discoveredMasterAddress,
+          company: satelliteCompany
+        })
+        if (configured.success) {
+          try {
+            await onConfigured({ email, password }, 'satellite')
+          } catch (activationError) {
+            setError(
+              activationError instanceof Error
+                ? `La terminal se conectó, pero no se pudo abrir la sesión: ${activationError.message}`
+                : 'La terminal se conectó, pero no se pudo abrir la sesión local.'
+            )
+            setStep('CONFIGURE')
+          }
+          return
+        }
+        setShowCompany(Boolean(configured.fieldErrors))
+        setError(configured.error ?? 'No se pudo conectar con la Caja Maestra.')
+        setStep('CONFIGURE')
+        return
+      }
+
+      setShowCompany(!accountPreview.hasLocalDatabase)
       setStep('CONFIGURE')
     } catch (loginError) {
       setError(
@@ -124,7 +170,7 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
         return
       }
       configured = true
-      await onConfigured({ email, password })
+      await onConfigured({ email, password }, nodeRole)
     } catch (configureError) {
       setError(
         configureError instanceof Error
@@ -143,166 +189,68 @@ export const BootstrapView: React.FC<BootstrapViewProps> = ({
   return (
     <>
       <AuthHeader />
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F3F3F3] text-[#1B1B1B] p-5 pt-16 select-none">
-        <div className="w-full max-w-[980px] grid md:grid-cols-[300px_minmax(0,1fr)] bg-white rounded-xl shadow-2xl border border-[#D9DEE7] overflow-hidden animate-modal">
-          <BootstrapBrandPanel />
-          <section>
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#0067C0] via-[#0078D4] to-[#107C41]" />
-            <div className="p-6 md:p-8 flex flex-col gap-5">
-              <BootstrapIntro
-                step={step}
-                reauthenticationRequired={reauthenticationRequired}
-                isReconnect={isReconnect}
-              />
+      <div className="fixed inset-0 z-0 w-full overflow-x-hidden overflow-y-auto bg-[#F3F3F3] text-[#1B1B1B] select-none">
+        <div className="min-h-full w-full flex flex-col items-center justify-start p-3 sm:p-5 pt-14 sm:pt-16">
+          <div className="my-auto w-full max-w-[980px] grid md:grid-cols-[300px_minmax(0,1fr)] bg-white rounded-xl shadow-2xl border border-[#D9DEE7] overflow-hidden animate-modal">
+            <BootstrapBrandPanel />
+            <section>
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#0067C0] via-[#0078D4] to-[#107C41]" />
+              <div className="p-5 sm:p-6 md:p-8 flex flex-col gap-5">
+                <BootstrapIntro
+                  step={step}
+                  reauthenticationRequired={reauthenticationRequired}
+                  isReconnect={isReconnect}
+                />
 
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 p-3 bg-[#FDE8E8] border border-[#F5C2C7] rounded-md text-[#C42B1C] text-xs"
-                >
-                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                  <span className="font-medium leading-relaxed">{error}</span>
-                </div>
-              )}
-
-              {step === 'LOGIN' ? (
-                <form onSubmit={(event) => void handleLogin(event)} className="flex flex-col gap-3">
-                  <label className="flex flex-col gap-1 text-xs font-semibold">
-                    Correo de la landing *
-                    <div className="relative flex items-center">
-                      <Mail size={16} className="absolute left-3 text-[#717783]" />
-                      <input
-                        required
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="su-cuenta@correo.com"
-                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                      />
-                    </div>
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-semibold">
-                    Contraseña *
-                    <div className="relative flex items-center">
-                      <Lock size={16} className="absolute left-3 text-[#717783]" />
-                      <input
-                        required
-                        type="password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        placeholder="••••••••"
-                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                      />
-                    </div>
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="mt-2 h-10 rounded-md bg-[#0067C0] text-white text-xs font-semibold hover:bg-[#005A9E] disabled:opacity-60 cursor-pointer"
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 p-3 bg-[#FDE8E8] border border-[#F5C2C7] rounded-md text-[#C42B1C] text-xs"
                   >
-                    {loading ? 'Verificando cuenta…' : 'Continuar'}
-                  </button>
-                </form>
-              ) : (
-                <form
-                  onSubmit={(event) => void handleConfigure(event)}
-                  className="flex flex-col gap-4"
-                >
-                  {preview && <BootstrapAccountStatus preview={preview} />}
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span className="font-medium leading-relaxed">{error}</span>
+                  </div>
+                )}
 
-                  <BootstrapLanRoleFields
+                {step === 'LOGIN' ? (
+                  <BootstrapLoginForm
+                    email={email}
+                    password={password}
+                    loading={loading}
+                    onEmailChange={setEmail}
+                    onPasswordChange={setPassword}
+                    onSubmit={(event) => void handleLogin(event)}
+                  />
+                ) : (
+                  <BootstrapConfigureForm
+                    preview={preview}
                     nodeRole={nodeRole}
                     masterAddress={masterAddress}
-                    disabled={loading}
-                    canChangeRole={!preview?.hasLocalDatabase}
+                    activationKey={activationKey}
+                    company={company}
+                    fieldErrors={fieldErrors}
+                    showCompany={showCompany}
+                    loading={loading}
+                    isReconnect={isReconnect}
+                    onSubmit={(event) => void handleConfigure(event)}
+                    onChangeAccount={() => {
+                      setStep('LOGIN')
+                      setError(null)
+                    }}
                     onRoleChange={setNodeRole}
                     onMasterAddressChange={setMasterAddress}
+                    onActivationKeyChange={setActivationKey}
+                    onToggleCompany={() => setShowCompany((visible) => !visible)}
+                    onCompanyChange={(patch) => setCompany((current) => ({ ...current, ...patch }))}
                   />
-
-                  {isReconnect && (
-                    <div className="flex items-start gap-2 p-3 rounded-md bg-[#EFF6FC] border border-[#CDE3F5] text-xs text-[#0F548C]">
-                      <DatabaseBackup size={16} className="shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">
-                        Se reutilizará la base de datos local con toda la información de esta
-                        cuenta.
-                        {preview?.existingExpiresAt
-                          ? ` Última vigencia registrada: ${preview.existingExpiresAt}.`
-                          : ''}
-                      </span>
-                    </div>
-                  )}
-
-                  <label className="flex flex-col gap-1 text-xs font-semibold">
-                    {preview?.subscriptionStatus === 'pending_review'
-                      ? 'KEY provisional (pago en revisión)'
-                      : 'Clave de activación (obtenida en la landing) *'}
-                    <div className="relative flex items-center">
-                      <KeyRound size={16} className="absolute left-3 text-[#717783]" />
-                      <input
-                        required={preview?.subscriptionStatus !== 'pending_review'}
-                        readOnly={preview?.subscriptionStatus === 'pending_review'}
-                        value={activationKey}
-                        onChange={(event) => setActivationKey(event.target.value.toUpperCase())}
-                        placeholder={
-                          preview?.subscriptionStatus === 'pending_review'
-                            ? 'KEY provisional cargada desde la landing'
-                            : 'NVUS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX'
-                        }
-                        className="w-full h-10 pl-9 pr-3 rounded-md bg-[#F3F3F3] text-xs font-mono outline-none focus:shadow-[0_0_0_2px_#0067C0]"
-                      />
-                    </div>
-                  </label>
-
-                  {isReconnect ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowCompany((visible) => !visible)}
-                      className="self-start text-[11px] font-semibold text-[#0067C0] hover:underline cursor-pointer"
-                    >
-                      {showCompany ? 'Ocultar datos de empresa' : 'Editar datos de empresa'}
-                    </button>
-                  ) : null}
-
-                  {showCompany && (
-                    <CompanyFields
-                      value={company}
-                      errors={fieldErrors}
-                      showPin={!isReconnect || !/^\d{4}$/.test(company.pin)}
-                      onChange={(patch) => setCompany((current) => ({ ...current, ...patch }))}
-                    />
-                  )}
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep('LOGIN')
-                        setError(null)
-                      }}
-                      className="h-10 px-4 rounded-md border border-[#D1D5DB] text-xs font-semibold hover:bg-[#F3F3F3] cursor-pointer"
-                    >
-                      Cambiar cuenta
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="flex-1 h-10 rounded-md bg-[#107C41] text-white text-xs font-semibold hover:bg-[#0E6D39] disabled:opacity-60 cursor-pointer"
-                    >
-                      {loading
-                        ? 'Configurando…'
-                        : isReconnect
-                          ? 'Reconectar y usar NovusPOS'
-                          : 'Activar y usar NovusPOS'}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          </section>
+                )}
+              </div>
+            </section>
+          </div>
+          <p className="mt-4 text-[11px] text-[#717783] text-center">
+            Datos de cada comercio aislados en una base local con respaldo asociado a su cuenta.
+          </p>
         </div>
-        <p className="mt-4 text-[11px] text-[#717783] text-center">
-          Datos de cada comercio aislados en una base local con respaldo asociado a su cuenta.
-        </p>
       </div>
     </>
   )

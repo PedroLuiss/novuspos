@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/landing/download', [LandingConfigController::class, 'download']);
         Route::get('/panel/overview', [DashboardController::class, 'overview']);
         Route::get('/panel/desktop-device', [DesktopDeviceController::class, 'show']);
+        Route::get('/panel/desktop-devices/lan', [DesktopDeviceController::class, 'lanAddresses']);
         Route::post('/desktop-devices/heartbeat', [DesktopDeviceController::class, 'heartbeat']);
         Route::post('/desktop-devices/disconnect', [DesktopDeviceController::class, 'disconnect']);
         Route::get('/panel/notifications', [PanelNotificationController::class, 'index']);

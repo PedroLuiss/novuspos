@@ -14,7 +14,15 @@ export const BootstrapGate: React.FC<BootstrapGateProps> = ({ children }) => {
   const { state, loading, error, reload } = useBootstrapState()
   const [authenticatedUser, setAuthenticatedUser] = React.useState<User | null>(null)
 
-  const handleConfigured = async (credentials: BootstrapLoginInput): Promise<void> => {
+  const handleConfigured = async (
+    credentials: BootstrapLoginInput,
+    nodeRole: 'master' | 'satellite'
+  ): Promise<void> => {
+    if (nodeRole === 'satellite') {
+      await reload()
+      return
+    }
+
     const result = await loginApi({
       emailOrUsername: credentials.email,
       password: credentials.password

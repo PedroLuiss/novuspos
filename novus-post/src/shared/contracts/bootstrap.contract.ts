@@ -72,6 +72,8 @@ export interface CloudAccountPreview {
   /** Rol LAN que ya tenía esta instalación, si está configurada. */
   existingNodeRole?: 'master' | 'satellite'
   existingMasterAddress?: string | null
+  /** Caja Maestra de esta cuenta encontrada en la red local al iniciar sesión. */
+  discoveredMasterAddress?: string | null
 }
 
 export type BootstrapLoginResult =

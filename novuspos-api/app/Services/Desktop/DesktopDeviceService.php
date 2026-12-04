@@ -74,6 +74,30 @@ class DesktopDeviceService
     }
 
     /**
+     * Return only private IPv4 addresses of this account's recently active desktops.
+     *
+     * @return array<int, string>
+     */
+    public function lanAddressesForUser(User $user): array
+    {
+        $addresses = [];
+        foreach (
+            $this->repository->onlineForUser(
+                $user->id,
+                now()->subMinutes(self::ONLINE_WINDOW_MINUTES),
+            ) as $device
+        ) {
+            $address = $device->ip_address;
+            if (! is_string($address) || ! $this->isPrivateIpv4($address)) {
+                continue;
+            }
+            $addresses[] = $address;
+        }
+
+        return array_values(array_unique($addresses));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function summary(DesktopDevice $device): array
@@ -156,5 +180,17 @@ class DesktopDeviceService
         $value = trim($value);
 
         return $value === '' ? null : mb_substr($value, 0, 255);
+    }
+
+    private function isPrivateIpv4(string $address): bool
+    {
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return false;
+        }
+        $octets = array_map('intval', explode('.', $address));
+
+        return $octets[0] === 10
+            || ($octets[0] === 172 && $octets[1] >= 16 && $octets[1] <= 31)
+            || ($octets[0] === 192 && $octets[1] === 168);
     }
 }

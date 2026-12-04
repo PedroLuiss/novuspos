@@ -72,7 +72,7 @@ export const CompanyFields: React.FC<CompanyFieldsProps> = ({
   )
 
   return (
-    <div className="flex flex-col gap-3 max-h-[46vh] overflow-y-auto pr-1">
+    <div className="flex flex-col gap-3 pr-1">
       <p className="text-[10px] text-[#5C5C5C]">
         * Obligatorio. Los campos sin asterisco son opcionales, excepto que debe completar la razón
         social o el nombre comercial.

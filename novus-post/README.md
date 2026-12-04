@@ -32,3 +32,5 @@ $ npm run build:mac
 # For Linux
 $ npm run build:linux
 ```
+
+`npm run build` only compiles the application; it does not generate or refresh the installer. To distribute a new Windows build, run `npm run build:win` and upload the resulting `.exe` from `dist` to the landing page.

@@ -277,6 +277,7 @@ npm run build:win
 ```
 
 El instalador se genera en `dist/NovusPOS-Setup-<version>-x64.exe`.
+`npm run build` por sí solo no genera ni actualiza el instalador. Después de `npm run build:win`, hay que reemplazar también el archivo publicado en la landing para que las descargas incluyan esta compilación.
 
 - **Marca:** el icono del exe y del instalador se genera desde `build/icon.png` (512×512, basado en `resources/icon.png`). El asistente NSIS usa `build/installerSidebar.bmp` y `build/uninstallerSidebar.bmp` (164×314) con el logo y el tagline. Los iconos genéricos de Electron (`build/icon.ico` / `build/icon.icns`) se eliminaron para que electron-builder los regenere con la marca NovusPOS.
 - **Comportamiento:** asistente completo, instalación por usuario (sin permisos de administrador), carpeta configurable, accesos directos en escritorio y menú de inicio. El desinstalador **no borra** los datos: la base `novuspos.sqlite` permanece en `%APPDATA%\novus-post` para conservar el inventario entre reinstalaciones.

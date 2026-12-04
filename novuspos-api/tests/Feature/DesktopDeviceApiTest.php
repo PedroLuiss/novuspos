@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -99,6 +100,45 @@ class DesktopDeviceApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('connected', false)
             ->assertJsonPath('hostname', null);
+    }
+
+    public function test_lan_discovery_returns_only_private_addresses_of_online_devices_for_the_account(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $payload = ['device_id' => 'master-device', 'hostname' => 'MASTER'];
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.0.20'])
+            ->postJson('/api/v1/desktop-devices/heartbeat', $payload)
+            ->assertOk();
+        DB::table('desktop_devices')->insert([
+            'user_id' => $user->id,
+            'device_id' => 'remote-device',
+            'ip_address' => '8.8.8.8',
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->getJson('/api/v1/panel/desktop-devices/lan')
+            ->assertOk()
+            ->assertExactJson(['addresses' => ['192.168.0.20']]);
+    }
+
+    public function test_lan_discovery_does_not_expose_another_accounts_devices(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.0.20'])
+            ->postJson('/api/v1/desktop-devices/heartbeat', [
+                'device_id' => 'other-account-device',
+                'hostname' => 'MASTER',
+            ])
+            ->assertOk();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/panel/desktop-devices/lan')
+            ->assertOk()
+            ->assertExactJson(['addresses' => []]);
     }
 
     public function test_the_panel_overview_includes_the_desktop_state(): void
