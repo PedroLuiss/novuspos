@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notificationService } from '../services/notificationService'
+import { setNotificationUnreadCount } from '../services/notificationUnreadCountStore'
+import { useNotificationUnreadCount } from './useNotificationUnreadCount'
 import { useRealtimeNotifications } from './useRealtimeNotifications'
 import type { UserNotification } from '../types'
 
@@ -7,7 +9,7 @@ const PAGE_SIZE = 20
 
 export function useNotificationBell() {
   const [open, setOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadCount = useNotificationUnreadCount()
   const [items, setItems] = useState<UserNotification[]>([])
   const [total, setTotal] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -23,7 +25,7 @@ export function useNotificationBell() {
   const fetchUnreadCount = useCallback(async () => {
     try {
       const result = await notificationService.unreadCount()
-      setUnreadCount(result.unreadCount ?? 0)
+      setNotificationUnreadCount(result.unreadCount ?? 0)
     } catch {
       // Silencioso: el badge se reintentará en el próximo ciclo.
     }
@@ -41,7 +43,7 @@ export function useNotificationBell() {
         return [...current, ...result.items.filter((item) => !seen.has(item.id))]
       })
       setTotal(result.total)
-      setUnreadCount(result.unreadCount ?? 0)
+      setNotificationUnreadCount(result.unreadCount ?? 0)
       loadedPagesRef.current = pageToLoad
     } catch {
       // Mantener estado actual; el usuario puede reintentar haciendo scroll/cerrando.
@@ -74,7 +76,7 @@ export function useNotificationBell() {
 
     try {
       const result = await notificationService.markRead(unreadIds)
-      setUnreadCount(result.unreadCount ?? 0)
+      setNotificationUnreadCount(result.unreadCount ?? 0)
       setItems((current) => current.map((item) => (unreadIds.includes(item.id) ? { ...item, isRead: true } : item)))
     } catch {
       // Si falla, se sincronizará en la próxima carga.

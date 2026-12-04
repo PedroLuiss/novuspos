@@ -87,7 +87,7 @@ src/
 - `npm run dev:lan` expone Vite en `0.0.0.0:5174`; abre `http://<IP-LAN-DEL-SERVIDOR>:5174`.
 - Laravel se expone con `composer run serve:lan` en `0.0.0.0:8001`. El `.env` local del frontend debe apuntar `VITE_API_URL` a `http://<IP-LAN-DEL-SERVIDOR>:8001/api/v1`.
 - En Laravel configura `APP_URL`, `FRONTEND_URL` y los dominios de Sanctum con la IP del servidor. CORS permite localhost y, solo en `APP_ENV=local`, IPs privadas en el puerto 5174.
-- Para tiempo real, detén cualquier instancia previa de la API y, desde `novuspos-api/`, inicia `npm run serve:lan:realtime` en una terminal. Este comando mantiene juntos API y Reverb (`8001` y `8080`); Vite se inicia aparte con `npm run dev:lan`. Vite deriva el host y protocolo Reverb desde `VITE_API_URL`; configura `VITE_REVERB_HOST` solo si Reverb vive en otro host. Permite TCP `5174`, `8001` y `8080` en Windows para redes privadas. Esto es únicamente para pruebas; en producción API y Reverb deben ejecutarse como servicios persistentes.
+- Para tiempo real, detén cualquier instancia previa de la API y, desde `novuspos-api/`, inicia `npm run serve:lan:realtime` en una terminal. Este comando mantiene juntos API y Reverb (`8001` y `8080`); Vite se inicia aparte con `npm run dev:lan`. Vite deriva el host y protocolo Reverb desde `VITE_API_URL`; configura `VITE_REVERB_HOST` solo si Reverb vive en otro host. Un host explícito loopback (`localhost`, `127.0.0.1` o `::1`) se sustituye por el host de la API cuando la API usa una IP/dominio remoto, para evitar que los clientes de otras PC se conecten a su propio equipo. Permite TCP `5174`, `8001` y `8080` en Windows para redes privadas. Esto es únicamente para pruebas; en producción API y Reverb deben ejecutarse como servicios persistentes.
 
 ---
 
@@ -263,6 +263,8 @@ La landing muestra el CTA de descarga aunque la configuración pública no tenga
 En **Panel maestro → Usuarios**, la columna **Plan Contratado** muestra `Plan de prueba` para una suscripción activa con vencimiento vigente y sin pagos aprobados. Si la prueba no está activa y no hay pagos aprobados, muestra `Sin plan`; las suscripciones con pagos aprobados mantienen el nombre del plan contratado.
 
 En **Panel del cliente → Suscripción y pagos**, Laravel envía el estado efectivo vencido aunque el registro aún conserve `active`, y solo marca `isTrial` para una prueba vigente sin pago aprobado. La tarjeta de estado identifica `Plan de prueba` sin mostrar una tarifa como si se estuviera cobrando; cuando no existe prueba activa, pago aprobado ni pago en revisión, se oculta la tarjeta y se invita a elegir un plan. La portada también identifica `Plan de prueba` o `Sin plan` en lugar del plan mensual de referencia.
+
+El panel del cliente comparte el contador de notificaciones no leídas entre el menú lateral, la campana y el centro de notificaciones. Al marcar las notificaciones visibles o todas como leídas, el contador del menú se actualiza con el total devuelto por la API.
 
 ## Pagos de suscripción con comprobantes parciales
 

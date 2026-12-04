@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notificationService } from '../services/notificationService'
+import { setNotificationUnreadCount } from '../services/notificationUnreadCountStore'
+import { useNotificationUnreadCount } from './useNotificationUnreadCount'
 import { useRealtimeNotifications } from './useRealtimeNotifications'
 import type { UserNotification, UserNotificationQuery } from '../types'
 
@@ -17,7 +19,7 @@ export function useNotifications() {
   const [query, setQuery] = useState<UserNotificationQuery>(DEFAULT_QUERY)
   const [items, setItems] = useState<UserNotification[]>([])
   const [total, setTotal] = useState(0)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadCount = useNotificationUnreadCount()
   const [isLoading, setIsLoading] = useState(true)
   const requestRef = useRef(0)
   const queryRef = useRef(query)
@@ -30,7 +32,7 @@ export function useNotifications() {
       if (requestRef.current !== requestId) return
       setItems(result.items)
       setTotal(result.total)
-      setUnreadCount(result.unreadCount ?? 0)
+      setNotificationUnreadCount(result.unreadCount ?? 0)
     } catch {
       if (requestRef.current !== requestId) return
       setItems([])
@@ -65,7 +67,7 @@ export function useNotifications() {
   const markAllRead = useCallback(async () => {
     try {
       const result = await notificationService.markAllRead()
-      setUnreadCount(result.unreadCount ?? 0)
+      setNotificationUnreadCount(result.unreadCount ?? 0)
       setItems((current) => current.map((item) => ({ ...item, isRead: true })))
     } catch {
       // ignorar

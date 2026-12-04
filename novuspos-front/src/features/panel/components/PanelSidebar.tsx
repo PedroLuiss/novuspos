@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
-import { useNotificationBell } from '@/features/notifications/hooks/useNotificationBell'
+import { useNotificationUnreadCount } from '@/features/notifications/hooks/useNotificationUnreadCount'
 import { panelNavItems } from '@/features/panel/data/panel-data'
 import { useAuth } from '@/shared/hooks/useAuth'
 import { useDesktopPresence } from '@/shared/hooks/useDesktopPresence'
@@ -19,7 +19,7 @@ export function PanelSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
-  const { unreadCount } = useNotificationBell()
+  const unreadCount = useNotificationUnreadCount()
 
   useEffect(() => {
     if (!menuOpen) return
