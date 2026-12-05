@@ -38,8 +38,9 @@ export interface DatabaseMaintenanceApi {
   getStatus(): Promise<DatabaseStatusSummary>
   listBackups(): Promise<DatabaseBackupSummary[]>
   createBackup(): Promise<DatabaseBackupSummary>
+  exportLatestBackup(): Promise<boolean>
   verifyIntegrity(): Promise<DatabaseStatusSummary>
   optimize(): Promise<DatabaseStatusSummary>
   restoreBackup(): Promise<void>
-  downloadCloudBackup(): Promise<DatabaseBackupSummary>
+  downloadCloudBackup(): Promise<boolean>
 }

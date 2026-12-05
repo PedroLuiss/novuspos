@@ -223,15 +223,15 @@ export function SettingsCards({
             ? 'bg-purple-50 text-purple-700 border-purple-200'
             : 'bg-slate-100 text-slate-500 border-slate-200'
         }}
-        description="Consulte el estado operativo, cree copias de seguridad, realice mantenimiento o restaure una copia con protección preventiva."
+        description="Proteja los datos del negocio con copias verificadas, revisión de integridad y recuperación segura."
         facts={[
           {
-            label: 'Estado:',
-            value: 'Consultar en el centro de mantenimiento'
+            label: 'Respaldo:',
+            value: 'Local y cuenta vinculada, si está disponible'
           },
-          { label: 'Envío remoto:', value: 'Pendiente de configuración' }
+          { label: 'Restauración:', value: 'Archivo o cuenta vinculada' }
         ]}
-        footerNote={isAdmin ? 'Herramientas de mantenimiento' : 'Solo Administrador'}
+        footerNote={isAdmin ? 'Protección y recuperación de datos' : 'Solo Administrador'}
         actionLabel="Abrir mantenimiento"
         onAction={() => onOpenModal('database')}
         disabled={!isAdmin}

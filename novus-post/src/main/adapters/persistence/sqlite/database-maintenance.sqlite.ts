@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, readdirSync, statSync } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { extname, join, parse, resolve } from 'node:path'
 import Database from 'better-sqlite3'
 import type { DatabaseBackup, DatabaseStatus } from '@shared/contracts'
@@ -117,6 +117,25 @@ export class SqliteDatabaseMaintenanceRepository implements DatabaseMaintenanceR
       sizeBytes: details.size,
       sha256: await hashFile(path)
     }
+  }
+
+  async exportLatestBackup(destinationPath: string): Promise<void> {
+    const [latestBackup] = await this.listBackups()
+    if (!latestBackup) throw new Error('No hay copias de seguridad para exportar.')
+
+    const sourcePath = this.getBackupPath(latestBackup.fileName)
+    if (resolve(sourcePath) === resolve(destinationPath)) {
+      throw new Error('Seleccione una ubicación distinta a la copia almacenada.')
+    }
+
+    const backupDb = new Database(sourcePath, { readonly: true, fileMustExist: true })
+    try {
+      this.validateNovusDatabase(backupDb)
+    } finally {
+      backupDb.close()
+    }
+
+    await copyFile(sourcePath, destinationPath)
   }
 
   verifyIntegrity(): DatabaseStatus {

@@ -202,6 +202,7 @@ const api: NovusApi = {
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.database.getStatus),
     listBackups: () => ipcRenderer.invoke(IPC_CHANNELS.database.listBackups),
     createBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.createBackup),
+    exportLatestBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.exportLatestBackup),
     verifyIntegrity: () => ipcRenderer.invoke(IPC_CHANNELS.database.verifyIntegrity),
     optimize: () => ipcRenderer.invoke(IPC_CHANNELS.database.optimize),
     restoreBackup: () => ipcRenderer.invoke(IPC_CHANNELS.database.restoreBackup),

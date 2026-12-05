@@ -74,6 +74,12 @@ export class DatabaseMaintenanceService {
     }
   }
 
+  async exportLatestBackup(destinationPath: string): Promise<void> {
+    this.requireAdmin()
+    if (!destinationPath.trim()) throw new Error('Seleccione dónde guardar la copia.')
+    await this.repository.exportLatestBackup(destinationPath)
+  }
+
   verifyIntegrity(): DatabaseStatus {
     this.requireAdmin()
     return this.repository.verifyIntegrity()

@@ -34,6 +34,18 @@ export function registerDatabaseIpc(
   ipcMain.handle(IPC_CHANNELS.database.createBackup, async () =>
     toBackupSummary(await database.createBackup())
   )
+  ipcMain.handle(IPC_CHANNELS.database.exportLatestBackup, async () => {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const selection = await dialog.showSaveDialog({
+      title: 'Guardar copia de seguridad',
+      defaultPath: `NovusPOS-respaldo-${timestamp}.sqlite`,
+      filters: [{ name: 'Copia de seguridad NovusPOS', extensions: ['sqlite'] }]
+    })
+    if (selection.canceled || !selection.filePath) return false
+
+    await database.exportLatestBackup(selection.filePath)
+    return true
+  })
   ipcMain.handle(IPC_CHANNELS.database.verifyIntegrity, () =>
     toStatusSummary(database.verifyIntegrity())
   )
@@ -72,20 +84,20 @@ export function registerDatabaseIpc(
   ipcMain.handle(IPC_CHANNELS.database.downloadCloudBackup, async () => {
     const confirm = await dialog.showMessageBox({
       type: 'warning',
-      title: 'Descargar backup desde la nube',
-      message: '¿Desea descargar y restaurar el último backup de la nube?',
+      title: 'Recuperar copia de la cuenta',
+      message: '¿Desea recuperar la copia más reciente asociada a su cuenta?',
       detail:
-        'Se descargará el último backup asociado a su cuenta y se restaurará en este equipo. La base de datos actual será reemplazada y la aplicación se reiniciará.',
-      buttons: ['Cancelar', 'Descargar y restaurar'],
+        'Los datos actuales serán reemplazados después de guardar una copia preventiva. NovusPOS se reiniciará para cargar la información recuperada.',
+      buttons: ['Cancelar', 'Recuperar y reiniciar'],
       defaultId: 0,
       cancelId: 0,
       noLink: true
     })
-    if (confirm.response !== 1) return
+    if (confirm.response !== 1) return false
 
-    const backup = await database.downloadCloudBackup()
+    await database.downloadCloudBackup()
     reloadDatabase()
 
-    return toBackupSummary(backup)
+    return true
   })
 }

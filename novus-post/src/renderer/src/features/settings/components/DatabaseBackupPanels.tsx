@@ -1,5 +1,5 @@
 import type { DatabaseBackupSummary, DatabaseStatusSummary } from '@shared/contracts'
-import { RefreshCw, ShieldCheck } from '../../../shared/icons/Icons'
+import { Download, RefreshCw, ShieldCheck } from '../../../shared/icons/Icons'
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString('es-VE') : 'Nunca'
@@ -44,7 +44,7 @@ export function DatabaseStatusPanel({
             <StatusFact label="Último respaldo" value={formatDate(status.lastBackupAt)} />
           </dl>
           <p className="mt-2 text-[10px] text-[#5C5C5C]">
-            La información técnica y los archivos de respaldo no se muestran en este panel.
+            La restauración conserva una copia preventiva antes de reemplazar la información.
           </p>
         </>
       ) : null}
@@ -53,18 +53,37 @@ export function DatabaseStatusPanel({
 }
 
 export function DatabaseBackupHistory({
-  backups
+  backups,
+  isExporting,
+  isBusy,
+  onExport
 }: {
   backups: DatabaseBackupSummary[]
+  isExporting: boolean
+  isBusy: boolean
+  onExport: () => void
 }): React.JSX.Element {
   return (
     <section className="rounded border border-[#E5E5E5] p-3">
-      <div className="mb-2 flex items-center gap-2">
-        <ShieldCheck size={16} className="text-emerald-700" />
-        <h4 className="font-bold">Historial de respaldos locales (últimos 20)</h4>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ShieldCheck size={16} className="text-emerald-700" />
+          <h4 className="font-bold">Actividad reciente de respaldos</h4>
+        </div>
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={backups.length === 0 || isBusy}
+          className="inline-flex items-center gap-1 rounded border border-[#D1D1D1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0067C0] hover:bg-[#F3F7FB] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Download size={13} />
+          {isExporting ? 'Guardando copia…' : 'Guardar última copia como archivo'}
+        </button>
       </div>
       {backups.length === 0 ? (
-        <p className="py-3 text-center text-[#717783]">Todavía no hay respaldos locales.</p>
+        <p className="py-3 text-center text-[#717783]">
+          Todavía no hay copias. Cree un respaldo para proteger la información del negocio.
+        </p>
       ) : (
         <ul className="max-h-36 divide-y divide-[#E5E5E5] overflow-y-auto">
           {backups.map((backup, index) => (
@@ -86,10 +105,12 @@ export function DatabaseBackupHistory({
                     }`}
                   >
                     {backup.remoteStatus === 'uploaded'
-                      ? '· copia remota completada'
+                      ? '· copia de la cuenta actualizada'
                       : backup.remoteStatus === 'failed'
-                        ? '· envío remoto fallido'
-                        : '· envío remoto pendiente'}
+                        ? '· disponible solo en este equipo'
+                        : backup.remoteStatus === 'not-configured'
+                          ? '· disponible solo en este equipo'
+                          : '· copia asociada a la cuenta'}
                   </span>
                 )}
               </span>

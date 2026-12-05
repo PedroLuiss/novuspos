@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { DatabaseBackupSummary, DatabaseStatusSummary } from '@shared/contracts'
-import { X } from '../../../shared/icons/Icons'
+import { ShieldCheck, X } from '../../../shared/icons/Icons'
 import { useConfirmDialog } from '../../../shared/hooks/useConfirmDialog'
 import { DatabaseBackupHistory, DatabaseStatusPanel } from './DatabaseBackupPanels'
+import { DatabaseBackupActions, DatabaseBackupRecoveryActions } from './DatabaseBackupActions'
 
 interface DatabaseBackupModalProps {
   isOpen: boolean
@@ -33,7 +34,8 @@ export function DatabaseBackupModal({
       setStatus(currentStatus)
       setBackups(recentBackups)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      console.error('Database maintenance status request failed', reason)
+      setError('No se pudo consultar el estado de los respaldos. Inténtelo de nuevo.')
     } finally {
       setIsLoading(false)
     }
@@ -84,14 +86,33 @@ export function DatabaseBackupModal({
       (result) => {
         if (!result || !('remoteStatus' in result)) return 'Respaldo local creado.'
         if (result.remoteStatus === 'uploaded') {
-          return 'Respaldo local y remoto creado.'
+          return 'Copia local y copia de la cuenta creadas correctamente.'
         }
         if (result.remoteStatus === 'failed') {
-          return 'Respaldo local creado, pero no se pudo completar el envío remoto.'
+          return 'La copia local está guardada, pero no se pudo actualizar la copia de la cuenta.'
         }
-        return 'Respaldo local creado. El envío remoto está pendiente de configuración.'
+        return 'Copia local creada. Vincule una cuenta para conservar una copia adicional.'
       }
     )
+  }
+
+  const exportLatestBackup = async (): Promise<void> => {
+    setBusyAction('export')
+    setError(null)
+    try {
+      const exported = await window.api.database.exportLatestBackup()
+      if (exported) {
+        onFeedback('La copia más reciente se guardó en la ubicación seleccionada.', 'success')
+      }
+    } catch (reason) {
+      console.error('Database backup export failed', reason)
+      const message =
+        'No se pudo guardar la copia. Revise la ubicación seleccionada e inténtelo de nuevo.'
+      setError(message)
+      onFeedback(message, 'error')
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   const verify = async (): Promise<void> => {
@@ -130,7 +151,7 @@ export function DatabaseBackupModal({
     } catch (reason) {
       console.error('Database restore failed', reason)
       const message =
-        'No se pudo restaurar la copia. Verifique el archivo o contacte al administrador.'
+        'No se pudo restaurar la copia. Verifique que el archivo sea válido e inténtelo de nuevo.'
       setError(message)
       onFeedback(message, 'error')
     } finally {
@@ -138,17 +159,20 @@ export function DatabaseBackupModal({
     }
   }
 
-  const downloadCloudBackup = async (): Promise<void> => {
-    setBusyAction('download-cloud')
+  const restoreAccountBackup = async (): Promise<void> => {
+    setBusyAction('restore-account')
     setError(null)
     try {
-      await window.api.database.downloadCloudBackup()
-      onFeedback('Backup descargado y restaurado desde la nube exitosamente.', 'success')
+      const restored = await window.api.database.downloadCloudBackup()
+      if (restored) {
+        onFeedback('Se recuperó correctamente la copia asociada a su cuenta.', 'success')
+      }
     } catch (reason) {
-      console.error('Cloud backup download failed', reason)
-      const message = reason instanceof Error ? reason.message : String(reason)
+      console.error('Account backup restore failed', reason)
+      const message =
+        'No se pudo recuperar la copia de su cuenta. Compruebe la conexión y que haya una copia disponible.'
       setError(message)
-      onFeedback(`Error al descargar desde la nube: ${message}`, 'error')
+      onFeedback(message, 'error')
     } finally {
       setBusyAction(null)
     }
@@ -162,14 +186,19 @@ export function DatabaseBackupModal({
         aria-labelledby="database-maintenance-title"
         className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[6px] border border-[#D1D1D1] bg-white shadow-[0_16px_32px_rgba(0,0,0,0.12)]"
       >
-        <header className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#F9F9F9] px-5 py-3">
-          <div>
-            <h3 id="database-maintenance-title" className="text-xs font-bold uppercase">
-              Centro de respaldo y mantenimiento
-            </h3>
-            <p className="mt-1 text-[11px] text-[#5C5C5C]">
-              Respaldo local, envío Laravel preparado, integridad, optimización y restauración
-            </p>
+        <header className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#F9F9F9] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 text-[#0067C0]">
+              <ShieldCheck size={18} />
+            </span>
+            <div>
+              <h3 id="database-maintenance-title" className="text-sm font-bold text-[#1B1B1B]">
+                Respaldo y recuperación
+              </h3>
+              <p className="mt-1 text-[11px] text-[#5C5C5C]">
+                Proteja la información del negocio con copias verificadas.
+              </p>
+            </div>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="rounded p-1 hover:bg-[#EBEBEB]">
             <X size={16} />
@@ -190,69 +219,25 @@ export function DatabaseBackupModal({
             onRefresh={() => void refresh()}
           />
 
-          <section className="grid gap-2 sm:grid-cols-3">
-            <ActionButton
-              title="Crear y enviar respaldo"
-              description="Crea y verifica una copia de seguridad. El envío remoto se habilitará al configurar el servicio."
-              label={busyAction === 'backup' ? 'Creando…' : 'Crear respaldo ahora'}
-              disabled={busyAction !== null}
-              onClick={() => void createBackup()}
-            />
-            <ActionButton
-              title="Verificar integridad"
-              description="Comprueba que la información pueda utilizarse correctamente."
-              label={busyAction === 'verify' ? 'Verificando…' : 'Verificar base'}
-              disabled={busyAction !== null}
-              onClick={() => void verify()}
-            />
-            <ActionButton
-              title="Optimizar base"
-              description="Crea una copia preventiva y realiza tareas de mantenimiento."
-              label={busyAction === 'optimize' ? 'Optimizando…' : 'Optimizar almacenamiento'}
-              disabled={busyAction !== null}
-              onClick={() => void optimize()}
-            />
-          </section>
+          <DatabaseBackupActions
+            busyAction={busyAction}
+            onCreateBackup={() => void createBackup()}
+            onVerify={() => void verify()}
+            onOptimize={() => void optimize()}
+          />
 
-          <DatabaseBackupHistory backups={backups} />
+          <DatabaseBackupHistory
+            backups={backups}
+            isExporting={busyAction === 'export'}
+            isBusy={busyAction !== null}
+            onExport={() => void exportLatestBackup()}
+          />
 
-          <section className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded border border-red-200 bg-red-50/50 p-3">
-              <h4 className="font-bold text-[#C42B1C]">Restaurar desde archivo local</h4>
-              <p className="my-2 text-[11px] text-[#5C5C5C]">
-                Solo se aceptan respaldos NovusPOS íntegros y compatibles. Se crea una copia
-                preventiva automática antes de restaurar; después la aplicación se reinicia.
-              </p>
-              <button
-                type="button"
-                onClick={() => void restore()}
-                disabled={busyAction !== null}
-                className="w-full rounded border border-red-300 bg-white py-2 font-bold text-[#C42B1C] hover:bg-red-50 disabled:opacity-50"
-              >
-                {busyAction === 'restore'
-                  ? 'Preparando restauración…'
-                  : 'Seleccionar respaldo y restaurar'}
-              </button>
-            </div>
-
-            <div className="rounded border border-blue-200 bg-blue-50/50 p-3">
-              <h4 className="font-bold text-[#0067C0]">Descargar desde la nube</h4>
-              <p className="my-2 text-[11px] text-[#5C5C5C]">
-                Descarga el último backup asociado a tu cuenta desde la nube. Requiere haber
-                iniciado sesión y tener backups subidos previamente.
-              </p>
-              <button
-                type="button"
-                onClick={() => void downloadCloudBackup()}
-                disabled={busyAction !== null}
-                className="w-full rounded border border-blue-300 bg-white py-2 font-bold text-[#0067C0] hover:bg-blue-50 disabled:opacity-50"
-              >
-                {busyAction === 'download-cloud'
-                  ? 'Descargando desde la nube…'
-                  : 'Descargar último backup de la nube'}
-              </button>
-            </div>
-          </section>
+          <DatabaseBackupRecoveryActions
+            busyAction={busyAction}
+            onRestoreLocal={() => void restore()}
+            onRestoreAccount={() => void restoreAccountBackup()}
+          />
         </div>
 
         <footer className="flex justify-end border-t border-[#E5E5E5] bg-[#F9F9F9] px-5 py-3">
@@ -266,35 +251,6 @@ export function DatabaseBackupModal({
       </section>
       {dialog}
     </div>
-  )
-}
-
-function ActionButton({
-  title,
-  description,
-  label,
-  disabled,
-  onClick
-}: {
-  title: string
-  description: string
-  label: string
-  disabled: boolean
-  onClick: () => void
-}): React.JSX.Element {
-  return (
-    <article className="rounded border border-[#E5E5E5] p-3">
-      <h4 className="font-bold">{title}</h4>
-      <p className="my-2 min-h-10 text-[10px] text-[#5C5C5C]">{description}</p>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="w-full rounded bg-[#0067C0] py-2 font-bold text-white hover:bg-[#005A9E] disabled:opacity-50"
-      >
-        {label}
-      </button>
-    </article>
   )
 }
 

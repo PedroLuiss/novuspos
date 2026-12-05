@@ -5,6 +5,7 @@ export interface DatabaseMaintenanceRepository {
   getStatus(): DatabaseStatus
   listBackups(): Promise<DatabaseBackup[]>
   createBackup(): Promise<DatabaseBackup>
+  exportLatestBackup(destinationPath: string): Promise<void>
   verifyIntegrity(): DatabaseStatus
   optimize(): DatabaseStatus
   restoreBackup(sourcePath: string): Promise<void>
