@@ -7,7 +7,7 @@ const gateway = resolveLandingGateway()
 /** Fachada de solo lectura para el sitio público. */
 export const landingService = {
   list(): Promise<LandingConfig> {
-    return gateway.getLanding().then(normalizeLandingConfig).catch(() => landingStore.read())
+    return gateway.getLanding().then(normalizeLandingConfig)
   },
   readCached(): LandingConfig {
     return landingStore.read()

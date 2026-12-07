@@ -40,12 +40,12 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
 
           <p className="font-body-lg text-body-lg text-on-surface-variant max-w-3xl mb-space-xl">{hero.description}</p>
 
-          <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-space-md w-full max-w-md mb-space-lg">
+          <div className="w-full mb-space-lg">
             <button
               type="button"
               onClick={handleDownload}
               disabled={isDownloading}
-              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-space-sm px-space-lg py-space-md rounded-lg bg-primary text-on-primary font-headline-sm text-headline-sm font-bold shadow-xl cta-shimmer-btn group active:scale-95 disabled:opacity-70"
+              className="w-full inline-flex items-center justify-center gap-space-sm px-space-lg py-space-md rounded-lg bg-primary text-on-primary font-headline-sm text-headline-sm font-bold shadow-xl cta-shimmer-btn group active:scale-95 disabled:opacity-70"
             >
               <MS name={isDownloading ? 'progress_activity' : 'download'} className={`text-[24px] transition-transform ${isDownloading ? 'animate-spin' : 'cta-download-icon'}`} />
               <span className="flex flex-col text-left">
@@ -65,13 +65,6 @@ export function HeroHeader({ hero, download, children }: { hero: LandingCopy['he
                 </span>
               </span>
             </button>
-            <a
-              href="#interfaz-en-vivo"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-space-xs px-space-lg py-space-md rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest transition-colors"
-            >
-              <MS name="play_circle" className="text-[20px]" />
-              <span>{hero.secondaryCta}</span>
-            </a>
           </div>
           {downloadError && <p className="mb-space-md text-error font-body-sm text-body-sm" role="alert">{downloadError}</p>}
 

@@ -55,10 +55,9 @@ export function HeroPanel({ copy, patch }: PanelProps) {
         <LandingField label="Lema" value={hero.slogan} onChange={(slogan) => patch('hero', { slogan })} />
         <LandingField label="Descripción" multiline rows={5} value={hero.description} onChange={(description) => patch('hero', { description })} />
       </FieldGroup>
-      <FieldGroup title="Botones y sellos de confianza">
+      <FieldGroup title="Botón de descarga y sellos de confianza">
         <LandingField label="Botón principal" value={hero.primaryCta} onChange={(primaryCta) => patch('hero', { primaryCta })} />
         <LandingField label="Nota del botón principal" value={hero.primaryCtaNote} onChange={(primaryCtaNote) => patch('hero', { primaryCtaNote })} />
-        <LandingField label="Botón secundario" value={hero.secondaryCta} onChange={(secondaryCta) => patch('hero', { secondaryCta })} />
         <LandingField
           label="Sellos de confianza"
           value={hero.trustBadges.join('\n')}

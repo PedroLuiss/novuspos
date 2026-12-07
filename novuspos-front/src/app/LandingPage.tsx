@@ -17,6 +17,7 @@ import { Pricing } from '@/features/landing/components/Pricing'
 import { ProductCatalog } from '@/features/landing/components/ProductCatalog'
 import { SiteHeader } from '@/features/landing/components/SiteHeader'
 import { Footer } from '@/features/landing/components/Footer'
+import { MS } from '@/shared/ui/MS'
 
 /** Orden: Hero → secciones configurables → Footer. El dueño decide visibilidad y orden. */
 function renderSection(
@@ -65,7 +66,7 @@ function renderSection(
 }
 
 export function LandingPage() {
-  const { config } = useLandingConfig()
+  const { config, isLoading: isLandingConfigLoading, error: landingConfigError, retry: retryLandingConfig } = useLandingConfig()
   const { isAuthenticated } = useAuth()
   const { plans, isLoading: arePlansLoading, error: plansError, refresh: refreshPlans } = usePlans()
   const {
@@ -75,7 +76,6 @@ export function LandingPage() {
     refresh: refreshSubscription,
   } = useSubscriptionOverview(isAuthenticated)
   const autoDownloadHandled = useRef(false)
-  const visible = config.sections.filter((section) => section.visible)
   const subscription = billingOverview?.subscription
   const canAcquirePlan = !isAuthenticated || (
     !isSubscriptionLoading
@@ -122,6 +122,44 @@ export function LandingPage() {
       // El usuario puede reintentar desde el botón de descarga.
     })
   }, [isAuthenticated])
+
+  if (isLandingConfigLoading || !config) {
+    return (
+      <main className="min-h-screen bg-surface px-margin py-space-xl flex items-center justify-center">
+        <section
+          className="w-full max-w-xl rounded-2xl bg-surface-container-lowest p-space-xl text-center shadow-lg"
+          role={landingConfigError ? 'alert' : 'status'}
+          aria-live="polite"
+          aria-busy={isLandingConfigLoading}
+        >
+          <img src="/novuspos-logo.png" alt="NovusPOS" className="mx-auto mb-space-lg h-10 w-auto" />
+          <MS
+            name={landingConfigError ? 'cloud_off' : 'progress_activity'}
+            className={`mb-space-sm text-4xl text-primary ${isLandingConfigLoading ? 'animate-spin' : ''}`}
+          />
+          <h1 className="font-headline-sm text-headline-sm font-bold text-on-surface">
+            {landingConfigError ? 'No pudimos cargar el contenido' : 'Cargando el contenido actualizado'}
+          </h1>
+          <p className="mt-space-xs font-body-md text-body-md text-on-surface-variant">
+            {landingConfigError
+              ? landingConfigError
+              : 'Espera un momento mientras consultamos la versión publicada desde el servidor.'}
+          </p>
+          {landingConfigError && (
+            <button
+              type="button"
+              onClick={retryLandingConfig}
+              className="mt-space-md rounded-lg bg-primary px-space-lg py-space-sm font-label-md text-label-md font-semibold text-on-primary hover:bg-primary/90"
+            >
+              Volver a intentar
+            </button>
+          )}
+        </section>
+      </main>
+    )
+  }
+
+  const visible = config.sections.filter((section) => section.visible)
 
   return (
     <div className="w-full bg-surface" style={themeToStyle(config.theme)}>
