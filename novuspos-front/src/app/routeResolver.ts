@@ -11,12 +11,15 @@ export type AppRoute =
   | { view: 'panel'; section: PanelSection }
   | { view: 'admin-login' }
   | { view: 'admin'; section: AdminSection }
+  | { view: 'legal'; document: 'terms' | 'privacy' }
   | { view: 'landing' }
 
 export function resolveAppRoute(pathname: string): AppRoute {
   // El acceso maestro tiene prioridad sobre cualquier otra ruta.
   if (pathname === getAdminLoginPath()) return { view: 'admin-login' }
   if (pathname.startsWith('/administracion')) return { view: 'admin', section: resolveAdminSection(pathname) }
+  if (pathname === '/terminos') return { view: 'legal', document: 'terms' }
+  if (pathname === '/privacidad') return { view: 'legal', document: 'privacy' }
   // Las rutas específicas van antes que el prefijo genérico /auth.
   if (pathname.startsWith('/auth/recuperar')) return { view: 'recovery', mode: 'request' }
   if (pathname.startsWith('/auth/restablecer')) return { view: 'recovery', mode: 'reset' }

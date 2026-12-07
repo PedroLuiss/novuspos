@@ -36,7 +36,7 @@ export function AuthBrandPanel() {
             <span className="font-label-md text-label-md text-on-primary">Rendimiento Operativo</span>
           </div>
           <span className="font-label-sm text-label-sm text-secondary-container bg-on-secondary-fixed/50 px-2 py-0.5 rounded-full">
-            Sin depender de internet
+            Operación local con suscripción activa
           </span>
         </div>
         <svg className="w-full h-12 text-secondary-container overflow-visible" fill="none" viewBox="0 0 240 40" xmlns="http://www.w3.org/2000/svg">
@@ -51,7 +51,7 @@ export function AuthBrandPanel() {
             <span className="font-numeric-keypad text-numeric-keypad text-on-primary">Al instante</span>
           </div>
           <div className="flex flex-col text-right">
-            <span className="font-label-sm text-label-sm text-primary-fixed">Tu información</span>
+            <span className="font-label-sm text-label-sm text-primary-fixed">Tus ventas y productos</span>
             <span className="font-numeric-keypad text-numeric-keypad text-secondary-container">Siempre listo</span>
           </div>
         </div>
@@ -89,7 +89,7 @@ export function AuthBrandPanel() {
 
       {/* Metadata legal de la columna */}
       <div className="relative z-10 mt-space-md pt-space-xs flex items-center justify-between text-primary-fixed font-label-sm text-label-sm">
-        <span>Tu información se queda en tu equipo</span>
+        <span>Tus datos operativos se guardan localmente</span>
         <span>© NovusPOS</span>
       </div>
     </div>

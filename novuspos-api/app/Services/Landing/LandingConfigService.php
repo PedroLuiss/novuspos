@@ -14,6 +14,10 @@ class LandingConfigService
 
     private const DOWNLOAD_NAME = 'novuspos-desktop-setup.exe';
 
+    private const FEATURE_CATALOG_VERSION = 2;
+
+    private const FEATURE_CATALOG_ADDITIONS = ['multicaja-lan', 'monitoreo-cajeros', 'tickets-pdf'];
+
     public function __construct(
         private readonly LandingConfigRepositoryInterface $landingConfigRepository,
     ) {}
@@ -85,7 +89,7 @@ class LandingConfigService
             'Primer mes $0 USD' => 'Condiciones de acceso transparentes',
             'Primer mes  USD' => 'Condiciones de acceso transparentes',
             'Terminal de ventas NovusPOS: catálogo, carrito, báscula conectada y cobro rápido' => 'Terminal de ventas NovusPOS: catálogo, carrito con cantidad por peso ingresada manualmente y cobro rápido',
-            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.',
+            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: básculas conectadas, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, la Caja Maestra mantiene sus operaciones locales aunque se interrumpa internet; las terminales Satélite necesitan conexión LAN con ella. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
             'basculas' => 'venta-por-peso',
             'Básculas conectadas' => 'Venta por peso',
             'Toma el peso directamente en la venta, sin digitar los gramos. Compatible con básculas Torrey, Rhino y Dibal; la conexión se configura una sola vez y queda lista para cada venta por kilo.' => 'Ingresa manualmente la cantidad al vender por kilo o litro. El sistema admite fracciones para que cobres cada producto con precisión.',
@@ -107,9 +111,14 @@ class LandingConfigService
             'Planes mensuales y anuales disponibles' => 'Disponible después de iniciar sesión',
             'Tu información siempre disponible' => 'Datos locales en tu equipo',
             'Condiciones de acceso transparentes' => 'Requiere suscripción activa',
-            'Olvídate de páginas lentas y de depender de la conexión para cobrar. NovusPOS trabaja desde tu computadora y te acompaña incluso cuando no hay internet.' => 'NovusPOS trabaja desde tu computadora. Con una suscripción activa, puedes continuar las operaciones locales cuando se interrumpe internet.',
-            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, tus datos locales y el trabajo diario siguen disponibles aunque se interrumpa internet. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
-            'Sí. Ventas, cobros y ajustes quedan registrados al momento y siguen disponibles cuando vuelves a abrir el programa. Puedes cobrar, consultar tu inventario y hacer tu corte sin depender de la conexión. Solo el acceso inicial, la recuperación de clave y las tasas de cambio necesitan internet.' => 'Sí. Con una suscripción activa, las ventas, el inventario y la caja local siguen funcionando si se interrumpe internet. Necesitas conexión para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
+            'Olvídate de páginas lentas y de depender de la conexión para cobrar. NovusPOS trabaja desde tu computadora y te acompaña incluso cuando no hay internet.' => 'La Caja Maestra puede continuar las operaciones locales cuando se interrumpe internet con una suscripción activa. Las terminales Satélite requieren conexión con ella.',
+            'NovusPOS trabaja desde tu computadora. Con una suscripción activa, puedes continuar las operaciones locales cuando se interrumpe internet.' => 'La Caja Maestra puede continuar las operaciones locales cuando se interrumpe internet con una suscripción activa. Las terminales Satélite requieren conexión con ella.',
+            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, la Caja Maestra mantiene sus operaciones locales aunque se interrumpa internet; las terminales Satélite necesitan conexión LAN con ella. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
+            'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, tus datos locales y el trabajo diario siguen disponibles aunque se interrumpa internet. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.' => 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, la Caja Maestra mantiene sus operaciones locales aunque se interrumpa internet; las terminales Satélite necesitan conexión LAN con ella. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
+            'Trabaja sin internet' => 'Operación local con licencia activa',
+            '✓ Cobra y consulta tu catálogo aunque no haya conexión' => '✓ Con licencia activa, la Caja Maestra cobra y consulta su catálogo local aunque se interrumpa internet',
+            'Sí. Ventas, cobros y ajustes quedan registrados al momento y siguen disponibles cuando vuelves a abrir el programa. Puedes cobrar, consultar tu inventario y hacer tu corte sin depender de la conexión. Solo el acceso inicial, la recuperación de clave y las tasas de cambio necesitan internet.' => 'Sí. Con una suscripción activa, la Caja Maestra puede continuar las operaciones locales si se interrumpe internet. Las terminales Satélite necesitan conexión local con la Maestra y no tienen cola de operaciones sin conexión. También necesitas internet para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
+            'Sí. Con una suscripción activa, las ventas, el inventario y la caja local siguen funcionando si se interrumpe internet. Necesitas conexión para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.' => 'Sí. Con una suscripción activa, la Caja Maestra puede continuar las operaciones locales si se interrumpe internet. Las terminales Satélite necesitan conexión local con la Maestra y no tienen cola de operaciones sin conexión. También necesitas internet para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
             'COMIENZA HOY MISMO EN MENOS DE 2 MINUTOS' => 'EMPIEZA CUANDO ESTÉS LISTO',
             '© 2026 NovusPOS Technologies Ltd. Todos los derechos reservados.' => '© 2026 NovusPOS. Todos los derechos reservados.',
             'Tu negocio, siempre disponible' => 'Tu operación local, bajo tu control',
@@ -153,6 +162,34 @@ class LandingConfigService
                     $config['copy']['faq']['items'][] = $subscriptionFaq;
                 }
             }
+        }
+
+        $features = data_get($config, 'copy.features');
+        if (
+            is_array($features)
+            && (int) ($features['catalogVersion'] ?? 0) < self::FEATURE_CATALOG_VERSION
+            && is_array($features['items'] ?? null)
+        ) {
+            $items = $features['items'];
+            $existingIds = array_filter(array_map(
+                static fn ($item) => is_array($item) && is_string($item['id'] ?? null) ? $item['id'] : null,
+                $items,
+            ));
+            $defaultFeatures = data_get(LandingDefaults::config(), 'copy.features.items', []);
+
+            foreach (is_array($defaultFeatures) ? $defaultFeatures : [] as $feature) {
+                if (
+                    is_array($feature)
+                    && in_array($feature['id'] ?? null, self::FEATURE_CATALOG_ADDITIONS, true)
+                    && ! in_array($feature['id'], $existingIds, true)
+                ) {
+                    $items[] = $feature;
+                    $existingIds[] = $feature['id'];
+                }
+            }
+
+            $config['copy']['features']['catalogVersion'] = self::FEATURE_CATALOG_VERSION;
+            $config['copy']['features']['items'] = array_values($items);
         }
 
         return $config;

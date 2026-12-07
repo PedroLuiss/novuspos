@@ -8,6 +8,7 @@ export const AUTH_BACKEND: AuthBackend = import.meta.env.VITE_AUTH_MODE === 'api
 export const IS_DEMO_AUTH = AUTH_BACKEND === 'demo'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+export const GOOGLE_AUTH_URL = import.meta.env.VITE_GOOGLE_AUTH_URL?.trim() || ''
 const apiUrl = new URL(API_URL)
 const isLoopbackHost = (host: string): boolean =>
   ['localhost', '127.0.0.1', '::1'].includes(host.toLowerCase().replace(/^\[|\]$/g, ''))

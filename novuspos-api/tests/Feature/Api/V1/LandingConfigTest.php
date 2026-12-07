@@ -26,7 +26,11 @@ class LandingConfigTest extends TestCase
             ->assertJsonCount(5, 'config.screenshots')
             ->assertJsonPath('config.copy.comparison.rows.4.web', 'Depende del proveedor y del plan seleccionado')
             ->assertJsonPath('config.copy.products.varieties.2.items.1', 'Caraotas 1 kg')
-            ->assertJsonPath('config.copy.faq.items.3.id', 'suscripcion');
+            ->assertJsonPath('config.copy.faq.items.3.id', 'suscripcion')
+            ->assertJsonCount(9, 'config.copy.features.items')
+            ->assertJsonPath('config.copy.features.items.8.id', 'tickets-pdf')
+            ->assertJsonPath('config.copy.footer.columns.2.links.0.href', '/privacidad')
+            ->assertJsonPath('config.copy.footer.columns.2.links.1.href', '/terminos');
     }
 
     public function test_it_returns_the_latest_stored_landing_config(): void
@@ -84,6 +88,42 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.copy.faq.items.3.question', '¿Qué pasa si vence la suscripción o rechazan mi pago?');
     }
 
+    public function test_it_upgrades_legacy_feature_cards_without_overwriting_custom_copy(): void
+    {
+        $config = LandingDefaults::config();
+        $config['copy']['features']['items'] = array_slice($config['copy']['features']['items'], 0, 6);
+        $config['copy']['features']['catalogVersion'] = 1;
+        $config['copy']['features']['items'][0]['title'] = 'Caja personalizada';
+
+        LandingConfig::query()->create(['config' => $config]);
+
+        $response = $this->getJson('/api/v1/landing/config')->assertOk();
+        $features = $response->json('config.copy.features');
+
+        $this->assertCount(9, $features['items']);
+        $this->assertSame('Caja personalizada', $features['items'][0]['title']);
+        $this->assertSame(2, $features['catalogVersion']);
+        $this->assertSame('monitoreo-cajeros', $features['items'][7]['id']);
+    }
+
+    public function test_it_does_not_restore_feature_cards_removed_after_catalog_upgrade(): void
+    {
+        $config = LandingDefaults::config();
+        $config['copy']['features']['items'] = array_values(array_filter(
+            $config['copy']['features']['items'],
+            static fn (array $feature): bool => $feature['id'] !== 'multicaja-lan',
+        ));
+
+        LandingConfig::query()->create(['config' => $config]);
+
+        $features = $this->getJson('/api/v1/landing/config')
+            ->assertOk()
+            ->json('config.copy.features');
+
+        $this->assertCount(8, $features['items']);
+        $this->assertNotContains('multicaja-lan', array_column($features['items'], 'id'));
+    }
+
     public function test_it_replaces_legacy_public_copy_without_changing_custom_copy(): void
     {
         $legacyDesktopName = implode(' ', ['NovusPOS', 'Desktop']);
@@ -118,7 +158,7 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.legacyEnterpriseName', 'NovusPOS')
             ->assertJsonPath('config.copy.hero.primaryCtaNote', 'El periodo de prueba depende de la configuración vigente.')
             ->assertJsonPath('config.copy.hero.headline', 'Prueba especial para tu negocio')
-            ->assertJsonPath('config.copy.hero.description', 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Todo queda registrado al momento y sigue disponible cuando vuelves a abrir el programa, incluso sin conexión. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para imprimir o descargar y productos que encuentras al instante.')
+            ->assertJsonPath('config.copy.hero.description', 'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, la Caja Maestra mantiene sus operaciones locales aunque se interrumpa internet; las terminales Satélite necesitan conexión LAN con ella. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.')
             ->assertJsonPath('config.copy.hero.customNote', 'Compatible con báscula Torrey y puerto COM3.')
             ->assertJsonPath('config.features.0.id', 'venta-por-peso')
             ->assertJsonPath('config.features.0.title', 'Venta por peso')

@@ -56,6 +56,6 @@ export interface AuthTrustItem {
 export const authTrustBar: AuthTrustItem[] = [
   { icon: 'desktop_windows', tone: 'primary', label: 'Windows 10 / 11 Nativo' },
   { icon: 'print', tone: 'primary', label: 'Tickets listos para imprimir' },
-  { icon: 'wifi_off', tone: 'secondary', label: 'Modo Autónomo sin Internet' },
+  { icon: 'wifi_off', tone: 'secondary', label: 'Operación local con licencia activa' },
   { icon: 'backup', tone: 'primary', label: 'Respaldos de tu información' },
 ]

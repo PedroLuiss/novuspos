@@ -24,6 +24,9 @@ export const SECTION_LABELS: Record<LandingSectionId, string> = {
   finalCta: 'Cierre y descarga',
 }
 
+export const FEATURE_CATALOG_VERSION = 2
+export const FEATURE_CATALOG_ADDITIONS = ['multicaja-lan', 'monitoreo-cajeros', 'tickets-pdf'] as const
+
 /** Iconos y tonos fijos: el dueño edita textos, no la identidad visual de cada tarjeta. */
 export const FEATURE_VISUALS = [
   { icon: 'point_of_sale', iconTone: 'primary', badgeTone: 'primary' },
@@ -32,6 +35,9 @@ export const FEATURE_VISUALS = [
   { icon: 'account_balance_wallet', iconTone: 'neutral', badgeTone: 'neutral' },
   { icon: 'balance', iconTone: 'primary', badgeTone: 'primary' },
   { icon: 'badge', iconTone: 'secondary', badgeTone: 'secondary' },
+  { icon: 'lan', iconTone: 'primary', badgeTone: 'primary' },
+  { icon: 'groups', iconTone: 'secondary', badgeTone: 'secondary' },
+  { icon: 'picture_as_pdf', iconTone: 'neutral', badgeTone: 'neutral' },
 ] as const
 
 export const TRUST_BADGE_ICONS = ['terminal', 'storage', 'wifi_off', 'verified'] as const
@@ -65,14 +71,14 @@ const defaultFeatures: LandingFeature[] = [
     id: 'terminal-ventas',
     title: 'Terminal de Ventas',
     description:
-      'Encuentra productos por nombre, código o código de barras y cobra en efectivo, tarjeta, mixto o crédito. Deja ventas en espera para retomarlas después y cambia de módulo con un atajo sin perder el ritmo.',
+      'Encuentra productos por nombre, código o código de barras y cobra en efectivo, tarjeta, mixto o crédito. Usa lectores USB o Bluetooth compatibles que funcionan como teclado, deja ventas en espera y cambia de módulo con un atajo.',
     badge: '⚡ Búsqueda rápida y cobro sin complicaciones',
   },
   {
     id: 'inventario',
     title: 'Inventario claro y al día',
     description:
-      'Consulta existencias y precios en una tabla fácil de leer. Registra entradas de mercancía, mermas y prepara etiquetas desde la misma pantalla, sin perder el historial de tus productos.',
+      'Consulta existencias y precios, registra entradas masivas con costos y precios de venta, controla mermas y prepara etiquetas. Los movimientos quedan en el historial de cada producto.',
     badge: '📦 Importa y exporta tu catálogo desde Excel o CSV',
   },
   {
@@ -103,12 +109,33 @@ const defaultFeatures: LandingFeature[] = [
       'Conoce de un vistazo el saldo, el límite y los abonos de quienes compran a crédito. Los pagos se aplican a las deudas más antiguas y se reflejan de inmediato en la caja de tu turno.',
     badge: '💳 Cobros visibles al instante en tu caja',
   },
+  {
+    id: 'multicaja-lan',
+    title: 'Varias cajas en tu red local',
+    description:
+      'Conecta terminales Satélite a una Caja Maestra por la red Wi-Fi o LAN del negocio. Las operaciones se registran en la Maestra; cada Satélite necesita mantener conexión con ella para trabajar.',
+    badge: '🔗 Operación compartida dentro de tu negocio',
+  },
+  {
+    id: 'monitoreo-cajeros',
+    title: 'Monitoreo de cajeros y turnos',
+    description:
+      'El administrador consulta cajeros, cajas abiertas, ventas y efectivo esperado. También puede iniciar el cierre de un turno abierto y revisar el arqueo desde el monitor.',
+    badge: '👥 Control administrativo de las cajas',
+  },
+  {
+    id: 'tickets-pdf',
+    title: 'Tickets en el formato que necesitas',
+    description:
+      'Genera documentos de venta en PDF para papel carta y tickets continuos de 80 mm o 58 mm. Descárgalos o envíalos a una impresora disponible; el resultado físico depende del controlador y el papel.',
+    badge: '🧾 A4, 80 mm y 58 mm',
+  },
 ]
 
 const defaultComparisonRows: LandingComparisonRow[] = [
   {
     capacity: 'Trabajo sin internet',
-    novuspos: '✓ Cobra y consulta tu catálogo aunque no haya conexión',
+    novuspos: '✓ Con licencia activa, la Caja Maestra cobra y consulta su catálogo local aunque se interrumpa internet',
     web: '× Depende de la conexión para cobrar',
   },
   {
@@ -174,7 +201,7 @@ const defaultProductVarieties: LandingProductVariety[] = [
 const defaultProductCapabilities: LandingProductCapability[] = [
   {
     title: 'Códigos de barras',
-    description: 'Puedes guardar más de un código por producto y encontrarlo con el lector. Las etiquetas salen en el tamaño que elijas.',
+    description: 'Guarda más de un código por producto y búscalo con un lector USB o Bluetooth compatible que funcione como teclado. Las etiquetas salen en el tamaño que elijas.',
   },
   {
     title: 'Costo y ganancia',
@@ -194,7 +221,7 @@ const defaultProductCapabilities: LandingProductCapability[] = [
   },
   {
     title: 'Existencias y avisos',
-    description: 'Entradas de mercancía, mermas y stock mínimo. La tabla avisa cuando algo se está acabando.',
+    description: 'Registra entradas masivas con costo y precio de venta, mermas y stock mínimo. La tabla avisa cuando algo se está acabando.',
   },
 ]
 
@@ -203,7 +230,7 @@ const defaultFaqs: LandingFaq[] = [
     id: 'sin-internet',
     question: '¿Puedo seguir trabajando si no hay internet?',
     answer:
-      'Sí. Con una suscripción activa, las ventas, el inventario y la caja local siguen funcionando si se interrumpe internet. Necesitas conexión para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
+      'Sí. Con una suscripción activa, la Caja Maestra puede continuar las operaciones locales si se interrumpe internet. Las terminales Satélite necesitan conexión local con la Maestra y no tienen cola de operaciones sin conexión. También necesitas internet para afiliar o renovar la cuenta, verificar la licencia, recuperar la contraseña, enviar reportes de soporte y consultar la tasa BCV.',
   },
   {
     id: 'venta-por-peso',
@@ -286,22 +313,23 @@ export const LANDING_DEFAULTS: LandingConfig = {
       sloganLabel: 'Lema oficial:',
       slogan: 'NovusPOS — Diseñado para crecer contigo',
       description:
-        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, tus datos locales y el trabajo diario siguen disponibles aunque se interrumpa internet. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
+        'Cobra, controla tu inventario y cierra tu caja desde una sola aplicación. Con una suscripción activa, la Caja Maestra mantiene sus operaciones locales aunque se interrumpa internet; las terminales Satélite necesitan conexión LAN con ella. Además: venta por peso con cantidades que ingresas manualmente, tickets listos para descargar y búsqueda por nombre, código o código de barras.',
       primaryCta: 'Descargar para Windows',
       primaryCtaNote: 'Disponible después de iniciar sesión',
       secondaryCta: 'Ver capturas del sistema',
       trustBadges: [
         'Instalador para Windows',
         'Datos locales en tu equipo',
-        'Trabaja sin internet',
+        'Operación local con licencia activa',
         'Requiere suscripción activa',
       ],
     },
     features: {
+      catalogVersion: FEATURE_CATALOG_VERSION,
       eyebrow: 'PENSADO PARA TU DÍA A DÍA',
       title: 'Todo para vender, controlar tu inventario y cerrar el día con confianza',
       description:
-        'NovusPOS trabaja desde tu computadora. Con una suscripción activa, puedes continuar las operaciones locales cuando se interrumpe internet.',
+        'La Caja Maestra puede continuar las operaciones locales cuando se interrumpe internet con una suscripción activa. Las terminales Satélite requieren conexión con ella.',
       items: defaultFeatures,
     },
     products: {
@@ -388,10 +416,8 @@ export const LANDING_DEFAULTS: LandingConfig = {
         {
           title: 'Legal',
           links: [
-            { label: 'Política de Privacidad', href: '' },
-            { label: 'Términos del Servicio', href: '' },
-            { label: 'Licencia de uso', href: '' },
-            { label: 'Protección de datos', href: '' },
+            { label: 'Política de Privacidad', href: '/privacidad' },
+            { label: 'Términos del Servicio', href: '/terminos' },
           ],
         },
       ],

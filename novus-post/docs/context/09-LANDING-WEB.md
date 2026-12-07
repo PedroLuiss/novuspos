@@ -56,7 +56,7 @@ src/
 │   │   ├── product/ProductCard.tsx    # ProductCard + CartRow (sin uso tras el carrusel)
 │   │   ├── Kbd.tsx                    # atajo inline <strong class="font-mono">
 │   │   ├── Hero.tsx                   # glow + HeroHeader + HeroMockup
-│   │   ├── KeyFeatures.tsx            # 6 tarjetas (#caracteristicas)
+│   │   ├── KeyFeatures.tsx            # 9 tarjetas (#caracteristicas)
 │   │   ├── ProductCatalog.tsx         # 4 grupos + 6 datos de ficha (#productos)
 │   │   ├── KeyboardCheatSheet.tsx     # F1,F2,F3,F4,F5,F12,ALT+Q
 │   │   ├── ComparisonTable.tsx        # Desktop vs POS Nube
@@ -95,7 +95,7 @@ src/
 
 1. `SiteHeader` — fijo, logo + Características/**Productos**/Precios/Documentación + Iniciar Sesión.
 2. `Hero` — glow; grid de 2 columnas en desktop: texto a la izquierda (píldora, headline, slogan, CTAs, trust badges) y carrusel de capturas (`#interfaz-en-vivo`) arriba a la derecha. En móvil se apila.
-3. `KeyFeatures` (`#caracteristicas`) — 6 tarjetas con copy verificado contra los contextos 02–06 y 08 (ver §5.3).
+3. `KeyFeatures` (`#caracteristicas`) — 9 tarjetas con copy verificado contra los contextos 02–06 y 08 (ver §5.3).
 4. `ProductCatalog` (`#productos`) — 4 grupos de productos + 6 datos de ficha; añadida a pedido explícito, no está en Stitch (ver §5.10).
 5. `KeyboardCheatSheet` — 7 atajos reales: `ALT+1`…`ALT+7`, `F12` y `ALT+Q`. Actualmente comentado en `LandingPage.tsx`.
 6. `ComparisonTable` — 5 filas comparativas con copy verificado contra contextos 01, 02, 05 y 08 (ver §5.4).
@@ -234,6 +234,8 @@ src/
 - ✅ Vistas `/auth` y `/auth/login` renderizadas y verificadas con Chrome headless a 1280px; bundle sin versión, ESC/POS, nube, TLS, SSO ni métricas inventadas (ver §5.11).
 - ✅ Vista `/panel` renderizada y verificada con Chrome headless a 1280px (sidebar, clave, suscripción y último respaldo, con un solo botón de descarga); bundle sin versión, ESC/POS, RS-232, SQLite, AES-256 ni token real (ver §5.12).
 - ✅ `/panel` sin sesión redirige a `/auth/login`; con token y usuario en `localStorage` renderiza el panel con el email del usuario. Errores 422 verificados con API mock: mensaje general y error de campo (ver §5.13).
+- ✅ La landing presenta nueve capacidades verificadas: ventas con lectores USB/Bluetooth, entradas masivas, kardex, cierre de caja, venta por peso, crédito de clientes, multicaja LAN, monitoreo administrativo y tickets PDF. Las configuraciones antiguas reciben las tres tarjetas nuevas una sola vez; la versión del catálogo conserva personalizaciones y permite quitar tarjetas desde el editor.
+- ✅ `/terminos` y `/privacidad` muestran los documentos legales y están enlazados desde el acceso y el footer. El botón Google redirige a `VITE_GOOGLE_AUTH_URL` cuando se configura; el flujo OAuth de Laravel y sus credenciales siguen pendientes, por lo que sin URL muestra un aviso y no simula un inicio exitoso.
 - ✅ Recuperación: ambas pantallas sin copy sensible; flujo demo (solicitar → enlace demo → nueva clave) entra a `/panel`; sin `token` aparece el aviso; modo `api` con mock 422 muestra error general y por campo en `forgot-password` y `reset-password` (ver §5.14).
 - ✅ Suscripción: `/panel/suscripcion` muestra los planes mensual y anual, el plan actual, el historial con columna de suscripción, mes pagado, filtros y búsqueda, sin tarjeta de totales; sin Visa ni cobro automático. Flujo completo del plan anual en demo **y modo `api` con mock**: elegir plan → monto $59.99 al año → pago → `pending_review` → aprobación → plan anual activo y _ANUALIDAD_; el log del mock confirma `"planId":"novus-anual"` en `POST /billing/payments` (ver §5.15).
 - ✅ Cambio de plan y tasa BCV: una suscripción activa deshabilita el cambio (_Disponible al vencer_) y una vencida permite elegir el anual. La tasa real del día se consultó en línea (25/11/2026: 922,56 → `4.99 × 922.56 = Bs 4.603,59`), quedó en caché y, al bloquear la API, apareció _Tasa de referencia_ con aviso de respaldo. Con `VITE_EXCHANGE_RATE_API_URL` el mock de Laravel entregó 130,50 → `Bs 651,20` (ver §5.19).

@@ -3,6 +3,7 @@ import { AdminPage } from '@/app/AdminPage'
 import { AuthPage } from '@/app/AuthPage'
 import { ForgotPasswordPage } from '@/app/ForgotPasswordPage'
 import { LandingPage } from '@/app/LandingPage'
+import { LegalPage } from '@/app/LegalPage'
 import { PanelPage } from '@/app/PanelPage'
 import { ResetPasswordPage } from '@/app/ResetPasswordPage'
 import { VerifyEmailPage } from '@/app/VerifyEmailPage'
@@ -32,6 +33,8 @@ export default function App() {
   }
 
   if (route.view === 'auth') return <AuthPage initialMode={route.mode} />
+
+  if (route.view === 'legal') return <LegalPage document={route.document} />
 
   if (route.view === 'recovery') {
     return route.mode === 'request' ? <ForgotPasswordPage /> : <ResetPasswordPage key={search} />

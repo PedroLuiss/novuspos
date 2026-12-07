@@ -2,6 +2,7 @@
 import { useLogin } from '@/features/auth/hooks/useLogin'
 import { useRegister } from '@/features/auth/hooks/useRegister'
 import type { AuthMode } from '@/features/auth/types'
+import { GOOGLE_AUTH_URL } from '@/shared/lib/env'
 import { MS } from '@/shared/ui/MS'
 import { LoginForm } from './LoginForm'
 import { RegisterForm } from './RegisterForm'
@@ -14,8 +15,17 @@ const tabIdle =
 /** Columna derecha del split: tabs, formularios y accesos alternos. */
 export function AuthFormPanel({ initialMode }: { initialMode: AuthMode }) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [googleMessage, setGoogleMessage] = useState('')
   const login = useLogin()
   const register = useRegister()
+
+  const handleGoogleLogin = () => {
+    if (!GOOGLE_AUTH_URL) {
+      setGoogleMessage('El acceso con Google estará disponible al configurar OAuth en el servidor.')
+      return
+    }
+    window.location.assign(GOOGLE_AUTH_URL)
+  }
 
   return (
     <div className="lg:col-span-7 p-space-md lg:p-space-xl flex flex-col justify-center bg-surface-container-lowest">
@@ -78,9 +88,11 @@ export function AuthFormPanel({ initialMode }: { initialMode: AuthMode }) {
       </div>
 
       {/* Botones sociales */}
-      <div className="grid grid-cols-2 gap-space-sm mb-space-lg">
+      <div className="grid grid-cols-2 gap-space-sm mb-space-sm">
         <button
           type="button"
+          onClick={handleGoogleLogin}
+          aria-label="Continuar con Google"
           className="flex items-center justify-center gap-space-xs h-11 rounded-xl border border-outline-variant/20 bg-surface-container-low font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container-high"
         >
           <img
@@ -92,24 +104,31 @@ export function AuthFormPanel({ initialMode }: { initialMode: AuthMode }) {
         </button>
         <button
           type="button"
-          className="flex items-center justify-center gap-space-xs h-11 rounded-xl border border-outline-variant/20 bg-surface-container-low font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container-high"
+          disabled
+          title="El acceso con Microsoft aún no está disponible"
+          className="flex items-center justify-center gap-space-xs h-11 rounded-xl border border-outline-variant/20 bg-surface-container-low font-label-md text-label-md text-on-surface opacity-50 cursor-not-allowed"
         >
           <MS name="terminal" className="text-[20px] text-on-surface-variant" />
-          Microsoft
+          Microsoft · Próximamente
         </button>
       </div>
+      {googleMessage && (
+        <p className="mb-space-sm text-center font-body-sm text-body-sm text-on-surface-variant" role="status">
+          {googleMessage}
+        </p>
+      )}
 
       {/* Nota legal */}
       <p className="text-center font-body-sm text-body-sm text-outline max-w-sm mx-auto">
-        Al continuar, aceptas los{' '}
-        <a href="#" className="text-primary hover:underline">
+        Lee nuestros{' '}
+        <a href="/terminos" className="text-primary hover:underline">
           Términos de Servicio
         </a>{' '}
         y la{' '}
-        <a href="#" className="text-primary hover:underline">
+        <a href="/privacidad" className="text-primary hover:underline">
           Política de Privacidad
         </a>
-        .
+        {' '}antes de continuar.
       </p>
     </div>
   )

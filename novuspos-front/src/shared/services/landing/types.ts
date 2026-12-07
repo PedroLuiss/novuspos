@@ -125,7 +125,7 @@ export interface LandingCopy {
     /** Etiquetas de los sellos; los iconos se conservan fijos por posición. */
     trustBadges: string[]
   }
-  features: SectionHeading & { items: LandingFeature[] }
+  features: SectionHeading & { catalogVersion?: number; items: LandingFeature[] }
   products: SectionHeading & {
     catalogTitle: string
     catalogDescription: string

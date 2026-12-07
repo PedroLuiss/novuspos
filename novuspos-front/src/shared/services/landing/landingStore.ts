@@ -1,5 +1,10 @@
 /** Persistencia compartida de la landing en modo demo y normalización de la API. */
-import { LANDING_DEFAULTS, SECTION_ORDER } from './defaults'
+import {
+  FEATURE_CATALOG_ADDITIONS,
+  FEATURE_CATALOG_VERSION,
+  LANDING_DEFAULTS,
+  SECTION_ORDER,
+} from './defaults'
 import type {
   LandingComparisonRow,
   LandingConfig,
@@ -201,9 +206,14 @@ function footerLinkOf(item: unknown, fallback: LandingFooterLink): LandingFooter
     return { label, href: knownLink?.href ?? (rawLabel ? '' : fallback.href) }
   }
   const row = record(item)
+  const label = text(row.label, fallback.label)
+  const knownLink = LANDING_DEFAULTS.copy.footer.columns
+    .flatMap((column) => column.links)
+    .find((link) => link.label.toLocaleLowerCase() === label.toLocaleLowerCase())
+  const href = text(row.href, fallback.href).trim() || knownLink?.href || fallback.href
   return {
-    label: text(row.label, fallback.label),
-    href: footerHref(row.href, fallback.href),
+    label,
+    href: footerHref(href, fallback.href),
   }
 }
 
@@ -239,6 +249,17 @@ export function normalizeLandingConfig(value: unknown): LandingConfig {
   const comparison = section('comparison')
   const pricing = section('pricing')
   const footer = section('footer')
+  const featureSection = section('features')
+  const catalogVersion =
+    typeof featureSection.catalogVersion === 'number' ? featureSection.catalogVersion : 0
+  const featureItems = list(featureSection.items, defaults.features.items, featureOf)
+  if (catalogVersion < FEATURE_CATALOG_VERSION) {
+    const featureIds = new Set(featureItems.map((feature) => feature.id))
+    for (const id of FEATURE_CATALOG_ADDITIONS) {
+      const feature = defaults.features.items.find((item) => item.id === id)
+      if (feature && !featureIds.has(id)) featureItems.push(feature)
+    }
+  }
 
   return {
     theme: themeOf(source.theme),
@@ -269,7 +290,8 @@ export function normalizeLandingConfig(value: unknown): LandingConfig {
       },
       features: {
         ...heading('features'),
-        items: list(section('features').items, defaults.features.items, featureOf),
+        catalogVersion: Math.max(catalogVersion, FEATURE_CATALOG_VERSION),
+        items: featureItems,
       },
       products: {
         ...heading('products'),
