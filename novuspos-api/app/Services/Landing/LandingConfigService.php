@@ -249,8 +249,9 @@ class LandingConfigService
     public function downloadResponse(): StreamedResponse
     {
         $path = self::DOWNLOAD_DIR.'/'.self::DOWNLOAD_NAME;
+        $disk = Storage::disk('public');
 
-        abort_unless(Storage::disk('public')->exists($path), 404, 'No hay instalador disponible.');
+        abort_unless($disk->exists($path), 404, 'No hay instalador disponible.');
 
         $config = $this->getAdminConfig();
         $download = is_array($config['download'] ?? null) ? $config['download'] : [];
@@ -258,8 +259,20 @@ class LandingConfigService
             ? $download['fileName']
             : self::DOWNLOAD_NAME;
 
-        return Storage::disk('public')->download($path, $fileName, [
+        return response()->streamDownload(static function () use ($disk, $path): void {
+            $stream = $disk->readStream($path);
+            if (! is_resource($stream)) {
+                throw new \RuntimeException('No se pudo leer el instalador publicado.');
+            }
+
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, $fileName, [
             'Content-Type' => 'application/vnd.microsoft.portable-executable',
+            'Content-Length' => (string) $disk->size($path),
         ]);
     }
 

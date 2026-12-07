@@ -206,6 +206,7 @@ class LandingConfigTest extends TestCase
 
         $response->assertOk();
         $response->assertDownload('novuspos-desktop-setup.exe');
+        $this->assertSame('fake-installer', $response->streamedContent());
     }
 
     public function test_update_version_is_available_for_a_versioned_published_installer(): void
