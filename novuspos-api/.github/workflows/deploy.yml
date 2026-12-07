@@ -72,6 +72,8 @@ jobs:
           set -e
           cd ~/domains/api.novusplataform.com/laravel
           export COMPOSER_MEMORY_LIMIT=-1
+          mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          chmod -R u+rwX storage bootstrap/cache
           composer install --no-dev --optimize-autoloader --no-interaction
           php artisan migrate --force
           php artisan storage:link --force
