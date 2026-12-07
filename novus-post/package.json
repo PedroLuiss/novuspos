@@ -1,6 +1,6 @@
 {
   "name": "novus-post",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sistema de punto de venta para abastos y minimarkets",
   "main": "./out/main/index.js",
   "author": "NovusPOS",
@@ -24,6 +24,7 @@
     "@electron-toolkit/utils": "^4.0.0",
     "better-sqlite3": "^13.1.1",
     "bwip-js": "^4.11.4",
+    "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",

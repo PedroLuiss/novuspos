@@ -44,6 +44,7 @@ import { formatCurrency } from './shared/lib/currency'
 import { useDesktopPreferences } from './shared/hooks/useDesktopPreferences'
 import { useDesktopNotifications } from './features/notifications/hooks/useDesktopNotifications'
 import { playProductAddedSound } from './shared/lib/product-added-sound'
+import { AppUpdateNotice } from './app/AppUpdateNotice'
 
 function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.Element {
   const { activeTab } = useRouter()
@@ -685,6 +686,7 @@ function AppContent({ initialUser }: { initialUser: User | null }): React.JSX.El
       {activeTab === 'settings' && canAccessTab(currentUser, 'settings') && (
         <SettingsGrid currentUser={currentUser} />
       )}
+      <AppUpdateNotice />
     </DashboardLayout>
   )
 }

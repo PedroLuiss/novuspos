@@ -66,6 +66,7 @@ Cualquier cambio propuesto por una IA o desarrollador DEBE cumplir estrictamente
 - En `main/index.ts`, cuando `is.dev` es verdadero, se ejecuta `app.commandLine.appendSwitch('disable-http-cache')` y se elimina `<userData>/Cache` antes de crear la ventana.
 - Motivo: el backend `blockfile` de Chromium puede corromperse con el HMR de Vite o tras cierres forzados, llenando la consola de `Failing CreateMapBlock` / `Failed to save user data` / `Create entry failed` para URLs de `http://localhost:5173`. No afecta a la base de datos SQLite.
 - En producción (app empaquetada, `file://`) se mantiene la caché en disco normal. Si en un equipo de desarrollo vuelven a aparecer esos mensajes, cerrar la app y borrar `%APPDATA%\novus-post\Cache` antes de reabrirla.
+- **Actualizaciones Windows:** la aplicación empaquetada consulta Laravel al iniciar y cada hora; solo ofrece la actualización, no descarga en segundo plano. «Actualizar ahora» descarga el instalador publicado, valida el SHA-512 del manifiesto y reinicia para instalar. La descarga conserva el token Bearer afiliado y la configuración NSIS mantiene intactos `%APPDATA%\novus-post` y la SQLite. Para publicar, la versión SemVer del instalador en Panel maestro → Landing debe coincidir con `package.json`; el primer build con updater es `1.0.1`.
 
 ---
 

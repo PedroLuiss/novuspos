@@ -135,7 +135,7 @@ export function LandingDownloadEditor({ download, isUploading, uploadProgress, o
         </div>
       )}
 
-      <FieldGroup title="Instalador publicado" description="Archivo que se ofrece en los botones de descarga de la landing.">
+      <FieldGroup title="Instalador publicado" description="Archivo ofrecido en la landing y a las aplicaciones de escritorio para actualizarse.">
         {download ? (
           <div className="flex flex-col gap-space-sm rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-space-sm">
             <div className="flex items-start gap-space-sm">
@@ -167,9 +167,9 @@ export function LandingDownloadEditor({ download, isUploading, uploadProgress, o
         )}
 
         <LandingField
-          label="Versión (opcional)"
+          label="Versión del instalador (opcional)"
           value={version}
-          hint="Ejemplo: 2.5.0. Se muestra como referencia interna."
+          hint="Para activar actualizaciones, usa SemVer (ej. 1.2.0) y la misma versión de package.json."
           onChange={setVersion}
         />
 

@@ -64,7 +64,8 @@ import type {
   BootstrapConfigureInput,
   DesktopNotificationPreferences,
   DesktopNotificationReadInput,
-  DesktopNotificationEvent
+  DesktopNotificationEvent,
+  DesktopAppUpdateState
 } from '@shared/contracts'
 
 // Custom APIs for renderer
@@ -294,6 +295,16 @@ const api: NovusApi = {
       ): void => callback(notification)
       ipcRenderer.on(IPC_CHANNELS.desktopNotifications.event, listener)
       return () => ipcRenderer.removeListener(IPC_CHANNELS.desktopNotifications.event, listener)
+    }
+  },
+  appUpdate: {
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.appUpdate.getState),
+    install: () => ipcRenderer.invoke(IPC_CHANNELS.appUpdate.install),
+    onState: (callback: (state: DesktopAppUpdateState) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, state: DesktopAppUpdateState): void =>
+        callback(state)
+      ipcRenderer.on(IPC_CHANNELS.appUpdate.state, listener)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.appUpdate.state, listener)
     }
   }
 }

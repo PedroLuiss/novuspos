@@ -33,6 +33,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
     Route::get('/landing/config', [LandingConfigController::class, 'show']);
+    Route::get('/landing/update/version', [LandingConfigController::class, 'updateVersion']);
+    Route::get('/landing/update/latest.yml', [LandingConfigController::class, 'updateManifest']);
 
     // Autorización de canales privados con token Sanctum (Bearer).
     Route::post('/broadcasting/auth', function (Request $request) {

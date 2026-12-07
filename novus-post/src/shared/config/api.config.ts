@@ -32,6 +32,8 @@ export interface ApiConfiguration {
     devicesHeartbeat: string
     devicesDisconnect: string
     issueReports: string
+    desktopUpdateVersion: string
+    desktopUpdateFeed: string
   }
   /** Cliente Reverb compatible con la configuración pública de la landing. */
   realtime: {
@@ -78,7 +80,9 @@ export const API_CONFIG: ApiConfiguration = {
     backupsDownload: '/backups/download',
     devicesHeartbeat: '/desktop-devices/heartbeat',
     devicesDisconnect: '/desktop-devices/disconnect',
-    issueReports: '/support/tickets'
+    issueReports: '/support/tickets',
+    desktopUpdateVersion: '/landing/update/version',
+    desktopUpdateFeed: '/landing/update/'
   },
   realtime: {
     key: envValue('NOVUS_REVERB_APP_KEY', 'VITE_REVERB_APP_KEY') || 'zf4aifkhk3ayssh79too',

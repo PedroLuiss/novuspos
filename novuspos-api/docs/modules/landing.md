@@ -14,6 +14,8 @@ Proveer la configuración pública de la landing page de NovusPOS. El front (`no
 |---|---|---:|---|
 | GET | `/api/v1/landing/config` | No | Obtiene la configuración actual de la landing. |
 | GET | `/api/v1/landing/download` | Sí (Sanctum) | Descarga el instalador .exe publicado; 404 si no hay archivo. Requiere usuario autenticado. |
+| GET | `/api/v1/landing/update/version` | No | Devuelve la versión SemVer del instalador publicado, o `null` si no hay una versión válida. |
+| GET | `/api/v1/landing/update/latest.yml` | No | Manifiesto para el updater de Electron; incluye SHA-512 y usa el endpoint autenticado de descarga del instalador. |
 | GET | `/api/v1/admin/landing` | Sí (`super-admin`) | Obtiene la configuración completa para el constructor. |
 | PUT | `/api/v1/admin/landing` | Sí (`super-admin`) | Guarda la configuración completa `{config: LandingConfig}`. |
 | POST | `/api/v1/admin/landing/download` | Sí (`super-admin`) | Sube/reemplaza el instalador .exe. Multipart: `file` (.exe, máx 512MB), `version?`. |
@@ -102,6 +104,7 @@ Proveer la configuración pública de la landing page de NovusPOS. El front (`no
 - `download` puede ser `null` o `{url,fileName,sizeBytes,version?,updatedAt?}`.
 - El instalador se guarda en disco `public` en `landing/novuspos-desktop-setup.exe`; al subir uno nuevo se reemplaza.
 - El endpoint `GET /landing/download` requiere autenticación Sanctum y hace stream del archivo con `Content-Disposition: attachment`.
+- El cliente Windows compara su versión con `download.version`, consulta el manifiesto y descarga el mismo instalador publicado usando el token de afiliación. Para habilitar actualizaciones, publicar una versión SemVer (`mayor.menor.parche`) y compilar el instalador con esa misma versión.
 
 ## Pendientes / siguiente fase
 

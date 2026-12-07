@@ -84,11 +84,13 @@ import { registerDatabaseIpc } from './database.ipc'
 import { registerAppWindowIpc } from './window.ipc'
 import { registerIssueReportsIpc } from './issue-reports.ipc'
 import { registerDesktopNotificationsIpc } from './desktop-notifications.ipc'
+import { registerAppUpdateIpc } from './app-update.ipc'
 import { registerBootstrapIpc } from './bootstrap.ipc'
 import { JsonDeviceAccountRepository } from '../adapters/persistence/device-account.json'
 import { LaravelCloudAccountAdapter } from '../adapters/remote/laravel-cloud-account.adapter'
 import { SqliteAccountDatabaseAdapter } from '../adapters/persistence/sqlite/account-database'
 import { BootstrapEnvironmentAdapter } from '../adapters/system/bootstrap-environment.adapter'
+import { getElectronAppUpdater } from '../adapters/system/electron-app-updater'
 import { getDesktopPresence } from '../presence'
 import { configureLanRuntime, getLanTerminal } from '../lan-runtime'
 import { LATEST_MIGRATION_VERSION } from '../adapters/persistence/sqlite/migrations'
@@ -341,6 +343,7 @@ export function registerIpcHandlers(): void {
   registerAppWindowIpc()
   registerIssueReportsIpc(issueReportService)
   registerDesktopNotificationsIpc(desktopNotifications)
+  registerAppUpdateIpc(getElectronAppUpdater())
 
   const bootstrapService = new BootstrapService(
     deviceAccounts,

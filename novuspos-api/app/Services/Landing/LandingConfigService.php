@@ -5,8 +5,10 @@ namespace App\Services\Landing;
 use App\Contracts\Repositories\LandingConfigRepositoryInterface;
 use App\Support\LandingDefaults;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\Yaml\Yaml;
 
 class LandingConfigService
 {
@@ -202,6 +204,7 @@ class LandingConfigService
     {
         Storage::disk('public')->makeDirectory(self::DOWNLOAD_DIR);
         Storage::disk('public')->putFileAs(self::DOWNLOAD_DIR, $file, self::DOWNLOAD_NAME);
+        $sha512 = $this->sha512ForPath(self::DOWNLOAD_DIR.'/'.self::DOWNLOAD_NAME);
 
         $config = $this->getAdminConfig();
         unset($config['updatedAt']);
@@ -210,6 +213,7 @@ class LandingConfigService
             'url' => url('/api/v1/landing/download'),
             'fileName' => $file->getClientOriginalName() ?: self::DOWNLOAD_NAME,
             'sizeBytes' => $file->getSize() ?: 0,
+            'sha512' => $sha512,
             'updatedAt' => now()->toISOString(),
         ];
 
@@ -254,5 +258,101 @@ class LandingConfigService
         return Storage::disk('public')->download($path, $fileName, [
             'Content-Type' => 'application/vnd.microsoft.portable-executable',
         ]);
+    }
+
+    public function publishedUpdateVersion(): ?string
+    {
+        $download = $this->publishedDownload();
+        $version = $download['version'] ?? null;
+        if (!is_string($version)) {
+            return null;
+        }
+
+        $version = trim($version);
+        if (!$this->isValidUpdateVersion($version)) {
+            return null;
+        }
+
+        $path = self::DOWNLOAD_DIR.'/'.self::DOWNLOAD_NAME;
+
+        return Storage::disk('public')->exists($path) && $this->isValidSha512($download['sha512'] ?? null)
+            ? $version
+            : null;
+    }
+
+    public function updateManifestResponse(): Response
+    {
+        $download = $this->publishedDownload();
+        $version = is_string($download['version'] ?? null) ? trim($download['version']) : '';
+        $sha512 = $download['sha512'] ?? null;
+        abort_unless(
+            $this->isValidUpdateVersion($version) && $this->isValidSha512($sha512),
+            404,
+            'No hay una versión válida publicada para actualizar.',
+        );
+
+        $disk = Storage::disk('public');
+        $path = self::DOWNLOAD_DIR.'/'.self::DOWNLOAD_NAME;
+        abort_unless($disk->exists($path), 404, 'No hay instalador disponible.');
+
+        $downloadUrl = url('/api/v1/landing/download');
+        $manifest = [
+            'version' => $version,
+            'files' => [[
+                'url' => $downloadUrl,
+                'sha512' => $sha512,
+                'size' => $disk->size($path),
+            ]],
+            'path' => $downloadUrl,
+            'sha512' => $sha512,
+            'releaseDate' => $download['updatedAt'] ?? now()->toISOString(),
+        ];
+
+        return response(Yaml::dump($manifest, 4, 2), 200, [
+            'Content-Type' => 'text/yaml; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function publishedDownload(): array
+    {
+        $config = $this->getAdminConfig();
+
+        return is_array($config['download'] ?? null) ? $config['download'] : [];
+    }
+
+    private function isValidUpdateVersion(string $version): bool
+    {
+        return preg_match(
+            '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/D',
+            $version,
+        ) === 1;
+    }
+
+    private function isValidSha512(mixed $digest): bool
+    {
+        if (!is_string($digest)) {
+            return false;
+        }
+
+        $decoded = base64_decode($digest, true);
+
+        return is_string($decoded) && strlen($decoded) === 64 && base64_encode($decoded) === $digest;
+    }
+
+    private function sha512ForPath(string $path): string
+    {
+        $stream = Storage::disk('public')->readStream($path);
+        abort_unless(is_resource($stream), 500, 'No se pudo leer el instalador publicado.');
+
+        $hashContext = hash_init('sha512');
+        $bytesHashed = hash_update_stream($hashContext, $stream);
+        fclose($stream);
+        abort_if($bytesHashed === false, 500, 'No se pudo verificar el instalador publicado.');
+
+        return base64_encode(hash_final($hashContext, true));
     }
 }

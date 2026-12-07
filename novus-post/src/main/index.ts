@@ -7,6 +7,7 @@ import { registerIpcHandlers } from './ipc'
 import { getDesktopPresence } from './presence'
 import { closeDatabase } from './adapters/persistence/sqlite/database'
 import { shutdownLanRuntime } from './lan-runtime'
+import { getElectronAppUpdater } from './adapters/system/electron-app-updater'
 
 let temporaryUserDataPath: string | null = null
 
@@ -93,6 +94,7 @@ app.whenReady().then(() => {
 
   // Initialize persistence (SQLite), migrations and IPC handlers
   registerIpcHandlers()
+  getElectronAppUpdater().start()
 
   // Reporta periódicamente que este equipo está en línea en el panel web.
   getDesktopPresence().start()
@@ -116,6 +118,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  getElectronAppUpdater().stop()
   void shutdownLanRuntime().catch((error: unknown) => {
     console.error('[lan] No se pudo cerrar el servicio LAN:', error)
   })

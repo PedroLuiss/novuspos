@@ -4,11 +4,14 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\LandingConfig;
 use App\Models\User;
+use App\Services\Landing\LandingConfigService;
 use App\Support\LandingDefaults;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
 class LandingConfigTest extends TestCase
@@ -184,5 +187,110 @@ class LandingConfigTest extends TestCase
 
         $response->assertOk();
         $response->assertDownload('novuspos-desktop-setup.exe');
+    }
+
+    public function test_update_version_is_available_for_a_versioned_published_installer(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('landing/novuspos-desktop-setup.exe', 'fake-installer');
+
+        $config = LandingDefaults::config();
+        $config['download'] = [
+            'version' => '1.2.0',
+            'fileName' => 'NovusPOS-Setup-1.2.0-x64.exe',
+            'sizeBytes' => 14,
+            'sha512' => base64_encode(hash('sha512', 'fake-installer', true)),
+            'updatedAt' => '2026-12-01T10:00:00.000000Z',
+        ];
+        LandingConfig::query()->create(['config' => $config]);
+
+        $this->getJson('/api/v1/landing/update/version')
+            ->assertOk()
+            ->assertJsonPath('version', '1.2.0')
+            ->assertHeaderContains('Cache-Control', 'no-store');
+    }
+
+    public function test_update_manifest_contains_installer_digest_and_authenticated_download_url(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('landing/novuspos-desktop-setup.exe', 'fake-installer');
+
+        $config = LandingDefaults::config();
+        $config['download'] = [
+            'version' => '1.2.0',
+            'fileName' => 'NovusPOS-Setup-1.2.0-x64.exe',
+            'sizeBytes' => 14,
+            'sha512' => base64_encode(hash('sha512', 'fake-installer', true)),
+            'updatedAt' => '2026-12-01T10:00:00.000000Z',
+        ];
+        LandingConfig::query()->create(['config' => $config]);
+
+        $response = $this->get('/api/v1/landing/update/latest.yml');
+        $response->assertOk();
+        $this->assertStringContainsString('text/yaml', (string) $response->headers->get('Content-Type'));
+
+        $manifest = Yaml::parse($response->getContent());
+        $expectedSha512 = base64_encode(hash('sha512', 'fake-installer', true));
+
+        $this->assertSame('1.2.0', $manifest['version']);
+        $this->assertSame($expectedSha512, $manifest['sha512']);
+        $this->assertSame($expectedSha512, $manifest['files'][0]['sha512']);
+        $this->assertSame(url('/api/v1/landing/download'), $manifest['files'][0]['url']);
+    }
+
+    public function test_upload_stores_the_installer_sha512_for_later_update_checks(): void
+    {
+        Storage::fake('public');
+
+        $download = app(LandingConfigService::class)->uploadDownload(
+            UploadedFile::fake()->createWithContent('NovusPOS-Setup-1.2.0-x64.exe', 'fake-installer'),
+            '1.2.0',
+        );
+
+        $this->assertSame(
+            base64_encode(hash('sha512', 'fake-installer', true)),
+            $download['sha512'],
+        );
+        $this->assertSame('1.2.0', $download['version']);
+    }
+
+    public function test_update_version_is_null_when_no_versioned_installer_is_published(): void
+    {
+        Storage::fake('public');
+
+        $config = LandingDefaults::config();
+        $config['download'] = [
+            'version' => '1.2.0',
+            'fileName' => 'NovusPOS-Setup-1.2.0-x64.exe',
+            'sizeBytes' => 14,
+            'sha512' => base64_encode(hash('sha512', 'fake-installer', true)),
+        ];
+        LandingConfig::query()->create(['config' => $config]);
+
+        $this->getJson('/api/v1/landing/update/version')
+            ->assertOk()
+            ->assertJsonPath('version', null);
+
+        $this->get('/api/v1/landing/update/latest.yml')->assertNotFound();
+    }
+
+    public function test_invalid_semver_is_not_offered_for_desktop_updates(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('landing/novuspos-desktop-setup.exe', 'fake-installer');
+
+        $config = LandingDefaults::config();
+        $config['download'] = [
+            'version' => '1.2',
+            'fileName' => 'NovusPOS-Setup.exe',
+            'sha512' => base64_encode(hash('sha512', 'fake-installer', true)),
+        ];
+        LandingConfig::query()->create(['config' => $config]);
+
+        $this->getJson('/api/v1/landing/update/version')
+            ->assertOk()
+            ->assertJsonPath('version', null);
+
+        $this->get('/api/v1/landing/update/latest.yml')->assertNotFound();
     }
 }
