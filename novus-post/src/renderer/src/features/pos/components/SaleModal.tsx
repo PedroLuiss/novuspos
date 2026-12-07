@@ -30,7 +30,10 @@ interface SaleModalProps {
   exchangeRate: CurrencyVesExchangeRate | null
   canCompleteSale: boolean
   onClose: () => void
-  onConfirmSale: (details: PaymentDetails) => Promise<boolean | void> | boolean | void
+  onConfirmSale: (
+    details: PaymentDetails,
+    printReceipt: boolean
+  ) => Promise<boolean | void> | boolean | void
 }
 
 export const SaleModal: React.FC<SaleModalProps> = ({
@@ -145,7 +148,7 @@ export const SaleModal: React.FC<SaleModalProps> = ({
 
     setIsSubmitting(true)
     try {
-      await onConfirmSale(details)
+      await onConfirmSale(details, printReceipt)
     } finally {
       setIsSubmitting(false)
     }
@@ -419,21 +422,27 @@ export const SaleModal: React.FC<SaleModalProps> = ({
               </div>
             )}
 
-            {/* Print receipt checkbox */}
             <div className="flex items-center justify-between pt-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={printReceipt}
-                  onChange={(e) => setPrintReceipt(e.target.checked)}
-                  className="w-4 h-4 text-[#0067C0] rounded border-[#D1D1D1] focus:ring-[#0067C0]"
-                />
-                <span className="text-xs text-[#1B1B1B] font-medium flex items-center gap-1.5">
-                  <Printer size={13} className="text-[#5C5C5C]" />
-                  Imprimir ticket térmico 80mm al procesar
+              {businessConfig.invoiceOutputMode === 'PRINT_DIRECT' ? (
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={printReceipt}
+                    onChange={(e) => setPrintReceipt(e.target.checked)}
+                    className="w-4 h-4 text-[#0067C0] rounded border-[#D1D1D1] focus:ring-[#0067C0]"
+                  />
+                  <span className="text-xs text-[#1B1B1B] font-medium flex items-center gap-1.5">
+                    <Printer size={13} className="text-[#5C5C5C]" />
+                    Imprimir{' '}
+                    {businessConfig.invoicePaperSize === 'LETTER_PDF' ? 'factura' : 'ticket'} al
+                    procesar
+                  </span>
+                </label>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  La vista previa estará disponible al confirmar.
                 </span>
-              </label>
-
+              )}
               <span className="kbd-badge">ENTER</span>
             </div>
           </div>

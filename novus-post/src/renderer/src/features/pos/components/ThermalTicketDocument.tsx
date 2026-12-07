@@ -65,8 +65,12 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
         {business.ticketHeader && (
           <div className="text-[9px] text-slate-500 mb-0.5">{business.ticketHeader}</div>
         )}
-        <div className="font-extrabold text-sm tracking-wider">{business.legalName || 'NOVUSPOS'}</div>
-        {business.tradeName && <div className="text-[10px] text-slate-600">{business.tradeName}</div>}
+        <div className="font-extrabold text-sm tracking-wider">
+          {business.legalName || 'NOVUSPOS'}
+        </div>
+        {business.tradeName && (
+          <div className="text-[10px] text-slate-600">{business.tradeName}</div>
+        )}
         {business.ticketShowTaxId && business.taxIdType !== 'NONE' && (
           <div className="text-[10px] text-slate-500">
             {business.taxIdType}: {business.taxId || '—'}
@@ -88,7 +92,9 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
         </div>
         <div className="flex justify-between text-slate-500">
           <span>Fecha: {new Date().toLocaleDateString('es-VE')}</span>
-          <span>{new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span>
+            {new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}
+          </span>
         </div>
         {business.ticketShowCashier && <div className="text-slate-600">Cajero: {cashierName}</div>}
         {customerName && <div className="text-slate-600 font-bold">Cliente: {customerName}</div>}
@@ -104,24 +110,27 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {items.map((item) => (
-              <tr key={item.product.id}>
-                <td className="py-1">
-                  <div className="font-bold line-clamp-1">{item.product.name}</div>
-                  <div className="text-[9px] text-slate-500">
-                    {formatProductQuantity(item.quantity)} {item.product.unit} x{' '}
-                    {formatCurrency(item.product.salePrice, business.currency)}
-                    {item.discountPercent > 0 && ` (-${item.discountPercent}%)`}
-                  </div>
-                </td>
-                <td className="text-right align-top py-1 font-bold">
-                  {formatCurrency(
-                    item.product.salePrice * item.quantity * (1 - item.discountPercent / 100),
-                    business.currency
-                  )}
-                </td>
-              </tr>
-            ))}
+            {items.map((item) => {
+              const unitPrice = item.customPrice ?? item.product.salePrice
+              return (
+                <tr key={item.product.id}>
+                  <td className="py-1">
+                    <div className="font-bold line-clamp-1">{item.product.name}</div>
+                    <div className="text-[9px] text-slate-500">
+                      {formatProductQuantity(item.quantity)} {item.product.unit} x{' '}
+                      {formatCurrency(unitPrice, business.currency)}
+                      {item.discountPercent > 0 && ` (-${item.discountPercent}%)`}
+                    </div>
+                  </td>
+                  <td className="text-right align-top py-1 font-bold">
+                    {formatCurrency(
+                      unitPrice * item.quantity * (1 - item.discountPercent / 100),
+                      business.currency
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -142,7 +151,10 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
           taxBreakdown
             .filter((line) => line.taxRate > 0)
             .map((line) => (
-              <div key={`${line.taxId ?? line.taxName}-${line.taxRate}`} className="flex justify-between">
+              <div
+                key={`${line.taxId ?? line.taxName}-${line.taxRate}`}
+                className="flex justify-between"
+              >
                 <span>
                   {formatTaxLabel(line.taxName, line.taxRate)}
                   {business.pricesIncludeTax ? ' incluido' : ''}:
@@ -165,7 +177,9 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
         {business.currency !== 'VES' && (
           <div className="flex justify-between text-[10px] text-slate-500">
             <span>Ref. bolívares (BCV):</span>
-            <span>{exchangeRate ? formatVesAmount(total * exchangeRate.rate) : 'No disponible'}</span>
+            <span>
+              {exchangeRate ? formatVesAmount(total * exchangeRate.rate) : 'No disponible'}
+            </span>
           </div>
         )}
 
@@ -201,7 +215,9 @@ export const ThermalTicketDocument: React.FC<ThermalTicketDocumentProps> = ({
         ) : (
           <div className="h-6" />
         )}
-        <div className="text-[9px] text-slate-400 mt-1 font-mono tracking-widest">*{ticketNumber}*</div>
+        <div className="text-[9px] text-slate-400 mt-1 font-mono tracking-widest">
+          *{ticketNumber}*
+        </div>
         <div className="text-[9px] text-slate-500 mt-1 italic">
           {business.ticketFooter || '¡Gracias por su compra!'}
         </div>

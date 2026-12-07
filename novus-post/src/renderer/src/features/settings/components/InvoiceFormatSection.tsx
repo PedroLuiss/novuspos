@@ -43,8 +43,8 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
   const modeOptions = [
     {
       id: 'PRINT_DIRECT',
-      title: 'Impresión Directa',
-      desc: 'Envía directamente la orden al controlador de la impresora sin abrir ventanas intermedias.'
+      title: 'Imprimir al finalizar',
+      desc: 'Abre el diálogo de impresión del sistema al confirmar la venta para elegir una impresora instalada.'
     },
     {
       id: 'PREVIEW_AND_DOWNLOAD',
@@ -60,7 +60,8 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
           Formato de Papel / Documento de Venta
         </label>
         <p className="text-[11px] text-slate-500 mb-3">
-          Seleccione el tipo de formato adecuado según el equipo de impresión que posea en su negocio.
+          Seleccione el tipo de formato adecuado según el equipo de impresión que posea en su
+          negocio.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -71,7 +72,9 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
                 key={opt.id}
                 onClick={() => !disabled && onChange({ invoicePaperSize: opt.id })}
                 className={`relative flex flex-col justify-between p-3.5 rounded-md border text-left transition-all ${
-                  disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-[#0067C0]'
+                  disabled
+                    ? 'opacity-60 cursor-not-allowed'
+                    : 'cursor-pointer hover:border-[#0067C0]'
                 } ${
                   isSelected
                     ? 'border-[#0067C0] bg-[#0067C0]/5 ring-1 ring-[#0067C0]'
@@ -93,7 +96,9 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
                     )}
                     <span>{opt.title}</span>
                   </div>
-                  <div className="text-[10px] font-medium text-slate-500 mb-1.5">{opt.subtitle}</div>
+                  <div className="text-[10px] font-medium text-slate-500 mb-1.5">
+                    {opt.subtitle}
+                  </div>
                   <p className="text-[10px] text-slate-600 leading-normal">{opt.desc}</p>
                 </div>
               </div>
@@ -107,7 +112,8 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
           Modo de Emisión al Finalizar la Venta
         </label>
         <p className="text-[11px] text-slate-500 mb-3">
-          Elija si desea imprimir de inmediato o abrir la vista previa interactiva con opción a guardar PDF.
+          Elija si desea imprimir de inmediato o abrir la vista previa interactiva con opción a
+          guardar PDF.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -118,7 +124,9 @@ export const InvoiceFormatSection: React.FC<InvoiceFormatSectionProps> = ({
                 key={opt.id}
                 onClick={() => !disabled && onChange({ invoiceOutputMode: opt.id })}
                 className={`p-3 rounded-md border text-left transition-all ${
-                  disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-[#0067C0]'
+                  disabled
+                    ? 'opacity-60 cursor-not-allowed'
+                    : 'cursor-pointer hover:border-[#0067C0]'
                 } ${
                   isSelected
                     ? 'border-[#0067C0] bg-[#0067C0]/5 ring-1 ring-[#0067C0]'

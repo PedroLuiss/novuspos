@@ -44,7 +44,7 @@ El módulo de Ajustes centraliza los parámetros críticos del sistema:
       - `TICKET_80MM`: Ticket térmico estándar para rollos continuos de 80mm.
       - `TICKET_58MM`: Formato compacto para impresoras térmicas portátiles de 58mm.
       - `LETTER_PDF`: Factura comercial en formato Hoja Carta / A4 (PDF) con membrete, tabla de renglones y firmas de conforme; ideal para negocios sin impresora de tickets térmicos (tipo ferreterías, mayoristas y repuestos).
-    - Modo de emisión al finalizar venta (`invoiceOutputMode`): `PRINT_DIRECT` (impresión inmediata) o `PREVIEW_AND_DOWNLOAD` (vista previa en pantalla con descarga en PDF).
+    - Modo de emisión al finalizar venta (`invoiceOutputMode`): `PRINT_DIRECT` abre el diálogo nativo del sistema al confirmar; el cajero puede elegir cualquier impresora instalada. `PREVIEW_AND_DOWNLOAD` abre la vista previa con opciones para imprimir o descargar el PDF.
     - Despachos digitales (Correo SMTP y WhatsApp): Desactivados temporalmente en la interfaz operativa por políticas de cuota y límites de proveedores gratuitos. La arquitectura backend e infraestructura de contratos quedan preservadas para futura reactivación.
     - Canales IPC: `settings:getBusiness`, `settings:updateBusiness`.
 - **Impuestos multi-alícuota gestionados desde Ajustes:**
@@ -63,7 +63,7 @@ El módulo de Ajustes centraliza los parámetros críticos del sistema:
 - **Venta por peso o volumen:** la cantidad de productos por kilogramo o litro se ingresa manualmente en el POS y admite hasta tres decimales. Este módulo no ofrece lectura de peso desde periféricos.
 - **Impresoras Térmicas y Periféricos:**
   - La impresión de etiquetas de productos usa el adaptador `main/adapters/hardware/barcode-label-printer.ts`: genera SVG con `bwip-js`, enumera las impresoras instaladas mediante `WebContents.getPrintersAsync()` y permite volver a detectarlas desde el selector. Si Windows no devuelve impresoras, la UI informa el problema, indica instalar/conectar el driver y conserva el diálogo nativo como alternativa. La selección directa envía la impresión al driver instalado con el tamaño configurado. El flujo permite guardar PDF con el mismo formato de etiqueta. En Satélites, los datos de producto/código se resuelven desde la Maestra (`productBarcodes:resolveLabel`) y la impresión/descarga ocurre en el equipo local. Los canales IPC son `productBarcodes:previewLabel`, `productBarcodes:listPrinters`, `productBarcodes:printLabels` y `productBarcodes:downloadLabelsPdf`. La impresión física requiere validación con el controlador, papel y equipo reales.
-  - La configuración/impresión ESC/POS, ancho de papel de tickets, corte automático y pulso de gaveta todavía no están conectados a un adaptador de hardware.
+  - Los comprobantes PDF A4/80mm/58mm se generan con el ancho configurado y se envían al diálogo de impresión del sistema; la lista de impresoras y las capacidades disponibles dependen del controlador de Windows. La configuración/impresión ESC/POS, corte automático y pulso de gaveta todavía no están conectados a un adaptador de hardware. Sin una impresora física no se pueden certificar márgenes, escala, avance ni corte del papel.
 - **Mantenimiento y Respaldo de Base de Datos SQLite (operativo para ADMIN):**
   - Estado de integridad (`PRAGMA integrity_check`), tamaño (base + WAL), páginas reutilizables, versión de esquema, conteos de productos/facturas/clientes y fecha de último respaldo.
   - Copia consistente mediante `better-sqlite3.backup()` en `userData/backups`, validada abriendo el respaldo, revisando integridad/esquema y calculando SHA-256. El historial presenta los últimos 20 archivos.
@@ -292,7 +292,7 @@ novus-post/src/
 
 ## 6. Tareas Pendientes / Deuda Técnica
 
-- ⚠️ **Impresora y gaveta:** no existe integración física ESC/POS ni pulso de gaveta; la previsualización del ticket no imprime.
+- ⚠️ **Impresora y gaveta:** los formatos A4/80mm/58mm generan PDF y abren el diálogo de impresión nativo según el modo configurado. No existe integración física ESC/POS ni pulso de gaveta, y la validación final de escala, márgenes y corte requiere impresora/controlador reales.
 - ✅ **Respaldo asociado a la cuenta:** al crear una copia, NovusPOS conserva primero el respaldo local verificado y luego intenta guardar otra copia en la cuenta afiliada. Si no hay cuenta vinculada o el envío falla, la copia local permanece. La última copia local puede exportarse a una ubicación elegida; la restauración desde la cuenta requiere conexión a Internet y confirmación explícita.
 - ⚠️ **Recuperación ante falla eléctrica durante restauración:** hacer prueba manual en Windows con copias reales antes de certificar el flujo como recuperación de contingencia.
 - ⚠️ **Recuperación de acceso:** OTP y cambio de contraseña requieren el servicio de autenticación remoto; no hay recuperación local offline ni código maestro.

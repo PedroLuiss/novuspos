@@ -36,7 +36,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 }
 
 /**
- * Genera un documento PDF profesional tamaño Carta (Letter) con jsPDF y jspdf-autotable.
+ * Genera un documento PDF profesional tamaño A4 con jsPDF y jspdf-autotable.
  * Produce un PDF vectorial nítido, sin distorsiones ni artefactos de HTML.
  */
 export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
@@ -58,12 +58,12 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
 
   const doc = new jsPDF({
     unit: 'mm',
-    format: 'letter',
+    format: 'a4',
     orientation: 'portrait'
   })
 
-  const pageWidth = 215.9
-  const pageHeight = 279.4
+  const pageWidth = 210
+  const pageHeight = 297
   const marginX = 14
   const contentWidth = pageWidth - marginX * 2 // 187.9 mm
 
@@ -218,14 +218,14 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
 
   // 5. Tabla de Productos (jspdf-autotable)
   const tableBody = items.map((item, index) => {
-    const lineTotal =
-      item.product.salePrice * item.quantity * (1 - item.discountPercent / 100)
+    const unitPrice = item.customPrice ?? item.product.salePrice
+    const lineTotal = unitPrice * item.quantity * (1 - item.discountPercent / 100)
     return [
       String(index + 1),
       item.product.code || '—',
       item.product.name,
       `${formatProductQuantity(item.quantity)} ${item.product.unit || 'UND'}`,
-      formatCurrency(item.product.salePrice, business.currency),
+      formatCurrency(unitPrice, business.currency),
       item.discountPercent > 0 ? `-${item.discountPercent}%` : '—',
       formatCurrency(lineTotal, business.currency)
     ]
@@ -264,7 +264,7 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
     }
   })
 
-  // @ts-ignore
+  // @ts-expect-error jspdf-autotable attaches lastAutoTable to the document at runtime.
   let finalY: number = doc.lastAutoTable ? doc.lastAutoTable.finalY + 4 : 160
 
   // Si la tabla terminó muy abajo, añadir una página para no sobrecargar los totales
@@ -289,7 +289,9 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
   doc.text('FORMA DE PAGO:', marginX + 4, finalY + 5)
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(30, 41, 59)
-  const methodLabel = payment ? (PAYMENT_LABELS[payment.method] || payment.method.toUpperCase()) : 'CONTADO'
+  const methodLabel = payment
+    ? PAYMENT_LABELS[payment.method] || payment.method.toUpperCase()
+    : 'CONTADO'
   doc.text(methodLabel, marginX + 32, finalY + 5)
 
   if (payment && payment.method === 'cash') {
@@ -335,9 +337,14 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
     doc.setTextColor(22, 163, 74)
     doc.text('Descuentos:', rightX, currentTotY + 4)
     doc.setFont('helvetica', 'bold')
-    doc.text(`-${formatCurrency(discount, business.currency)}`, rightX + summaryRightW, currentTotY + 4, {
-      align: 'right'
-    })
+    doc.text(
+      `-${formatCurrency(discount, business.currency)}`,
+      rightX + summaryRightW,
+      currentTotY + 4,
+      {
+        align: 'right'
+      }
+    )
   }
 
   // Impuestos
@@ -351,9 +358,14 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
         doc.text(`${formatTaxLabel(t.taxName, t.taxRate)}:`, rightX, currentTotY + 4)
         doc.setFont('helvetica', 'bold')
         doc.setTextColor(30, 41, 59)
-        doc.text(formatCurrency(t.amount, business.currency), rightX + summaryRightW, currentTotY + 4, {
-          align: 'right'
-        })
+        doc.text(
+          formatCurrency(t.amount, business.currency),
+          rightX + summaryRightW,
+          currentTotY + 4,
+          {
+            align: 'right'
+          }
+        )
       }
     } else if (tax > 0) {
       currentTotY += 5
@@ -414,9 +426,14 @@ export function buildLetterInvoicePdf(data: InvoicePdfData): jsPDF {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7)
   doc.setTextColor(148, 163, 184)
-  doc.text(cashierName ? `Cajero: ${cashierName}` : 'Despachado', marginX + 15 + sigW / 2, sigY + 19.5, {
-    align: 'center'
-  })
+  doc.text(
+    cashierName ? `Cajero: ${cashierName}` : 'Despachado',
+    marginX + 15 + sigW / 2,
+    sigY + 19.5,
+    {
+      align: 'center'
+    }
+  )
   doc.text(clientName, rightX + 5 + sigW / 2, sigY + 19.5, { align: 'center' })
 
   // 8. Pie de Página
@@ -543,8 +560,19 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
   if (business.currency !== 'VES' && exchangeRate) estimatedHeight += 5
   if (payment?.method === 'cash') estimatedHeight += 8
 
+  const measurementDoc = new jsPDF({
+    unit: 'mm',
+    format: [widthMm, 1000],
+    orientation: 'portrait'
+  })
+  measurementDoc.setFont('helvetica', 'bold')
+  measurementDoc.setFontSize(7.5 * scale)
   for (const item of items) {
-    estimatedHeight += is58 ? 13 : 11
+    const nameLines = measurementDoc.splitTextToSize(
+      item.product.name,
+      contentWidth - (is58 ? 16 : 22)
+    )
+    estimatedHeight += Math.max(is58 ? 13 : 11, nameLines.length * (3.2 * scale) + 7)
   }
 
   const doc = new jsPDF({
@@ -583,7 +611,9 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5 * scale)
     doc.setTextColor(71, 85, 105)
-    doc.text(`${business.taxIdType || 'RIF'}: ${business.taxId}`, widthMm / 2, y, { align: 'center' })
+    doc.text(`${business.taxIdType || 'RIF'}: ${business.taxId}`, widthMm / 2, y, {
+      align: 'center'
+    })
     y += 3.2
   }
 
@@ -661,14 +691,14 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
 
   // 4. Lista de artículos
   for (const item of items) {
+    const unitPrice = item.customPrice ?? item.product.salePrice
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(7.5 * scale)
     doc.setTextColor(15, 23, 42)
     const nameLines = doc.splitTextToSize(item.product.name, contentWidth - (is58 ? 16 : 22))
     doc.text(nameLines, marginX, y)
 
-    const lineTotal =
-      item.product.salePrice * item.quantity * (1 - item.discountPercent / 100)
+    const lineTotal = unitPrice * item.quantity * (1 - item.discountPercent / 100)
     doc.text(formatCurrency(lineTotal, business.currency), widthMm - marginX, y, { align: 'right' })
     y += nameLines.length * (3.2 * scale)
 
@@ -676,7 +706,7 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
     doc.setFontSize(6.5 * scale)
     doc.setTextColor(100, 116, 139)
     const qtyUnit = `${formatProductQuantity(item.quantity)} ${item.product.unit || 'UND'}`
-    const priceStr = formatCurrency(item.product.salePrice, business.currency)
+    const priceStr = formatCurrency(unitPrice, business.currency)
     const discStr = item.discountPercent > 0 ? ` (-${item.discountPercent}%)` : ''
     doc.text(`${qtyUnit} x ${priceStr}${discStr}`, marginX, y)
     y += 3.5 * scale
@@ -698,7 +728,9 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
   if (discount > 0) {
     doc.setTextColor(22, 163, 74)
     doc.text('Descuentos:', marginX, y)
-    doc.text(`-${formatCurrency(discount, business.currency)}`, widthMm - marginX, y, { align: 'right' })
+    doc.text(`-${formatCurrency(discount, business.currency)}`, widthMm - marginX, y, {
+      align: 'right'
+    })
     y += 3.5
     doc.setTextColor(71, 85, 105)
   }
@@ -708,7 +740,9 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
     if (activeTaxes.length > 0) {
       for (const t of activeTaxes) {
         doc.text(`${formatTaxLabel(t.taxName, t.taxRate)}:`, marginX, y)
-        doc.text(formatCurrency(t.amount, business.currency), widthMm - marginX, y, { align: 'right' })
+        doc.text(formatCurrency(t.amount, business.currency), widthMm - marginX, y, {
+          align: 'right'
+        })
         y += 3.5
       }
     } else if (tax > 0) {
@@ -757,13 +791,17 @@ export function buildThermalTicketPdf(data: InvoicePdfData, widthMm: 80 | 58 = 8
     if (payment.method === 'cash') {
       doc.setFont('helvetica', 'normal')
       doc.text('Efectivo Recibido:', marginX, y)
-      doc.text(formatCurrency(payment.amountPaid, business.currency), widthMm - marginX, y, { align: 'right' })
+      doc.text(formatCurrency(payment.amountPaid, business.currency), widthMm - marginX, y, {
+        align: 'right'
+      })
       y += 3.5
 
       doc.setTextColor(22, 163, 74)
       doc.setFont('helvetica', 'bold')
       doc.text('Cambio Entregado:', marginX, y)
-      doc.text(formatCurrency(payment.change, business.currency), widthMm - marginX, y, { align: 'right' })
+      doc.text(formatCurrency(payment.change, business.currency), widthMm - marginX, y, {
+        align: 'right'
+      })
       y += 4.5
       doc.setTextColor(71, 85, 105)
     }

@@ -19,7 +19,7 @@ El módulo POS es el núcleo transaccional de atención rápida:
 - Pago mixto (`[F8]`): Distribución exacta entre efectivo y tarjeta.
 - Suspensión y reanudación de ventas en espera persistidas en SQLite (`[ALT + P]`).
 - En modo LAN, el POS de cada Satélite consulta y registra contra la SQLite única de la Maestra; el backend central recalcula stock, turno, impuestos y totales en una transacción. Los folios incluyen timestamp y sufijo aleatorio para evitar colisiones entre cajas. La venta no queda en cola si se pierde la conexión.
-- Previsualización y generación de PDF vectorial profesional nativo para los tres formatos configurables (`LETTER_PDF`, `TICKET_80MM`, `TICKET_58MM`) mediante `jsPDF` y `jspdf-autotable` (`generateInvoicePdf.ts`), permitiendo descarga directa del documento e impresión limpia sin recurrir a captura o recorte de ventana (`window.print`). Ideal tanto para negocios con impresoras como para aquellos que operan en modo digital/sin impresora física.
+- Generación vectorial de PDF en A4, ticket continuo de 80 mm y ticket continuo de 58 mm con `jsPDF` y `jspdf-autotable` (`generateInvoicePdf.ts`). Previsualización, descarga e impresión usan los precios de venta realmente aplicados, incluidos los tiers por mayoreo. `PRINT_DIRECT` abre el diálogo de impresión del sistema al completar la venta; `PREVIEW_AND_DOWNLOAD` abre la vista previa con descarga e impresión manual. La impresora y su controlador determinan los ajustes físicos finales; se requiere hardware real para certificar corte, márgenes y escala.
 
 ---
 
@@ -89,7 +89,7 @@ Las llamadas de persistencia se exponen como `window.api.sales` y
 - ➡️ **Módulo 04 (Kardex):** Cada venta genera movimientos `SALIDA`/`VENTA` o `SALIDA`/`COMBO` dentro de la misma transacción de venta y stock, con ticket, unidad, origen POS y snapshot del costo de venta.
 - ➡️ **Módulo 05 (Caja y Turno):** El cobro y la pausa de ventas requieren que el usuario tenga un turno abierto. Cada venta se asocia a ese turno y su componente en efectivo se registra como movimiento; los detalles están en [`05-CASH-SHIFT.md`](./05-CASH-SHIFT.md).
 - ➡️ **Módulo 06 (Clientes):** El cliente asociado queda guardado en la venta. El pago a crédito registra la deuda y valida el límite dentro del flujo transaccional.
-- ➡️ **Módulo 08 (Ajustes y Hardware):** La configuración tributaria se lee de `business_settings`. La impresión térmica y el pulso de gaveta todavía no están integrados; la previsualización no equivale a imprimir.
+- ➡️ **Módulo 08 (Ajustes y Hardware):** La configuración tributaria y el formato de documento se leen de `business_settings`. La impresión usa el diálogo nativo del sistema; ESC/POS, corte automático y pulso de gaveta no están integrados.
 
 ### Persistencia, moneda y pagos
 
@@ -106,7 +106,7 @@ Las llamadas de persistencia se exponen como `window.api.sales` y
 - Las tasas USD/VES y EUR/VES se consultan desde los endpoints BCV correspondientes, se refrescan al iniciar y cada 30 minutos, y se almacenan localmente. Si el proveedor falla, se usa la última tasa cacheada con indicador de desactualización; sin caché se informa el error sin bloquear una venta.
 - La cotización se muestra en el encabezado global junto al estado de caja. El indicador presenta la tasa de la moneda operativa (o USD/VES si el negocio opera en VES), fecha/hora, estado y refresco manual. La conversión a bolívares en el resumen y modales es informativa para USD/EUR y no altera importes persistidos ni cobrados.
 - Cambiar la moneda en Ajustes requiere tasas BCV vigentes y todas las cajas cerradas. Convierte el catálogo activo, saldos pendientes y ventas pausadas de forma transaccional; tickets históricos, turnos cerrados y movimientos de Kardex mantienen su moneda original.
-- El pago con tarjeta se confirma manualmente por el cajero; no existe conexión con pinpad o procesador de pagos. La opción de impresión automática del modal de cobro aún no está conectada.
+- El pago con tarjeta se confirma manualmente por el cajero; no existe conexión con pinpad o procesador de pagos. En `PRINT_DIRECT`, el checkbox del modal permite omitir la impresión de esa venta; el cobro rápido y el pago mixto usan la configuración automáticamente.
 - La consulta y devolución de tickets se realiza desde el contexto de Caja. La devolución disponible es total, no parcial, y está restringida al turno abierto que generó la factura.
 
 ---

@@ -33,6 +33,8 @@ import {
 } from '../../shared/icons/Icons'
 import { POSViewProps } from './types'
 import type { Customer } from '@shared/contracts'
+import type { InvoicePdfData } from './lib/generateInvoicePdf'
+import { printInvoicePdf } from './lib/generateInvoicePdf'
 import { formatCurrency, formatVesAmount } from '../../shared/lib/currency'
 import { CartQuantityControl } from './components/CartQuantityControl'
 import { CurrencyInput } from '../../shared/ui/CurrencyInput'
@@ -168,6 +170,61 @@ export const POSView: React.FC<POSViewProps> = ({
     return completed
   }
 
+  const createInvoiceData = (
+    items: typeof cart,
+    payment: PaymentDetails,
+    customer: Customer | null,
+    customerDisplayName: string,
+    saleTicketNumber: string
+  ): InvoicePdfData => ({
+    business: businessConfig,
+    items: items.map((item) => ({
+      ...item,
+      customPrice:
+        item.customPrice ??
+        resolveUnitPrice(tiersByProduct.get(item.product.id), item.quantity, item.product.salePrice)
+    })),
+    subtotal: totals.subtotal,
+    tax: totals.tax,
+    discount: totals.discount,
+    total: totals.total,
+    taxBreakdown: totals.taxBreakdown,
+    payment,
+    ticketNumber: saleTicketNumber,
+    cashierName,
+    customer,
+    customerDisplayName,
+    exchangeRate
+  })
+
+  const finishSaleDocument = (invoice: InvoicePdfData, shouldPrint = true): void => {
+    setLastItems(invoice.items)
+    setLastSubtotal(invoice.subtotal)
+    setLastTax(invoice.tax)
+    setLastDiscount(invoice.discount)
+    setLastTotal(invoice.total)
+    setLastCustomer(invoice.customer ?? null)
+    setLastPaymentDetails(invoice.payment)
+    setLastTicketNumber(invoice.ticketNumber)
+    setLastCustomerDisplayName(invoice.customerDisplayName)
+
+    if (businessConfig.invoiceOutputMode === 'PREVIEW_AND_DOWNLOAD') {
+      setIsPreviewModalOpen(true)
+      return
+    }
+
+    if (!shouldPrint) return
+
+    try {
+      printInvoicePdf(invoice, businessConfig.invoicePaperSize || 'TICKET_80MM')
+    } catch (error) {
+      onShowToast?.(
+        `No se pudo preparar la impresión: ${error instanceof Error ? error.message : String(error)}`,
+        'error'
+      )
+    }
+  }
+
   // Handle enter key in customer cédula search
   const handleCustomerCedulaKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter') {
@@ -257,11 +314,16 @@ export const POSView: React.FC<POSViewProps> = ({
       customerId: assignCustomer ? selectedCustomer?.id : undefined,
       ticketNumber
     }
+    const invoice = createInvoiceData(
+      [...cart],
+      details,
+      selectedCustomer,
+      activeCustomerDisplayName,
+      ticketNumber
+    )
     const completed = await completeSale(details)
     if (completed === false) return
-    setLastPaymentDetails(details)
-    setLastTicketNumber(ticketNumber)
-    setLastCustomerDisplayName(activeCustomerDisplayName)
+    finishSaleDocument(invoice)
     setTicketNumber(createTicketNumber())
     setAssignCustomer(false)
     setSelectedCustomer(null)
@@ -485,10 +547,6 @@ export const POSView: React.FC<POSViewProps> = ({
   // Split payment confirmation
   const handleConfirmSplit = async (cashAmount: number, cardAmount: number): Promise<void> => {
     const currentCart = [...cart]
-    const currentSubtotal = subtotal
-    const currentTax = taxTotal
-    const currentDiscount = discountTotal
-    const currentTotal = finalTotal
     const currentCustomer = selectedCustomer
     const currentCustomerName = activeCustomerDisplayName
     const currentTicket = ticketNumber
@@ -502,26 +560,21 @@ export const POSView: React.FC<POSViewProps> = ({
       customerId: assignCustomer ? selectedCustomer?.id : undefined,
       ticketNumber
     }
+    const invoice = createInvoiceData(
+      currentCart,
+      details,
+      currentCustomer,
+      currentCustomerName,
+      currentTicket
+    )
     const completed = await completeSale(details)
     if (completed === false) return
 
-    setLastItems(currentCart)
-    setLastSubtotal(currentSubtotal)
-    setLastTax(currentTax)
-    setLastDiscount(currentDiscount)
-    setLastTotal(currentTotal)
-    setLastCustomer(currentCustomer)
-    setLastPaymentDetails(details)
-    setLastTicketNumber(currentTicket)
-    setLastCustomerDisplayName(currentCustomerName)
+    finishSaleDocument(invoice)
     setTicketNumber(createTicketNumber())
     setAssignCustomer(false)
     setSelectedCustomer(null)
     setIsSplitModalOpen(false)
-
-    if (businessConfig.invoiceOutputMode === 'PREVIEW_AND_DOWNLOAD') {
-      setIsPreviewModalOpen(true)
-    }
   }
 
   return (
@@ -1188,7 +1241,7 @@ export const POSView: React.FC<POSViewProps> = ({
 
               <button
                 onClick={() => setIsPreviewModalOpen(true)}
-                disabled={cart.length === 0}
+                disabled={cart.length === 0 && lastItems.length === 0}
                 className="flex items-center justify-center gap-1.5 py-2 px-2 bg-white hover:bg-[#F9F9F9] disabled:opacity-40 text-[#1B1B1B] font-semibold border border-[#D1D1D1] rounded-[4px] transition-colors cursor-pointer"
               >
                 <Receipt size={14} className="text-[#0067C0]" />
@@ -1214,36 +1267,27 @@ export const POSView: React.FC<POSViewProps> = ({
           exchangeRate={exchangeRate}
           canCompleteSale={!cannotCompleteSale}
           onClose={() => setIsSaleModalOpen(false)}
-          onConfirmSale={async (details) => {
+          onConfirmSale={async (details, shouldPrint) => {
             const currentCart = [...cart]
-            const currentSubtotal = subtotal
-            const currentTax = taxTotal
-            const currentDiscount = discountTotal
-            const currentTotal = finalTotal
             const currentCustomer = selectedCustomer
             const currentCustomerName = activeCustomerDisplayName
             const currentTicket = ticketNumber
+            const invoice = createInvoiceData(
+              currentCart,
+              details,
+              currentCustomer,
+              currentCustomerName,
+              currentTicket
+            )
 
             const completed = await completeSale(details)
             if (completed === false) return false
 
-            setLastItems(currentCart)
-            setLastSubtotal(currentSubtotal)
-            setLastTax(currentTax)
-            setLastDiscount(currentDiscount)
-            setLastTotal(currentTotal)
-            setLastCustomer(currentCustomer)
-            setLastPaymentDetails(details)
-            setLastTicketNumber(currentTicket)
-            setLastCustomerDisplayName(currentCustomerName)
+            finishSaleDocument(invoice, shouldPrint)
             setTicketNumber(`TK-${Date.now()}`)
             setAssignCustomer(false)
             setSelectedCustomer(null)
             setIsSaleModalOpen(false)
-
-            if (businessConfig.invoiceOutputMode === 'PREVIEW_AND_DOWNLOAD') {
-              setIsPreviewModalOpen(true)
-            }
 
             return true
           }}

@@ -5,13 +5,10 @@ import { Printer, X, Receipt, FileText, Download } from '../../../shared/icons/I
 import { useBusinessConfig } from '../../../shared/hooks/useBusinessConfig'
 import { useAllPriceTiers } from '../../../shared/hooks/useAllPriceTiers'
 import { computeSaleTotals, resolveProductTax } from '@shared/lib/tax'
+import { resolveUnitPrice } from '@shared/lib/product-pricing'
 import ThermalTicketDocument from './ThermalTicketDocument'
 import LetterInvoiceDocument from './LetterInvoiceDocument'
-import {
-  downloadInvoicePdf,
-  printInvoicePdf,
-  type InvoicePdfData
-} from '../lib/generateInvoicePdf'
+import { downloadInvoicePdf, printInvoicePdf, type InvoicePdfData } from '../lib/generateInvoicePdf'
 
 interface TicketPreviewModalProps {
   isOpen: boolean
@@ -62,6 +59,12 @@ export const TicketPreviewModal: React.FC<TicketPreviewModalProps> = ({
     }),
     { taxEnabled: business.taxEnabled, pricesIncludeTax: business.pricesIncludeTax }
   )
+  const invoiceItems = items.map((item) => ({
+    ...item,
+    customPrice:
+      item.customPrice ??
+      resolveUnitPrice(tiersByProduct.get(item.product.id), item.quantity, item.product.salePrice)
+  }))
 
   if (!isOpen) return null
 
@@ -72,7 +75,7 @@ export const TicketPreviewModal: React.FC<TicketPreviewModalProps> = ({
 
   const invoiceData: InvoicePdfData = {
     business,
-    items,
+    items: invoiceItems,
     subtotal,
     tax,
     discount,
@@ -130,7 +133,7 @@ export const TicketPreviewModal: React.FC<TicketPreviewModalProps> = ({
           {isLetter ? (
             <LetterInvoiceDocument
               business={business}
-              items={items}
+              items={invoiceItems}
               subtotal={subtotal}
               tax={tax}
               discount={discount}
@@ -146,7 +149,7 @@ export const TicketPreviewModal: React.FC<TicketPreviewModalProps> = ({
           ) : (
             <ThermalTicketDocument
               business={business}
-              items={items}
+              items={invoiceItems}
               subtotal={subtotal}
               tax={tax}
               discount={discount}

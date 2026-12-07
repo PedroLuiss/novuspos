@@ -24,19 +24,19 @@ interface LetterInvoiceDocumentProps {
 
 // ─── Paleta de colores profesional ─────────────────────────────────────────
 const C = {
-  primary: '#1a3c6e',      // azul oscuro corporativo
-  accent: '#2563eb',       // azul medio para acentos
-  accentLight: '#eff6ff',  // fondo azul muy suave
-  border: '#d1d5db',       // gris borde
-  borderDark: '#1a3c6e',   // borde primario
-  text: '#111827',         // texto principal
-  muted: '#6b7280',        // texto secundario
-  mutedLight: '#9ca3af',   // texto terciario
-  bg: '#f9fafb',           // fondo suave
+  primary: '#1a3c6e', // azul oscuro corporativo
+  accent: '#2563eb', // azul medio para acentos
+  accentLight: '#eff6ff', // fondo azul muy suave
+  border: '#d1d5db', // gris borde
+  borderDark: '#1a3c6e', // borde primario
+  text: '#111827', // texto principal
+  muted: '#6b7280', // texto secundario
+  mutedLight: '#9ca3af', // texto terciario
+  bg: '#f9fafb', // fondo suave
   white: '#ffffff',
-  green: '#15803d',        // descuento / positivo
+  green: '#15803d', // descuento / positivo
   row1: '#ffffff',
-  row2: '#f8fafc',
+  row2: '#f8fafc'
 } as const
 
 // ─── Estilos de celda de tabla ──────────────────────────────────────────────
@@ -45,7 +45,7 @@ const tdBase: React.CSSProperties = {
   fontSize: '11px',
   color: C.text,
   borderBottom: `1px solid ${C.border}`,
-  verticalAlign: 'top',
+  verticalAlign: 'top'
 }
 
 export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
@@ -61,13 +61,13 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
   cashierName,
   customer,
   customerDisplayName,
-  exchangeRate,
+  exchangeRate
 }) => {
   const now = new Date()
   const invoiceDate = now.toLocaleDateString('es-VE', {
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric',
+    year: 'numeric'
   })
   const invoiceTime = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })
   const clientName = customer?.name || customerDisplayName || 'CLIENTE DE CONTADO'
@@ -81,7 +81,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
     mixed: 'Pago Mixto',
     credit: 'Crédito',
     zelle: 'Zelle',
-    crypto: 'Criptomoneda',
+    crypto: 'Criptomoneda'
   }
 
   return (
@@ -100,7 +100,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
         boxSizing: 'border-box',
         boxShadow: '0 4px 24px rgba(0,0,0,0.12)',
         margin: '0 auto',
-        position: 'relative',
+        position: 'relative'
       }}
     >
       {/* ── FRANJA DE COLOR SUPERIOR ─────────────────────────── */}
@@ -111,7 +111,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           left: 0,
           right: 0,
           height: '7px',
-          background: `linear-gradient(90deg, ${C.primary} 0%, ${C.accent} 100%)`,
+          background: `linear-gradient(90deg, ${C.primary} 0%, ${C.accent} 100%)`
         }}
       />
 
@@ -123,7 +123,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           alignItems: 'flex-start',
           paddingBottom: '14px',
           marginBottom: '14px',
-          borderBottom: `2px solid ${C.primary}`,
+          borderBottom: `2px solid ${C.primary}`
         }}
       >
         {/* Columna izquierda: datos empresa */}
@@ -136,7 +136,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
               letterSpacing: '-0.5px',
               lineHeight: 1.1,
               marginBottom: '3px',
-              textTransform: 'uppercase',
+              textTransform: 'uppercase'
             }}
           >
             {business.legalName || 'MI EMPRESA C.A.'}
@@ -152,7 +152,8 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
 
           {business.taxId && business.taxIdType !== 'NONE' && (
             <div style={{ fontSize: '11px', color: C.muted, fontWeight: 600, marginBottom: '2px' }}>
-              {business.taxIdType || 'RIF'}: <strong style={{ color: C.text }}>{business.taxId}</strong>
+              {business.taxIdType || 'RIF'}:{' '}
+              <strong style={{ color: C.text }}>{business.taxId}</strong>
             </div>
           )}
 
@@ -163,7 +164,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                 color: C.muted,
                 lineHeight: 1.45,
                 maxWidth: '340px',
-                marginTop: '3px',
+                marginTop: '3px'
               }}
             >
               {formatBusinessAddress(business)}
@@ -188,7 +189,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
             border: `2px solid ${C.primary}`,
             borderRadius: '6px',
             padding: '12px 16px',
-            textAlign: 'right',
+            textAlign: 'right'
           }}
         >
           <div
@@ -198,7 +199,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
               color: C.primary,
               letterSpacing: '1.5px',
               textTransform: 'uppercase',
-              marginBottom: '4px',
+              marginBottom: '4px'
             }}
           >
             FACTURA / NOTA DE ENTREGA
@@ -209,7 +210,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
               fontWeight: 900,
               color: C.primary,
               letterSpacing: '-0.5px',
-              marginBottom: '8px',
+              marginBottom: '8px'
             }}
           >
             #{ticketNumber}
@@ -219,7 +220,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
               fontSize: '10.5px',
               color: C.muted,
               borderTop: `1px solid ${C.border}`,
-              paddingTop: '6px',
+              paddingTop: '6px'
             }}
           >
             <div>
@@ -244,7 +245,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           border: `1px solid ${C.border}`,
           borderRadius: '5px',
           padding: '10px 14px',
-          marginBottom: '16px',
+          marginBottom: '16px'
         }}
       >
         <div
@@ -256,13 +257,20 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
             textTransform: 'uppercase',
             marginBottom: '8px',
             paddingBottom: '5px',
-            borderBottom: `1px solid ${C.border}`,
+            borderBottom: `1px solid ${C.border}`
           }}
         >
           DATOS DEL CLIENTE / RECEPTOR
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 24px', fontSize: '11px' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '4px 24px',
+            fontSize: '11px'
+          }}
+        >
           <div>
             <span style={{ color: C.muted, fontWeight: 600 }}>Nombre / Razón Social: </span>
             <span style={{ fontWeight: 700, color: C.text }}>{clientName}</span>
@@ -298,14 +306,14 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           width: '100%',
           borderCollapse: 'collapse',
           marginBottom: '16px',
-          fontSize: '11px',
+          fontSize: '11px'
         }}
       >
         <thead>
           <tr
             style={{
               background: `linear-gradient(90deg, ${C.primary} 0%, #2552b0 100%)`,
-              color: C.white,
+              color: C.white
             }}
           >
             <th style={{ ...thStyle, width: '32px', textAlign: 'center' }}>#</th>
@@ -318,15 +326,14 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
         </thead>
         <tbody>
           {items.map((item, index) => {
-            const lineTotal =
-              item.product.salePrice * item.quantity * (1 - item.discountPercent / 100)
+            const unitPrice = item.customPrice ?? item.product.salePrice
+            const lineTotal = unitPrice * item.quantity * (1 - item.discountPercent / 100)
             const isEven = index % 2 === 0
             return (
-              <tr
-                key={item.product.id}
-                style={{ backgroundColor: isEven ? C.row1 : C.row2 }}
-              >
-                <td style={{ ...tdBase, textAlign: 'center', color: C.mutedLight, fontWeight: 600 }}>
+              <tr key={item.product.id} style={{ backgroundColor: isEven ? C.row1 : C.row2 }}>
+                <td
+                  style={{ ...tdBase, textAlign: 'center', color: C.mutedLight, fontWeight: 600 }}
+                >
                   {index + 1}
                 </td>
                 <td style={{ ...tdBase }}>
@@ -338,21 +345,18 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                   )}
                 </td>
                 <td style={{ ...tdBase, textAlign: 'center' }}>
-                  <span style={{ fontWeight: 600 }}>
-                    {formatProductQuantity(item.quantity)}
-                  </span>
-                  {' '}
+                  <span style={{ fontWeight: 600 }}>{formatProductQuantity(item.quantity)}</span>{' '}
                   <span style={{ color: C.muted, fontSize: '9.5px' }}>{item.product.unit}</span>
                 </td>
                 <td style={{ ...tdBase, textAlign: 'right', fontFamily: 'monospace' }}>
-                  {formatCurrency(item.product.salePrice, business.currency)}
+                  {formatCurrency(unitPrice, business.currency)}
                 </td>
                 <td
                   style={{
                     ...tdBase,
                     textAlign: 'right',
                     color: item.discountPercent > 0 ? C.green : C.mutedLight,
-                    fontWeight: item.discountPercent > 0 ? 700 : 400,
+                    fontWeight: item.discountPercent > 0 ? 700 : 400
                   }}
                 >
                   {item.discountPercent > 0 ? `-${item.discountPercent}%` : '—'}
@@ -363,7 +367,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                     textAlign: 'right',
                     fontWeight: 700,
                     fontFamily: 'monospace',
-                    color: C.primary,
+                    color: C.primary
                   }}
                 >
                   {formatCurrency(lineTotal, business.currency)}
@@ -375,7 +379,9 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           {items.length < 4 &&
             Array.from({ length: 4 - items.length }).map((_, i) => (
               <tr key={`empty-${i}`} style={{ backgroundColor: i % 2 === 0 ? C.row1 : C.row2 }}>
-                <td colSpan={6} style={{ ...tdBase, height: '26px' }}>&nbsp;</td>
+                <td colSpan={6} style={{ ...tdBase, height: '26px' }}>
+                  &nbsp;
+                </td>
               </tr>
             ))}
         </tbody>
@@ -389,7 +395,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           alignItems: 'flex-start',
           gap: '20px',
           paddingTop: '12px',
-          borderTop: `2px solid ${C.border}`,
+          borderTop: `2px solid ${C.border}`
         }}
       >
         {/* ─ Columna izquierda: Forma de pago + legales ─ */}
@@ -402,7 +408,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                 borderRadius: '5px',
                 padding: '10px 14px',
                 marginBottom: '12px',
-                fontSize: '11px',
+                fontSize: '11px'
               }}
             >
               <div
@@ -412,12 +418,14 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                   color: C.primary,
                   letterSpacing: '1.2px',
                   textTransform: 'uppercase',
-                  marginBottom: '6px',
+                  marginBottom: '6px'
                 }}
               >
                 FORMA DE PAGO
               </div>
-              <div style={{ fontWeight: 700, color: C.text, fontSize: '12px', marginBottom: '4px' }}>
+              <div
+                style={{ fontWeight: 700, color: C.text, fontSize: '12px', marginBottom: '4px' }}
+              >
                 {paymentLabel[payment.method] || payment.method.toUpperCase()}
               </div>
               {payment.method === 'cash' && (
@@ -433,7 +441,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                       display: 'flex',
                       justifyContent: 'space-between',
                       color: C.green,
-                      fontWeight: 700,
+                      fontWeight: 700
                     }}
                   >
                     <span>Vuelto / Cambio:</span>
@@ -454,7 +462,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                 color: C.mutedLight,
                 fontStyle: 'italic',
                 lineHeight: 1.5,
-                maxWidth: '320px',
+                maxWidth: '320px'
               }}
             >
               {business.ticketLegalNote}
@@ -470,7 +478,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
             border: `1px solid ${C.border}`,
             borderRadius: '5px',
             overflow: 'hidden',
-            fontSize: '11.5px',
+            fontSize: '11.5px'
           }}
         >
           {/* Subtotal */}
@@ -496,10 +504,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
             taxBreakdown
               .filter((l) => l.taxRate > 0)
               .map((l) => (
-                <div
-                  key={`${l.taxId ?? l.taxName}-${l.taxRate}`}
-                  style={totalRowStyle}
-                >
+                <div key={`${l.taxId ?? l.taxName}-${l.taxRate}`} style={totalRowStyle}>
                   <span style={{ color: C.muted }}>{formatTaxLabel(l.taxName, l.taxRate)}:</span>
                   <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>
                     {formatCurrency(l.amount, business.currency)}
@@ -525,7 +530,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
               alignItems: 'center',
               padding: '10px 14px',
               background: `linear-gradient(90deg, ${C.primary} 0%, #2552b0 100%)`,
-              color: C.white,
+              color: C.white
             }}
           >
             <span style={{ fontWeight: 800, fontSize: '13px', letterSpacing: '0.3px' }}>
@@ -546,7 +551,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
                 fontSize: '10px',
                 color: C.muted,
                 backgroundColor: '#f1f5f9',
-                borderTop: `1px solid ${C.border}`,
+                borderTop: `1px solid ${C.border}`
               }}
             >
               <span>Ref. BCV (VES):</span>
@@ -568,7 +573,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
             color: C.muted,
             fontStyle: 'italic',
             padding: '8px 0',
-            borderTop: `1px dashed ${C.border}`,
+            borderTop: `1px dashed ${C.border}`
           }}
         >
           {business.ticketFooter}
@@ -583,19 +588,19 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           gap: '50px',
           marginTop: business.ticketFooter ? '24px' : '36px',
           paddingTop: '12px',
-          borderTop: `1px solid ${C.border}`,
+          borderTop: `1px solid ${C.border}`
         }}
       >
         {[
           { label: 'Autorizado / Firma del Vendedor', sub: cashierName },
-          { label: 'Recibido Conforme (Cliente)', sub: clientName },
+          { label: 'Recibido Conforme (Cliente)', sub: clientName }
         ].map(({ label, sub }) => (
           <div key={label} style={{ textAlign: 'center' }}>
             <div
               style={{
                 height: '36px',
                 borderBottom: `1px solid #9ca3af`,
-                marginBottom: '6px',
+                marginBottom: '6px'
               }}
             />
             <div style={{ fontSize: '9.5px', color: C.muted, fontWeight: 600 }}>{label}</div>
@@ -611,7 +616,7 @@ export const LetterInvoiceDocument: React.FC<LetterInvoiceDocumentProps> = ({
           textAlign: 'center',
           fontSize: '8.5px',
           color: C.mutedLight,
-          letterSpacing: '0.3px',
+          letterSpacing: '0.3px'
         }}
       >
         Documento generado por NovusPOS · {invoiceDate} {invoiceTime} · #{ticketNumber}
@@ -627,7 +632,7 @@ const thStyle: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: '0.8px',
   textTransform: 'uppercase' as const,
-  color: '#ffffff',
+  color: '#ffffff'
 }
 
 const totalRowStyle: React.CSSProperties = {
@@ -635,7 +640,7 @@ const totalRowStyle: React.CSSProperties = {
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: '6px 14px',
-  borderBottom: '1px solid #e5e7eb',
+  borderBottom: '1px solid #e5e7eb'
 }
 
 export default LetterInvoiceDocument
