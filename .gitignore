@@ -1,0 +1,36 @@
+# Dependencias
+node_modules/
+vendor/
+
+# Builds
+dist/
+dist-ssr/
+out/
+build/
+release/
+
+# Variables de entorno locales (los .env reales nunca se versionan)
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Logs
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# SQLite local
+*.sqlite
+*.sqlite3
+*.db
+
+# Caché y cobertura
+.cache/
+coverage/

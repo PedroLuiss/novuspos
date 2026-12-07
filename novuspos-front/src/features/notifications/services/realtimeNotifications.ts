@@ -1,7 +1,7 @@
 import Echo from 'laravel-echo'
 import Pusher from 'pusher-js'
 import { sessionStore } from '@/shared/lib/auth-storage'
-import { API_URL, REVERB_CONFIG } from '@/shared/lib/env'
+import { API_URL, REVERB_CONFIG, REVERB_ENABLED } from '@/shared/lib/env'
 import type { UserNotification } from '../types'
 
 type NotificationHandler = (notification: UserNotification) => void
@@ -46,6 +46,8 @@ function getEcho(token: string): Echo<'reverb'> {
 
 /** Suscribe al usuario a los canales privados de avisos globales y dirigidos. */
 export function subscribeToUserNotifications(userId: string, handler: NotificationHandler): () => void {
+  if (!REVERB_ENABLED) return () => {}
+
   const token = sessionStore.getToken()
   if (!token || !userId) return () => {}
 

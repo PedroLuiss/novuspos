@@ -2,7 +2,7 @@ import Echo from 'laravel-echo'
 import Pusher from 'pusher-js'
 import { adminSessionStore } from '@/features/admin/core/lib/adminSession'
 import type { AdminActivityNotification } from '@/features/admin/core/types'
-import { API_URL, REVERB_CONFIG } from '@/shared/lib/env'
+import { API_URL, REVERB_CONFIG, REVERB_ENABLED } from '@/shared/lib/env'
 
 type NotificationHandler = (notification: AdminActivityNotification) => void
 type EventPayload = { notification?: AdminActivityNotification }
@@ -42,6 +42,8 @@ function getEcho(token: string): Echo<'reverb'> {
 
 /** Suscribe al super admin al canal privado de actividad; sin sondeo periódico. */
 export function subscribeToAdminActivityNotifications(handler: NotificationHandler): () => void {
+  if (!REVERB_ENABLED) return () => {}
+
   const token = adminSessionStore.read()?.token
   if (!token) return () => {}
 

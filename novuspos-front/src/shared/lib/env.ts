@@ -9,6 +9,9 @@ export const IS_DEMO_AUTH = AUTH_BACKEND === 'demo'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 export const GOOGLE_AUTH_URL = import.meta.env.VITE_GOOGLE_AUTH_URL?.trim() || ''
+
+/** Reverb solo está disponible cuando el backend expone un WebSocket real (VPS/Pusher). */
+export const REVERB_ENABLED = import.meta.env.VITE_REVERB_ENABLED === 'true'
 const apiUrl = new URL(API_URL)
 const isLoopbackHost = (host: string): boolean =>
   ['localhost', '127.0.0.1', '::1'].includes(host.toLowerCase().replace(/^\[|\]$/g, ''))
