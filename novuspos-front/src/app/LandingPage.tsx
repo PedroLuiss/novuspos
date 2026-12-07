@@ -123,37 +123,45 @@ export function LandingPage() {
     })
   }, [isAuthenticated])
 
-  if (isLandingConfigLoading || !config) {
+  if (isLandingConfigLoading) {
+    return (
+      <main
+        className="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-surface"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div className="flex flex-col items-center">
+          <img src="/novuspos-logo.png" alt="NovusPOS" className="h-12 w-auto" />
+          <span
+            aria-hidden="true"
+            className="mt-space-lg h-9 w-9 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary motion-reduce:animate-none"
+          />
+          <p className="mt-space-sm font-body-md text-body-md font-medium text-on-surface-variant">
+            Cargando contenido
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  if (!config) {
     return (
       <main className="min-h-screen bg-surface px-margin py-space-xl flex items-center justify-center">
-        <section
-          className="w-full max-w-xl rounded-2xl bg-surface-container-lowest p-space-xl text-center shadow-lg"
-          role={landingConfigError ? 'alert' : 'status'}
-          aria-live="polite"
-          aria-busy={isLandingConfigLoading}
-        >
+        <section className="w-full max-w-xl rounded-2xl bg-surface-container-lowest p-space-xl text-center shadow-lg" role="alert">
           <img src="/novuspos-logo.png" alt="NovusPOS" className="mx-auto mb-space-lg h-10 w-auto" />
-          <MS
-            name={landingConfigError ? 'cloud_off' : 'progress_activity'}
-            className={`mb-space-sm text-4xl text-primary ${isLandingConfigLoading ? 'animate-spin' : ''}`}
-          />
-          <h1 className="font-headline-sm text-headline-sm font-bold text-on-surface">
-            {landingConfigError ? 'No pudimos cargar el contenido' : 'Cargando el contenido actualizado'}
-          </h1>
+          <MS name="cloud_off" className="mb-space-sm text-4xl text-primary" />
+          <h1 className="font-headline-sm text-headline-sm font-bold text-on-surface">No pudimos cargar el contenido</h1>
           <p className="mt-space-xs font-body-md text-body-md text-on-surface-variant">
-            {landingConfigError
-              ? landingConfigError
-              : 'Espera un momento mientras consultamos la versión publicada desde el servidor.'}
+            {landingConfigError ?? 'No hay contenido publicado disponible en este momento.'}
           </p>
-          {landingConfigError && (
-            <button
-              type="button"
-              onClick={retryLandingConfig}
-              className="mt-space-md rounded-lg bg-primary px-space-lg py-space-sm font-label-md text-label-md font-semibold text-on-primary hover:bg-primary/90"
-            >
-              Volver a intentar
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={retryLandingConfig}
+            className="mt-space-md rounded-lg bg-primary px-space-lg py-space-sm font-label-md text-label-md font-semibold text-on-primary hover:bg-primary/90"
+          >
+            Volver a intentar
+          </button>
         </section>
       </main>
     )
