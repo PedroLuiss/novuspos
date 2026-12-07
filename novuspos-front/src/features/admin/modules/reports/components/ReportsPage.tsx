@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MS } from '@/shared/ui/MS'
+import { adminService } from '@/features/admin/core/services/adminService'
 import { useAdminReports } from '../hooks/useAdminReports'
 import { formatAdminDate, reportTone } from '@/features/admin/core/lib/adminFormatters'
 import { adminCompactButton, adminInput, adminTd, adminTh } from '@/features/admin/core/lib/adminStyles'
@@ -29,12 +30,58 @@ export function ReportsPage() {
   } = useAdminReports()
   const [searchDraft, setSearchDraft] = useState(query.search)
   const [selected, setSelected] = useState<AdminReport | null>(null)
+  const [imageState, setImageState] = useState<{
+    reportId: string
+    url?: string
+    error?: string
+    loading: boolean
+  } | null>(null)
 
   useEffect(() => {
     if (searchDraft === query.search) return
     const timer = window.setTimeout(() => setSearch(searchDraft), 300)
     return () => window.clearTimeout(timer)
   }, [searchDraft, query.search, setSearch])
+
+  useEffect(() => {
+    let isCancelled = false
+    let objectUrl: string | null = null
+
+    if (!selected?.hasImage) {
+      return
+    }
+
+    void adminService.getReportImage(selected.id)
+      .then((image) => {
+        if (isCancelled) return
+        objectUrl = URL.createObjectURL(image)
+        setImageState({ reportId: selected.id, url: objectUrl, loading: false })
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setImageState({
+            reportId: selected.id,
+            error: 'No pudimos cargar la imagen adjunta.',
+            loading: false,
+          })
+        }
+      })
+
+    return () => {
+      isCancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [selected])
+
+  const openReport = (report: AdminReport) => {
+    setSelected(report)
+    setImageState(report.hasImage ? { reportId: report.id, loading: true } : null)
+  }
+  const closeReport = () => {
+    setSelected(null)
+    setImageState(null)
+  }
+  const selectedImage = selected && imageState?.reportId === selected.id ? imageState : null
 
   const clearFilters = () => {
     setSearchDraft('')
@@ -115,12 +162,13 @@ export function ReportsPage() {
           <AdminState label="No hay reportes con estos filtros." />
         ) : (
           <div className={`overflow-x-auto transition ${isLoading ? 'opacity-60' : ''}`}>
-            <table className="w-full min-w-[820px] text-left">
+            <table className="w-full min-w-[900px] text-left">
               <thead>
                 <tr className="bg-surface-container-low/70">
                   <th className={`${adminTh} rounded-l-xl`}>Usuario</th>
                   <th className={adminTh}>Asunto</th>
                   <th className={adminTh}>Origen</th>
+                  <th className={adminTh}>Imagen</th>
                   <th className={adminTh}>Fecha</th>
                   <th className={adminTh}>Estado</th>
                   <th className={`${adminTh} rounded-r-xl text-right`}>Detalle</th>
@@ -142,10 +190,20 @@ export function ReportsPage() {
                         {item.source === 'web' ? 'Portal' : 'Escritorio'}
                       </AdminBadge>
                     </td>
+                    <td className={adminTd}>
+                      {item.hasImage ? (
+                        <AdminBadge tone="success">
+                          <MS name="image" className="text-[14px]" />
+                          Adjunta
+                        </AdminBadge>
+                      ) : (
+                        <span className="text-on-surface-variant">Sin imagen</span>
+                      )}
+                    </td>
                     <td className={`${adminTd} font-mono text-on-surface-variant`}>{formatAdminDate(item.createdAt)}</td>
                     <td className={adminTd}><AdminBadge tone={reportTone(item.status)}>{item.status === 'open' ? 'Abierto' : 'Atendido'}</AdminBadge></td>
                     <td className={`${adminTd} text-right`}>
-                      <button type="button" onClick={() => setSelected(item)} className="rounded-lg px-space-sm py-1.5 font-label-sm text-label-sm font-semibold text-primary hover:bg-primary-fixed/40">
+                      <button type="button" onClick={() => openReport(item)} className="rounded-lg px-space-sm py-1.5 font-label-sm text-label-sm font-semibold text-primary hover:bg-primary-fixed/40">
                         Ver detalle →
                       </button>
                     </td>
@@ -185,7 +243,7 @@ export function ReportsPage() {
       </AdminCard>
 
       {selected && (
-        <AdminModal title={selected.subject} subtitle={selected.userName} onClose={() => setSelected(null)}>
+        <AdminModal title={selected.subject} subtitle={selected.userName} onClose={closeReport}>
           <div className="flex flex-wrap items-center gap-space-xs">
             <AdminBadge tone={reportTone(selected.status)}>{selected.status === 'open' ? 'Abierto' : 'Atendido'}</AdminBadge>
             <AdminBadge tone="neutral">{selected.source === 'web' ? 'Portal' : 'Escritorio'}</AdminBadge>
@@ -195,6 +253,22 @@ export function ReportsPage() {
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Mensaje del usuario</span>
             <p className="mt-1 font-body-md text-body-md text-on-surface">{selected.description}</p>
           </div>
+          {selected.hasImage && (
+            <div className="rounded-xl bg-surface-container p-space-sm">
+              <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Imagen adjunta</span>
+              {selectedImage?.loading ? (
+                <p className="mt-2 text-sm text-on-surface-variant">Cargando imagen…</p>
+              ) : selectedImage?.error ? (
+                <p role="alert" className="mt-2 text-sm text-error">{selectedImage.error}</p>
+              ) : selectedImage?.url ? (
+                <img
+                  src={selectedImage.url}
+                  alt={`Imagen adjunta al reporte: ${selected.subject}`}
+                  className="mt-3 max-h-[60vh] max-w-full rounded-lg border border-outline-variant object-contain"
+                />
+              ) : null}
+            </div>
+          )}
         </AdminModal>
       )}
     </div>

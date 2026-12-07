@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import type { IssueReportCategory, IssueReportInput } from '@shared/contracts'
 import { AlertCircle, CheckCircle2, Send, WifiOff, X } from '../../../shared/icons/Icons'
+import { IssueReportAttachmentField } from './IssueReportAttachmentField'
 
 interface IssueReportModalProps {
   onClose: () => void
@@ -24,6 +25,7 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
   const [category, setCategory] = useState<IssueReportCategory>('sales')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [image, setImage] = useState<File | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -49,13 +51,21 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
 
     setError(null)
     setIsSubmitting(true)
-    const input: IssueReportInput = {
-      category,
-      title: title.trim(),
-      description: description.trim()
-    }
 
     try {
+      const input: IssueReportInput = {
+        category,
+        title: title.trim(),
+        description: description.trim(),
+        ...(image
+          ? {
+              image: {
+                mimeType: image.type,
+                data: await image.arrayBuffer()
+              }
+            }
+          : {})
+      }
       const result = await window.api.issueReports.submit(input)
       if (!result.success) {
         setError(result.error || 'No se pudo enviar el reporte.')
@@ -189,9 +199,16 @@ export function IssueReportModal({ onClose }: IssueReportModalProps): React.JSX.
                 </div>
               </div>
 
+              <IssueReportAttachmentField
+                image={image}
+                disabled={isSubmitting}
+                onImageChange={setImage}
+                onError={setError}
+              />
+
               <p className="rounded bg-[#F5F7FA] px-3 py-2 text-[10px] leading-relaxed text-[#5C5C5C]">
-                Se enviarán únicamente el área, asunto y descripción del problema. No se adjuntan
-                datos del equipo ni información técnica.
+                Se enviarán el área, asunto y descripción del problema, además de la imagen solo si
+                la adjuntas. No se adjuntan datos del equipo ni información técnica.
               </p>
 
               <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-4">

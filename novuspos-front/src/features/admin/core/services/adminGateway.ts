@@ -45,6 +45,7 @@ export interface AdminGateway {
   deleteUser(userId: string): Promise<void>
   setSubscription(userId: string, planId: string, active: boolean): Promise<AdminUser>
   listReports(query: ReportQuery): Promise<ReportPage>
+  getReportImage(reportId: string): Promise<Blob>
   listNotifications(query: NotificationQuery): Promise<NotificationPage>
   createNotification(input: Omit<AdminNotification, 'id' | 'createdAt'>): Promise<AdminNotification>
   /** Actividad de usuarios: bandeja del super admin y sus preferencias. */

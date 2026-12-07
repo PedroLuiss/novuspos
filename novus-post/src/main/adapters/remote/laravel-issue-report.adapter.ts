@@ -46,24 +46,45 @@ export class LaravelIssueReportAdapter implements IssueReportPort {
     const timeout = setTimeout(() => controller.abort(), API_CONFIG.timeoutMs)
 
     try {
+      const reportFields = {
+        email: input.email,
+        topic: TOPIC_BY_CATEGORY[input.category] ?? 'otro',
+        subject: input.title,
+        description: input.description,
+        source: 'desktop'
+      }
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      }
+      let body: BodyInit
+
+      if (input.image) {
+        const formData = new FormData()
+        for (const [key, value] of Object.entries(reportFields)) {
+          formData.append(key, value)
+        }
+        formData.append(
+          'image',
+          new Blob([input.image.data], { type: input.image.mimeType }),
+          'report-image'
+        )
+        body = formData
+      } else {
+        headers['Content-Type'] = 'application/json'
+        body = JSON.stringify(reportFields)
+      }
+
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          email: input.email,
-          topic: TOPIC_BY_CATEGORY[input.category] ?? 'otro',
-          subject: input.title,
-          description: input.description,
-          source: 'desktop'
-        }),
+        headers,
+        body,
         signal: controller.signal
       })
 
-      const payload = (await response.json().catch(() => null)) as LaravelSupportTicketResponse | null
+      const payload = (await response
+        .json()
+        .catch(() => null)) as LaravelSupportTicketResponse | null
 
       if (response.status === 401) {
         this.onTokenRejected?.(token)

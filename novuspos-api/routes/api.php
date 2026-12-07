@@ -108,6 +108,7 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/users/{user}/subscription', [AdminUserController::class, 'setSubscription']);
 
             Route::get('/reports', [AdminReportController::class, 'index']);
+            Route::get('/reports/{ticket}/image', [AdminReportController::class, 'image']);
 
             Route::get('/notifications', [AdminNotificationController::class, 'index']);
             Route::post('/notifications', [AdminNotificationController::class, 'store']);

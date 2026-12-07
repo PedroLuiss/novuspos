@@ -7,6 +7,7 @@ export interface SupportDraft {
   topic: SupportTopic | ''
   subject: string
   description: string
+  image: File | null
 }
 
 export interface SupportSubmitRequest {
@@ -15,6 +16,7 @@ export interface SupportSubmitRequest {
   subject: string
   description: string
   source: 'web'
+  image?: File
 }
 
 export interface SupportTicket {
@@ -28,4 +30,5 @@ export interface SupportFieldErrors {
   topic?: string
   subject?: string
   description?: string
+  image?: string
 }

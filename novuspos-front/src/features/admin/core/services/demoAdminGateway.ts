@@ -412,6 +412,10 @@ export const demoAdminGateway: AdminGateway = {
     }
   },
 
+  async getReportImage(): Promise<Blob> {
+    throw new Error('Los reportes de demostración no incluyen imágenes.')
+  },
+
   async listNotifications(query: NotificationQuery): Promise<NotificationPage> {
     await wait()
     const needle = query.search.trim().toLowerCase()

@@ -25,6 +25,17 @@ function normalize(payload: unknown): SupportTicket {
 /** Adaptador real: envía el reporte al endpoint de soporte. */
 export const httpSupportGateway: SupportGateway = {
   async submit(request: SupportSubmitRequest): Promise<SupportTicket> {
-    return normalize(await apiClient.post<unknown>(SUPPORT_ENDPOINTS.submit, request))
+    if (!request.image) {
+      return normalize(await apiClient.post<unknown>(SUPPORT_ENDPOINTS.submit, request))
+    }
+
+    const formData = new FormData()
+    formData.append('email', request.email)
+    formData.append('topic', request.topic)
+    formData.append('subject', request.subject)
+    formData.append('description', request.description)
+    formData.append('source', request.source)
+    formData.append('image', request.image)
+    return normalize(await apiClient.post<unknown>(SUPPORT_ENDPOINTS.submit, formData))
   },
 }

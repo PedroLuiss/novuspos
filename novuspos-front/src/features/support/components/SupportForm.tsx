@@ -94,6 +94,36 @@ export function SupportForm({ draft, fieldErrors, formError, isSubmitting, onCha
         </div>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <label htmlFor="support-image" className="text-sm font-semibold text-on-surface">
+          Imagen (opcional)
+        </label>
+        <input
+          id="support-image"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => onChange('image', event.currentTarget.files?.[0] ?? null)}
+          aria-describedby="support-image-help"
+          className="w-full rounded-xl border border-outline-variant/70 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary"
+        />
+        <span id="support-image-help" className="text-[11px] text-on-surface-variant">
+          Adjunta una captura JPEG, PNG o WebP de hasta 5 MB.
+        </span>
+        {draft.image && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low px-3 py-2">
+            <span className="truncate text-xs text-on-surface-variant">{draft.image.name}</span>
+            <button
+              type="button"
+              onClick={() => onChange('image', null)}
+              className="shrink-0 text-xs font-semibold text-primary hover:underline"
+            >
+              Quitar
+            </button>
+          </div>
+        )}
+        {fieldErrors.image && <span className="text-xs text-error">{fieldErrors.image}</span>}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
         <span className="text-xs text-on-surface-variant flex items-center gap-1.5">
           <MS name="mark_email_read" className="text-[16px] text-primary" />

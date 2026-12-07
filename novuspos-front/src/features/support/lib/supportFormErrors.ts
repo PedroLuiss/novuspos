@@ -8,7 +8,7 @@ export interface SupportFormErrorState {
 
 export const emptySupportErrors: SupportFormErrorState = { fieldErrors: {}, formError: null }
 
-const KNOWN_FIELDS = ['email', 'topic', 'subject', 'description'] as const
+const KNOWN_FIELDS = ['email', 'topic', 'subject', 'description', 'image'] as const
 
 /** Traduce 422 y errores de red a mensajes que entienda el formulario. */
 export function toSupportFormError(error: unknown, fallback: string): SupportFormErrorState {

@@ -127,6 +127,7 @@ export const ADMIN_ENDPOINTS = {
     if (params.status && params.status !== 'all') query.set('status', params.status)
     return `/admin/reports?${query.toString()}`
   },
+  reportImage: (reportId: string) => `/admin/reports/${encodeURIComponent(reportId)}/image`,
   notifications: '/admin/notifications',
   /** GET paginado y filtrado; POST sigue en `notifications`. */
   notificationHistory: (params: {

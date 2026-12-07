@@ -10,10 +10,17 @@ export const ISSUE_REPORT_CATEGORIES = [
 
 export type IssueReportCategory = (typeof ISSUE_REPORT_CATEGORIES)[number]
 
+export const ISSUE_REPORT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const ISSUE_REPORT_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
 export interface IssueReportInput {
   title: string
   category: IssueReportCategory
   description: string
+  image?: {
+    mimeType: string
+    data: ArrayBuffer
+  }
 }
 
 export interface IssueReportResult {

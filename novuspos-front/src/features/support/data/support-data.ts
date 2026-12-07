@@ -18,5 +18,5 @@ export const supportTips = [
 
 /** Borrador inicial: el correo llega de la sesión del usuario. */
 export function createEmptyDraft(email: string): SupportDraft {
-  return { email, topic: '', subject: '', description: '' }
+  return { email, topic: '', subject: '', description: '', image: null }
 }

@@ -24,6 +24,7 @@ export const supportService = {
       subject: draft.subject.trim(),
       description: draft.description.trim(),
       source: 'web',
+      ...(draft.image ? { image: draft.image } : {}),
     }
     return gateway.submit(request)
   },

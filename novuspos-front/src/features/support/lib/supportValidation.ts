@@ -2,6 +2,8 @@ import { supportTopics } from '../data/support-data'
 import type { SupportDraft, SupportFieldErrors } from '../types'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 /** Reglas puras del formulario; se ejecutan antes de llamar a la API. */
 export function validateSupportDraft(draft: SupportDraft): SupportFieldErrors {
@@ -20,6 +22,12 @@ export function validateSupportDraft(draft: SupportDraft): SupportFieldErrors {
   const description = draft.description.trim()
   if (description.length < 20) errors.description = 'Cuéntanos un poco más (al menos 20 caracteres).'
   else if (description.length > 1000) errors.description = 'El detalle no puede superar los 1000 caracteres.'
+
+  if (draft.image && !IMAGE_TYPES.has(draft.image.type)) {
+    errors.image = 'Elige una imagen JPEG, PNG o WebP.'
+  } else if (draft.image && draft.image.size > MAX_IMAGE_BYTES) {
+    errors.image = 'La imagen no puede superar los 5 MB.'
+  }
 
   return errors
 }

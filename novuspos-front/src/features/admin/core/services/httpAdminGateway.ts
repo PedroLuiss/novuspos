@@ -58,6 +58,8 @@ export const httpAdminGateway: AdminGateway = {
   setSubscription: (userId, planId, active) =>
     apiClient.patch<AdminUser>(ADMIN_ENDPOINTS.setSubscription(userId), { planId, active }, { headers: authHeaders() }),
   listReports: (query: ReportQuery) => apiClient.get<ReportPage>(ADMIN_ENDPOINTS.reportHistory(query), { headers: authHeaders() }),
+  getReportImage: (reportId: string) =>
+    apiClient.getBlob(ADMIN_ENDPOINTS.reportImage(reportId), { headers: authHeaders() }),
   listNotifications: (query: NotificationQuery) =>
     apiClient.get<NotificationPage>(ADMIN_ENDPOINTS.notificationHistory(query), { headers: authHeaders() }),
 

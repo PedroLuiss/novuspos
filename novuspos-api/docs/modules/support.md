@@ -13,6 +13,7 @@ Recibir reportes/tickets de soporte desde el panel web y avisar al super admin e
 | Método | Ruta | Auth | Descripción |
 |---|---|---:|---|
 | POST | `/api/v1/support/tickets` | Sí | Crea ticket de soporte. |
+| GET | `/api/v1/admin/reports/{ticket}/image` | Super admin | Entrega la imagen adjunta desde almacenamiento privado. |
 
 ## Contrato Front
 
@@ -31,6 +32,8 @@ Recibir reportes/tickets de soporte desde el panel web y avisar al super admin e
 }
 ```
 
+El campo `image` es opcional; al incluirlo, el cliente envía `multipart/form-data`. Se aceptan JPEG, PNG y WebP de hasta 5 MB. Se guarda en el disco privado `local`, sin URL pública. El historial administrativo indica `hasImage`; solo el Superadmin autenticado puede recuperar la imagen mediante el endpoint anterior.
+
 `topic`: `acceso|instalacion|ventas|inventario|tickets|otro`.
 
 ## Response 201
@@ -41,7 +44,7 @@ Recibir reportes/tickets de soporte desde el panel web y avisar al super admin e
 
 ## Base de datos
 
-Tabla `support_tickets`: user_id nullable, reference unique, email, topic, subject, description, source, status, timestamps.
+Tabla `support_tickets`: user_id nullable, reference unique, email, topic, subject, description, image_path nullable, source, status, timestamps.
 
 ## Archivos clave
 

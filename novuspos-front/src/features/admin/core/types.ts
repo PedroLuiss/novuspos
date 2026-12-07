@@ -166,6 +166,7 @@ export interface AdminReport {
   userName: string
   subject: string
   description: string
+  hasImage?: boolean
   source: 'web' | 'desktop'
   status: AdminReportStatus
   createdAt: string

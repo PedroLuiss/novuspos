@@ -86,6 +86,7 @@ class AdminReportService
             'userName' => $user?->organization_name ?? $user?->name ?? $ticket->email,
             'subject' => $ticket->subject,
             'description' => $ticket->description,
+            'hasImage' => $ticket->image_path !== null,
             'source' => in_array($ticket->source, ['web', 'desktop'], true) ? $ticket->source : 'web',
             'status' => $ticket->status === 'resolved' ? 'resolved' : 'open',
             'createdAt' => $ticket->created_at?->toISOString() ?? now()->toISOString(),

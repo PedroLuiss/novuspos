@@ -28,6 +28,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 | PATCH | `/api/v1/admin/users/{user}` | Actualizar usuario |
 | PATCH | `/api/v1/admin/users/{user}/subscription` | Activar/desactivar suscripción de cualquier usuario (`{planId?,active}`); la desactivación es temporal |
 | GET | `/api/v1/admin/reports` | Reportes/tickets paginados (read-only) |
+| GET | `/api/v1/admin/reports/{ticket}/image` | Imagen adjunta del reporte; almacenamiento privado, solo Superadmin |
 | GET | `/api/v1/admin/notifications` | Notificaciones paginadas |
 | POST | `/api/v1/admin/notifications` | Crear notificación; emite `UserNotificationCreated` por WebSocket a los canales `private-notifications.all` o `private-notifications.{userId}` |
 | GET | `/api/v1/admin/activity-notifications` | Bandeja del super admin: acciones de usuarios; `page`, `pageSize`, `search`, `action`, `status=all\|unread\|read`. No leídas primero |
@@ -59,7 +60,7 @@ Panel de super administración para gestionar usuarios, pagos, reportes, notific
 - **UserPage**: `{items,total,page,pageSize,summary:{active,pending,inactive,total}}`
 - **AdminUser**: `{id,name,email,businessName,businessType,planId,planName,subscriptionStatus(active|pending|inactive|expired|cancelled),startedAt?,renewsAt?,joinedAt,lastPaymentAt,openReports}`
 - **CreateUser payload**: `{name,email,password,businessName,businessType?}`. Crea usuario con rol `client`.
-- **ReportPage**: `{items,total,page,pageSize,summary:{total,open,resolved,web,desktop}}`
+- **ReportPage**: `{items:[{id,userId,userName,subject,description,hasImage,source,status,createdAt}],total,page,pageSize,summary:{total,open,resolved,web,desktop}}`
 - **NotificationPage/EmailPage**: `{items,total,page,pageSize}`
 - **AdminActivityPage**: `{items,total,page,pageSize,unreadCount}`
 - **AdminActivityNotification**: `{id,action,title,description,link,linkLabel,icon,type,actorUser,createdAt,isRead,readAt}`

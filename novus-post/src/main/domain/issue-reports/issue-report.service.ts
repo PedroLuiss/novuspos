@@ -1,5 +1,7 @@
 import {
   ISSUE_REPORT_CATEGORIES,
+  ISSUE_REPORT_IMAGE_MIME_TYPES,
+  ISSUE_REPORT_MAX_IMAGE_BYTES,
   type IssueReportInput,
   type IssueReportResult
 } from '@shared/contracts'
@@ -50,6 +52,22 @@ export class IssueReportService {
         error: `La descripción debe tener entre ${MIN_DESCRIPTION_LENGTH} y ${MAX_DESCRIPTION_LENGTH} caracteres.`
       }
     }
+    if (input.image !== undefined) {
+      const image = input.image
+      if (
+        typeof image !== 'object' ||
+        image === null ||
+        !ISSUE_REPORT_IMAGE_MIME_TYPES.some((mimeType) => mimeType === image.mimeType) ||
+        !(image.data instanceof ArrayBuffer) ||
+        image.data.byteLength === 0 ||
+        image.data.byteLength > ISSUE_REPORT_MAX_IMAGE_BYTES
+      ) {
+        return {
+          success: false,
+          error: 'La imagen debe ser JPEG, PNG o WebP y no superar los 5 MB.'
+        }
+      }
+    }
 
     const config = this.accounts.load()
     const account = config.accounts.find((item) => item.id === config.activeAccountId)
@@ -64,6 +82,7 @@ export class IssueReportService {
       title,
       category: input.category,
       description,
+      ...(input.image ? { image: input.image } : {}),
       email: account.email
     })
   }
