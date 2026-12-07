@@ -20,7 +20,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check deployment secrets
+        id: secrets
+        run: |
+          if [ -z "${{ secrets.HOSTINGER_HOST }}" ] || [ -z "${{ secrets.HOSTINGER_USER }}" ] || [ -z "${{ secrets.HOSTINGER_SSH_KEY }}" ] || [ -z "${{ secrets.HOSTINGER_PORT }}" ]; then
+            echo "::warning::Faltan los secrets HOSTINGER_*; se omite el despliegue."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure SSH
+        if: steps.secrets.outputs.skip != 'true'
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/deploy_key
@@ -28,6 +39,7 @@ jobs:
           ssh-keyscan -p "${{ secrets.HOSTINGER_PORT }}" "${{ secrets.HOSTINGER_HOST }}" >> ~/.ssh/known_hosts
 
       - name: Sync files
+        if: steps.secrets.outputs.skip != 'true'
         run: |
           rsync -az --delete \
             --exclude '.env' \
@@ -53,6 +65,7 @@ jobs:
             ./ "${{ secrets.HOSTINGER_USER }}@${{ secrets.HOSTINGER_HOST }}:$API_PATH"
 
       - name: Run post-deploy tasks
+        if: steps.secrets.outputs.skip != 'true'
         run: |
           ssh -i ~/.ssh/deploy_key -p "${{ secrets.HOSTINGER_PORT }}" \
             "${{ secrets.HOSTINGER_USER }}@${{ secrets.HOSTINGER_HOST }}" 'bash -s' <<'REMOTE'
