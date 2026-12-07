@@ -62,6 +62,7 @@ Cualquier cambio propuesto por una IA o desarrollador DEBE cumplir estrictamente
 
 ### 3.1 Entorno de desarrollo y caché de Chromium
 
+- Las ejecuciones no empaquetadas usan un `userData` temporal por lanzamiento; el instalador conserva `%APPDATA%\novus-post` para mantener afiliación y SQLite entre reinicios.
 - En `main/index.ts`, cuando `is.dev` es verdadero, se ejecuta `app.commandLine.appendSwitch('disable-http-cache')` y se elimina `<userData>/Cache` antes de crear la ventana.
 - Motivo: el backend `blockfile` de Chromium puede corromperse con el HMR de Vite o tras cierres forzados, llenando la consola de `Failing CreateMapBlock` / `Failed to save user data` / `Create entry failed` para URLs de `http://localhost:5173`. No afecta a la base de datos SQLite.
 - En producción (app empaquetada, `file://`) se mantiene la caché en disco normal. Si en un equipo de desarrollo vuelven a aparecer esos mensajes, cerrar la app y borrar `%APPDATA%\novus-post\Cache` antes de reabrirla.

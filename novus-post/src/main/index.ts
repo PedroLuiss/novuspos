@@ -1,12 +1,23 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
-import { rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
 import { getDesktopPresence } from './presence'
 import { closeDatabase } from './adapters/persistence/sqlite/database'
 import { shutdownLanRuntime } from './lan-runtime'
+
+let temporaryUserDataPath: string | null = null
+
+function isolateUnpackagedUserData(): void {
+  if (app.isPackaged) return
+
+  temporaryUserDataPath = mkdtempSync(join(app.getPath('temp'), 'novus-post-dev-'))
+  app.setPath('userData', temporaryUserDataPath)
+}
+
+isolateUnpackagedUserData()
 
 /**
  * Chromium persiste la caché HTTP con el backend "blockfile" dentro de
@@ -109,6 +120,14 @@ app.on('will-quit', () => {
     console.error('[lan] No se pudo cerrar el servicio LAN:', error)
   })
   closeDatabase()
+
+  if (temporaryUserDataPath) {
+    try {
+      rmSync(temporaryUserDataPath, { recursive: true, force: true })
+    } catch (error) {
+      console.warn('[dev] No se pudo eliminar el perfil temporal:', error)
+    }
+  }
 })
 
 // In this file you can include the rest of your app's specific main process
