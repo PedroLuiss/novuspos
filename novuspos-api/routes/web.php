@@ -3,5 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return app()->environment('local')
+        ? redirect('/docs/api')
+        : view('welcome');
 });

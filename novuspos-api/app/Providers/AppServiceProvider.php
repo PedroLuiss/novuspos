@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\ApiConsumerTagResolver;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Scramble::resolveTagsUsing([ApiConsumerTagResolver::class, 'resolve']);
+
         $resetUrl = static function (object $notifiable, string $token): string {
             $query = http_build_query([
                 'token' => $token,

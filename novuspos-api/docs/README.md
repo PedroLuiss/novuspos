@@ -63,6 +63,8 @@ local que ya esté escuchando en `8000`. Solo para pruebas, no es un servidor de
 ## Documentación
 
 - [Arquitectura](architecture.md)
+- Swagger/OpenAPI: interfaz interactiva en `/docs/api` y especificación JSON en `/docs/api.json` (disponibles en entorno local por defecto).
+- [Agrupación de endpoints por cliente](api-consumers.md), con el mapeo mantenido en `app/Support/ApiConsumerTagResolver.php`.
 - [Módulos](modules/)
 - [Plantilla de módulo](modules/_template.md)
 
