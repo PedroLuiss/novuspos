@@ -46,7 +46,7 @@ export function DashboardBanner({ summary }: { summary: DashboardSummary }) {
             <MS name="download" className="text-[20px]" />
             <div className="flex flex-col text-left leading-tight">
               <span>Descargar Instalador</span>
-              <span className="text-[10px] opacity-80 font-mono">Windows 10 / 11 64-bit</span>
+              <span className="text-[10px] opacity-80 font-mono">Windows</span>
             </div>
           </a>
 

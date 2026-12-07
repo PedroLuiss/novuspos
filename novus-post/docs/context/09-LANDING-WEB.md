@@ -296,3 +296,7 @@ npm run lint
 ```
 
 Para comparar visualmente, servir con `npm run dev -- --host 127.0.0.1 --port 5173` y capturar con Chrome headless a `--window-size=1280,7000`; el viewport de referencia es 1280px.
+
+20. **Compatibilidad en el copy (pedido explícito):** la landing, el login y el banner del panel muestran únicamente "Windows", sin indicar Windows 10/11. El FAQ y el texto de precios usan esa denominación general en `novuspos-front`; `novuspos-api` actualiza también esos dos textos antiguos al servir configuraciones ya guardadas, sin sobrescribir el resto del contenido personalizado.
+
+21. **Disponibilidad geográfica (pedido explícito):** la respuesta del FAQ "¿Qué necesito para empezar?" aclara que NovusPOS está disponible únicamente para comercios en Venezuela por ahora y que se prevé ampliar a otros países. El texto se sincroniza entre `novuspos-front` y `novuspos-api`; la normalización del API también actualiza la respuesta por defecto guardada anteriormente sin alterar copy personalizado.

@@ -242,7 +242,7 @@ const defaultFaqs: LandingFaq[] = [
     id: 'requisitos',
     question: '¿Qué necesito para empezar?',
     answer:
-      'NovusPOS funciona en Windows 10 y Windows 11 (en computadoras de 64 bits), así que no necesitas la versión más reciente para empezar. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px.',
+      'NovusPOS se ejecuta en computadoras con Windows. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px. Por ahora, está disponible únicamente para comercios en Venezuela; más adelante ampliaremos el servicio a otros países.',
   },
   {
     id: 'suscripcion',
@@ -361,7 +361,7 @@ export const LANDING_DEFAULTS: LandingConfig = {
       title: 'Elige cómo quieres pagar',
       description:
         'Elige un plan mensual o anual según las opciones vigentes. Consulta sus condiciones antes de pagar; NovusPOS no cobra comisiones sobre tus ventas.',
-      compatibility: 'Para Windows 10 o Windows 11',
+      compatibility: 'Para Windows',
       benefits: [
         { strong: 'Instalación completa', rest: ' en tu computadora, lista para trabajar desde el primer día.' },
         { strong: 'Catálogo y ventas', rest: ' sin costos por volumen ni comisiones sobre tus ventas.' },

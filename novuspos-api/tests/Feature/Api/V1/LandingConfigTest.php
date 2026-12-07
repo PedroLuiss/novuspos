@@ -30,6 +30,7 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.copy.comparison.rows.4.web', 'Depende del proveedor y del plan seleccionado')
             ->assertJsonPath('config.copy.products.varieties.2.items.1', 'Caraotas 1 kg')
             ->assertJsonPath('config.copy.faq.items.3.id', 'suscripcion')
+            ->assertJsonPath('config.copy.faq.items.2.answer', 'NovusPOS se ejecuta en computadoras con Windows. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px. Por ahora, está disponible únicamente para comercios en Venezuela; más adelante ampliaremos el servicio a otros países.')
             ->assertJsonCount(9, 'config.copy.features.items')
             ->assertJsonPath('config.copy.features.items.8.id', 'tickets-pdf')
             ->assertJsonPath('config.copy.footer.columns.2.links.0.href', '/privacidad')
@@ -143,7 +144,22 @@ class LandingConfigTest extends TestCase
                         'customNote' => 'Compatible con báscula Torrey y puerto COM3.',
                     ],
                     'pricing' => [
+                        'compatibility' => 'Para Windows 10 o Windows 11',
                         'footnote' => 'No requerimos tarjeta de crédito para iniciar tu período de prueba en Windows.',
+                    ],
+                    'faq' => [
+                        'items' => [
+                            [
+                                'id' => 'requisitos',
+                                'question' => '¿Qué necesito para empezar?',
+                                'answer' => 'NovusPOS funciona en Windows 10 y Windows 11 (en computadoras de 64 bits), así que no necesitas la versión más reciente para empezar. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px.',
+                            ],
+                            [
+                                'id' => 'requisitos-genericos',
+                                'question' => '¿Qué necesito para empezar?',
+                                'answer' => 'NovusPOS se ejecuta en computadoras con Windows. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px.',
+                            ],
+                        ],
                     ],
                     'finalCta' => [
                         'note' => 'Primer mes $0 USD',
@@ -166,6 +182,9 @@ class LandingConfigTest extends TestCase
             ->assertJsonPath('config.features.0.id', 'venta-por-peso')
             ->assertJsonPath('config.features.0.title', 'Venta por peso')
             ->assertJsonPath('config.copy.pricing.footnote', 'Consulta las condiciones de activación disponibles para tu cuenta.')
+            ->assertJsonPath('config.copy.pricing.compatibility', 'Para Windows')
+            ->assertJsonPath('config.copy.faq.items.0.answer', 'NovusPOS se ejecuta en computadoras con Windows. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px. Por ahora, está disponible únicamente para comercios en Venezuela; más adelante ampliaremos el servicio a otros países.')
+            ->assertJsonPath('config.copy.faq.items.1.answer', 'NovusPOS se ejecuta en computadoras con Windows. Solo necesitas internet para descargar el instalador e iniciar sesión la primera vez; después puedes trabajar sin conexión. El programa se abre maximizado y funciona cómodamente desde 960 × 600 px. Por ahora, está disponible únicamente para comercios en Venezuela; más adelante ampliaremos el servicio a otros países.')
             ->assertJsonPath('config.copy.finalCta.note', 'Condiciones de acceso transparentes');
     }
 
